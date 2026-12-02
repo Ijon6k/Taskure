@@ -67,6 +67,24 @@ export const projectsService = {
     });
   },
 
+  uploadBanner: (id: string, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return fetcher<ProjectData>(`/projects/${id}/banner`, {
+      method: "POST",
+      data: formData,
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  },
+
+  deleteBanner: (id: string) => {
+    return fetcher<ProjectData>(`/projects/${id}/banner`, {
+      method: "DELETE",
+    });
+  },
+
   deleteProject: (id: string) => {
     return fetcher<{ message: string }>(`/projects/${id}`, {
       method: "DELETE",

@@ -19,6 +19,7 @@ export interface ProjectSettings {
   tags?: string[];
   resources?: ResourceLinkItem[];
   strategy_notes?: string;
+  banner_url?: string;
 }
 
 // ─── Asset Explorer payload (GET /projects/:id/assets) ───────────────────────
@@ -257,6 +258,7 @@ export interface UpdateProjectInput {
   tags?: string[];
   resources?: ResourceLinkItem[];
   strategy_notes?: string;
+  banner_url?: string;
 }
 
 export interface CreateColumnInput {

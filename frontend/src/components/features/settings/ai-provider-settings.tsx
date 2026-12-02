@@ -237,8 +237,8 @@ export function AIProviderSettings() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between gap-4 space-y-0">
-        <div className="flex flex-col gap-1">
+      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+        <div className="flex flex-col gap-1 min-w-0">
           <CardTitle className="text-[15px]">AI Providers</CardTitle>
           <CardDescription>
             Configure encrypted API keys and model settings for external AI providers.
@@ -248,6 +248,7 @@ export function AIProviderSettings() {
         <Button
           type="button"
           size="sm"
+          className="shrink-0"
           onClick={() => {
             if (isAdding) {
               resetForm();
@@ -266,7 +267,7 @@ export function AIProviderSettings() {
       <CardContent className="flex flex-col gap-4">
         {isAdding && (
           <Card className="bg-surface-l2 border-border py-4">
-            <CardHeader className="px-4 pb-2 flex-row items-center justify-between space-y-0">
+            <CardHeader className="px-4 pb-2 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-[13px] font-mono uppercase tracking-wider">
                 {editingId ? "Edit Provider" : "New Provider"}
               </CardTitle>
@@ -342,7 +343,7 @@ export function AIProviderSettings() {
                 </Field>
               </FieldGroup>
 
-              <div className="flex flex-wrap items-center gap-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <label className="flex items-center gap-2 text-[13px] text-muted-foreground cursor-pointer select-none">
                   <Checkbox
                     checked={formIsDefault}
@@ -350,16 +351,6 @@ export function AIProviderSettings() {
                   />
                   <span>Set as default</span>
                 </label>
-
-                {isAdmin && (
-                  <label className="flex items-center gap-2 text-[13px] text-muted-foreground cursor-pointer select-none">
-                    <Checkbox
-                      checked={formIsShared}
-                      onCheckedChange={(v) => setFormIsShared(Boolean(v))}
-                    />
-                    <span>Share with workspace members</span>
-                  </label>
-                )}
 
                 <Button
                   type="button"
@@ -374,45 +365,9 @@ export function AIProviderSettings() {
               </div>
 
               {formAdvanced && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 p-3.5 rounded-lg border border-border bg-surface-l3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 p-3.5 rounded-lg border border-border bg-surface-l3">
                   <Field>
-                    <FieldLabel>Temperature ({formAdvConfig.temperature.toFixed(1)})</FieldLabel>
-                    <input
-                      type="range"
-                      min="0"
-                      max="2"
-                      step="0.1"
-                      value={formAdvConfig.temperature}
-                      onChange={(e) =>
-                        setFormAdvConfig((prev) => ({
-                          ...prev,
-                          temperature: parseFloat(e.target.value),
-                        }))
-                      }
-                      className="w-full accent-brand-accent"
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel>Top P ({formAdvConfig.topP.toFixed(2)})</FieldLabel>
-                    <input
-                      type="range"
-                      min="0"
-                      max="1"
-                      step="0.05"
-                      value={formAdvConfig.topP}
-                      onChange={(e) =>
-                        setFormAdvConfig((prev) => ({
-                          ...prev,
-                          topP: parseFloat(e.target.value),
-                        }))
-                      }
-                      className="w-full accent-brand-accent"
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="provider-max-tokens">Max Tokens</FieldLabel>
+                    <FieldLabel htmlFor="provider-max-tokens">Max Output Tokens</FieldLabel>
                     <Input
                       id="provider-max-tokens"
                       type="number"
@@ -430,23 +385,7 @@ export function AIProviderSettings() {
                   </Field>
 
                   <Field>
-                    <FieldLabel>Streaming</FieldLabel>
-                    <label className="flex items-center gap-2 pt-1 cursor-pointer text-[13px] text-muted-foreground">
-                      <Checkbox
-                        checked={formAdvConfig.streaming}
-                        onCheckedChange={(v) =>
-                          setFormAdvConfig((prev) => ({
-                            ...prev,
-                            streaming: Boolean(v),
-                          }))
-                        }
-                      />
-                      <span>{formAdvConfig.streaming ? "Enabled" : "Disabled"}</span>
-                    </label>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="provider-timeout">Timeout (s)</FieldLabel>
+                    <FieldLabel htmlFor="provider-timeout">Request Timeout (s)</FieldLabel>
                     <Input
                       id="provider-timeout"
                       type="number"
@@ -462,18 +401,26 @@ export function AIProviderSettings() {
                       className="font-mono h-8"
                     />
                   </Field>
+
+                  <Field>
+                    <FieldLabel>Response Streaming</FieldLabel>
+                    <label className="flex items-center gap-2 pt-1.5 cursor-pointer text-[13px] text-muted-foreground">
+                      <Checkbox
+                        checked={formAdvConfig.streaming}
+                        onCheckedChange={(v) =>
+                          setFormAdvConfig((prev) => ({
+                            ...prev,
+                            streaming: Boolean(v),
+                          }))
+                        }
+                      />
+                      <span>{formAdvConfig.streaming ? "Enabled" : "Disabled"}</span>
+                    </label>
+                  </Field>
                 </div>
               )}
 
-              <div className="flex items-center gap-2 pt-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleSave}
-                  disabled={!formProvider || !formModel || (!editingId && !formApiKey)}
-                >
-                  {editingId ? "Update Provider" : "Save Provider"}
-                </Button>
+              <div className="flex items-center justify-center sm:justify-end gap-2 pt-2 border-t border-border">
                 <Button
                   type="button"
                   variant="ghost"
@@ -484,6 +431,14 @@ export function AIProviderSettings() {
                   }}
                 >
                   Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleSave}
+                  disabled={!formProvider || !formModel || (!editingId && !formApiKey)}
+                >
+                  {editingId ? "Update Provider" : "Save Provider"}
                 </Button>
               </div>
             </CardContent>

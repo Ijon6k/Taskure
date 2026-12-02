@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -218,6 +219,129 @@ func (s *projectService) DeleteResource(ctx context.Context, projectIDOrPublicID
 		for _, key := range storage.RelatedKeys(targetObjectKey) {
 			_ = s.storage.DeleteFile(cleanCtx, key)
 		}
+	}
+
+	return s.projectRepo.FindProject(project.ID)
+}
+
+// UploadBanner compresses an uploaded image to high-quality WebP (max width 2400px,
+// quality 88) and saves it as the project's Overview cover banner.
+func (s *projectService) UploadBanner(ctx context.Context, projectIDOrPublicID string, fileName string, reader io.Reader, fileSize int64, contentType string) (*models.Project, error) {
+	s.resourcesMu.Lock()
+	defer s.resourcesMu.Unlock()
+
+	project, err := s.projectRepo.FindProject(projectIDOrPublicID)
+	if err != nil {
+		return nil, err
+	}
+
+	const maxBannerBytes = 15 * 1024 * 1024
+	rawBytes, err := io.ReadAll(io.LimitReader(reader, maxBannerBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(rawBytes)) > maxBannerBytes {
+		return nil, fmt.Errorf("banner image exceeds 15MB limit")
+	}
+
+	uploadBytes := rawBytes
+	uploadExt := ".webp"
+	uploadMime := "image/webp"
+
+	if strings.Contains(strings.ToLower(contentType), "svg") {
+		uploadExt = ".svg"
+		uploadMime = "image/svg+xml"
+	} else {
+		if _, err := imageutil.Config(bytes.NewReader(rawBytes)); err != nil {
+			return nil, fmt.Errorf("invalid or oversized banner image: %w", err)
+		}
+		img, err := imageutil.Decode(bytes.NewReader(rawBytes))
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode banner image: %w", err)
+		}
+		resized := imageutil.Resize(img, 2400)
+		webpBytes, err := imageutil.EncodeWebP(resized, 88)
+		if err != nil {
+			return nil, fmt.Errorf("failed to encode banner webp: %w", err)
+		}
+		uploadBytes = webpBytes
+	}
+
+	objectKey := fmt.Sprintf("banners/%s%s", uuid.New().String(), uploadExt)
+	var publicURL string
+	if s.storage != nil {
+		res, err := s.storage.UploadFile(ctx, objectKey, bytes.NewReader(uploadBytes), int64(len(uploadBytes)), uploadMime)
+		if err != nil {
+			return nil, err
+		}
+		objectKey = res.ObjectKey
+		publicURL = res.PublicURL
+	} else {
+		localPath := filepath.Join("storage", "kanban-uploads", objectKey)
+		if err := os.MkdirAll(filepath.Dir(localPath), 0o755); err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(localPath, uploadBytes, 0o644); err != nil {
+			return nil, err
+		}
+		publicURL = fmt.Sprintf("/api/storage/kanban-uploads/%s", objectKey)
+	}
+
+	settingsMap := make(map[string]interface{})
+	if len(project.Settings) > 0 {
+		_ = json.Unmarshal(project.Settings, &settingsMap)
+	}
+	if prevKey, _ := settingsMap["banner_object_key"].(string); prevKey != "" && s.storage != nil {
+		cleanCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		_ = s.storage.DeleteFile(cleanCtx, prevKey)
+		cancel()
+	}
+
+	settingsMap["banner_url"] = publicURL
+	settingsMap["banner_object_key"] = objectKey
+	settingsBytes, err := json.Marshal(settingsMap)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.projectRepo.UpdateProject(project, map[string]interface{}{
+		"settings": datatypes.JSON(settingsBytes),
+	}); err != nil {
+		return nil, err
+	}
+
+	return s.projectRepo.FindProject(project.ID)
+}
+
+// RemoveBanner clears the project's Overview cover banner and deletes any uploaded file.
+func (s *projectService) RemoveBanner(ctx context.Context, projectIDOrPublicID string) (*models.Project, error) {
+	s.resourcesMu.Lock()
+	defer s.resourcesMu.Unlock()
+
+	project, err := s.projectRepo.FindProject(projectIDOrPublicID)
+	if err != nil {
+		return nil, err
+	}
+
+	settingsMap := make(map[string]interface{})
+	if len(project.Settings) > 0 {
+		_ = json.Unmarshal(project.Settings, &settingsMap)
+	}
+	if prevKey, _ := settingsMap["banner_object_key"].(string); prevKey != "" && s.storage != nil {
+		cleanCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		_ = s.storage.DeleteFile(cleanCtx, prevKey)
+		cancel()
+	}
+	delete(settingsMap, "banner_url")
+	delete(settingsMap, "banner_object_key")
+
+	settingsBytes, err := json.Marshal(settingsMap)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.projectRepo.UpdateProject(project, map[string]interface{}{
+		"settings": datatypes.JSON(settingsBytes),
+	}); err != nil {
+		return nil, err
 	}
 
 	return s.projectRepo.FindProject(project.ID)
