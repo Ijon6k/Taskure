@@ -12,7 +12,9 @@ import (
 type WorkspaceService interface {
 	EnsureDefaultWorkspace() (*models.Workspace, error)
 	GetDefaultWorkspace() (*models.Workspace, error)
+	GetWorkspaceForUser(userID string) (*models.Workspace, error)
 	UpdateDefaultWorkspace(updates map[string]interface{}) (*models.Workspace, error)
+	UpdateWorkspaceForUser(userID string, updates map[string]interface{}) (*models.Workspace, error)
 	BackfillNanoIDs() error
 }
 
@@ -43,6 +45,26 @@ func (s *workspaceService) EnsureDefaultWorkspace() (*models.Workspace, error) {
 // GetDefaultWorkspace returns the default workspace with its projects.
 func (s *workspaceService) GetDefaultWorkspace() (*models.Workspace, error) {
 	return s.repo.GetDefaultWorkspace()
+}
+
+// GetWorkspaceForUser returns the authenticated user's personal workspace.
+func (s *workspaceService) GetWorkspaceForUser(userID string) (*models.Workspace, error) {
+	if userID == "" {
+		return s.repo.GetDefaultWorkspace()
+	}
+	return s.repo.EnsureWorkspaceForUser(userID)
+}
+
+// UpdateWorkspaceForUser merges partial updates into the user's personal workspace.
+func (s *workspaceService) UpdateWorkspaceForUser(userID string, updates map[string]interface{}) (*models.Workspace, error) {
+	ws, err := s.GetWorkspaceForUser(userID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.repo.UpdateWorkspace(ws, updates); err != nil {
+		return nil, err
+	}
+	return ws, nil
 }
 
 // UpdateDefaultWorkspace merges partial updates into workspace settings.

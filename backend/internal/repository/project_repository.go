@@ -16,8 +16,10 @@ type ProjectRepository interface {
 	UpdateProject(project *models.Project, updates map[string]interface{}) error
 	DeleteProject(project *models.Project) error
 	GetFocusProjects(projectID ...string) ([]models.Project, error)
+	GetFocusProjectsForUser(userID string, projectID ...string) ([]models.Project, error)
 	GetColumnTaskCounts(columnIDs []string) (map[string]int, error)
 	GetFocusOverview() (*FocusOverviewResult, error)
+	GetFocusOverviewForUser(userID string) (*FocusOverviewResult, error)
 	FindProjectLight(idOrPublicID string) (*models.Project, error)
 	FindProjectOverview(idOrPublicID string) (*models.Project, error)
 }
@@ -163,6 +165,24 @@ func (r *projectRepository) DeleteProject(project *models.Project) error {
 	})
 }
 
+// GetFocusProjectsForUser loads only the given user's projects with their columns for the focus engine.
+func (r *projectRepository) GetFocusProjectsForUser(userID string, projectID ...string) ([]models.Project, error) {
+	query := r.db.Where("owner_id = ?", userID).Preload("Columns", func(db *gorm.DB) *gorm.DB {
+		return db.Order("position asc")
+	})
+	if len(projectID) > 0 && projectID[0] != "" {
+		pid := projectID[0]
+		if util.IsUUID(pid) {
+			query = query.Where("id = ?", pid)
+		} else {
+			query = query.Where("public_id = ?", pid)
+		}
+	}
+	var projects []models.Project
+	err := query.Find(&projects).Error
+	return projects, err
+}
+
 // GetFocusProjects loads projects with their columns (column behaviors only),
 // without preloading every task row — used by the focus engine.
 func (r *projectRepository) GetFocusProjects(projectID ...string) ([]models.Project, error) {
@@ -262,6 +282,39 @@ func (r *projectRepository) FindProjectOverview(idOrPublicID string) (*models.Pr
 		return nil, err
 	}
 	return &project, nil
+}
+
+// GetFocusOverviewForUser aggregates focus-eligible/excluded project counts for a single user.
+func (r *projectRepository) GetFocusOverviewForUser(userID string) (*FocusOverviewResult, error) {
+	var projects []models.Project
+	err := r.db.Where("owner_id = ? AND is_archived = ? AND (status IS NULL OR status != ?)", userID, false, "archived").
+		Preload("Columns").
+		Find(&projects).Error
+	if err != nil {
+		return nil, err
+	}
+
+	res := &FocusOverviewResult{}
+	for _, p := range projects {
+		if !p.FocusEnabled {
+			res.Excluded++
+			continue
+		}
+		res.Included++
+
+		hasCompletedCol := false
+		for _, col := range p.Columns {
+			if col.Behavior == models.ColumnBehaviorCompleted {
+				hasCompletedCol = true
+				break
+			}
+		}
+		if len(p.Columns) > 0 && !hasCompletedCol {
+			res.SetupRecommended++
+		}
+	}
+
+	return res, nil
 }
 
 // GetFocusOverview aggregates focus-eligible/excluded project counts.

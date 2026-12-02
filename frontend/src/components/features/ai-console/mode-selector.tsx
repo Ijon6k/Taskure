@@ -40,15 +40,16 @@ export const ModeSelector = memo(function ModeSelector() {
   return (
     <ToggleGroup
       type="single"
-      variant="outline"
+      variant="default"
       size="sm"
+      spacing={1}
       value={mode}
       onValueChange={(next) => {
         if (next === "fast" || next === "thinking" || next === "planning" || next === "agent") {
           setMode(next);
         }
       }}
-      className="bg-surface-l2/80 p-0.5 rounded-md border border-theme-subtle"
+      className="bg-surface-l1 p-1 rounded-lg border border-border-default"
       aria-label="AI execution mode"
     >
       {MODES.map((opt) => (
@@ -56,7 +57,7 @@ export const ModeSelector = memo(function ModeSelector() {
           key={opt.id}
           value={opt.id}
           title={opt.description}
-          className="h-7 px-2.5 text-[12px] font-medium border-0 whitespace-nowrap data-[state=on]:bg-surface-l3 data-[state=on]:text-theme-primary data-[state=on]:font-semibold text-theme-tertiary hover:text-theme-secondary"
+          className="h-7 px-2.5 text-[12px] font-medium rounded-md border border-transparent whitespace-nowrap text-theme-secondary hover:text-foreground data-[state=on]:bg-surface-l4 data-[state=on]:text-foreground data-[state=on]:border-border-strong/60 data-[state=on]:font-semibold data-[state=on]:shadow-xs"
         >
           {opt.label}
         </ToggleGroupItem>

@@ -68,6 +68,7 @@ type ImportResult struct {
 
 type ImportService interface {
 	ImportProject(input ImportBoardInput) (*ImportResult, error)
+	ImportProjectForUser(userID string, input ImportBoardInput) (*ImportResult, error)
 	ReplaceBoard(projectIDOrPublicID string, input ImportBoardInput) (*ImportCounts, error)
 }
 
@@ -248,7 +249,20 @@ func countBoardTree(tree *repository.ImportBoardData) ImportCounts {
 
 // ImportProject creates a new project whose board is built from the JSON input.
 func (s *importService) ImportProject(input ImportBoardInput) (*ImportResult, error) {
-	ws, err := s.workspaceRepo.EnsureUserAndWorkspace()
+	return s.ImportProjectForUser("", input)
+}
+
+// ImportProjectForUser creates a new project inside the authenticated user's personal workspace.
+func (s *importService) ImportProjectForUser(userID string, input ImportBoardInput) (*ImportResult, error) {
+	var (
+		ws  *models.Workspace
+		err error
+	)
+	if userID != "" {
+		ws, err = s.workspaceRepo.EnsureWorkspaceForUser(userID)
+	} else {
+		ws, err = s.workspaceRepo.EnsureUserAndWorkspace()
+	}
 	if err != nil {
 		return nil, err
 	}

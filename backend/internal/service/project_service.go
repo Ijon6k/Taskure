@@ -60,8 +60,11 @@ type UpdateProjectInput struct {
 
 type ProjectService interface {
 	ListProjects(status string, search string, pinned bool) ([]models.Project, error)
+	ListProjectsForUser(userID string, status string, search string, pinned bool) ([]models.Project, error)
 	ListProjectsSummary(status string, search string, pinned bool) ([]viewmodels.ProjectSummary, error)
+	ListProjectsSummaryForUser(userID string, status string, search string, pinned bool) ([]viewmodels.ProjectSummary, error)
 	CreateProject(input CreateProjectInput) (*models.Project, error)
+	CreateProjectForUser(userID string, input CreateProjectInput) (*models.Project, error)
 	GetProject(idOrPublicID string) (*models.Project, error)
 	GetProjectBoard(idOrPublicID string) (*models.Project, error)
 	GetProjectOverview(idOrPublicID string) (*models.Project, error)
@@ -114,7 +117,18 @@ func NewProjectService(
 
 // ListProjects returns the user's projects with columns and per-column task counts.
 func (s *projectService) ListProjects(status string, search string, pinned bool) ([]models.Project, error) {
-	ws, err := s.workspaceRepo.EnsureUserAndWorkspace()
+	return s.ListProjectsForUser("", status, search, pinned)
+}
+
+// ListProjectsForUser returns only the authenticated user's projects.
+func (s *projectService) ListProjectsForUser(userID string, status string, search string, pinned bool) ([]models.Project, error) {
+	var ws *models.Workspace
+	var err error
+	if userID != "" {
+		ws, err = s.workspaceRepo.EnsureWorkspaceForUser(userID)
+	} else {
+		ws, err = s.workspaceRepo.EnsureUserAndWorkspace()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -122,11 +136,20 @@ func (s *projectService) ListProjects(status string, search string, pinned bool)
 	return projects, err
 }
 
-// ListProjectsSummary returns the lightweight list payload: the same query as
-// ListProjects, mapped to a view that omits heavy, unused fields (settings
-// JSONB, workspace/owner ids, timestamps).
+// ListProjectsSummary returns the lightweight list payload.
 func (s *projectService) ListProjectsSummary(status string, search string, pinned bool) ([]viewmodels.ProjectSummary, error) {
-	ws, err := s.workspaceRepo.EnsureUserAndWorkspace()
+	return s.ListProjectsSummaryForUser("", status, search, pinned)
+}
+
+// ListProjectsSummaryForUser returns the lightweight list payload scoped to the user.
+func (s *projectService) ListProjectsSummaryForUser(userID string, status string, search string, pinned bool) ([]viewmodels.ProjectSummary, error) {
+	var ws *models.Workspace
+	var err error
+	if userID != "" {
+		ws, err = s.workspaceRepo.EnsureWorkspaceForUser(userID)
+	} else {
+		ws, err = s.workspaceRepo.EnsureUserAndWorkspace()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -144,7 +167,18 @@ func (s *projectService) ListProjectsSummary(status string, search string, pinne
 
 // CreateProject creates a project with its default columns from the typed input.
 func (s *projectService) CreateProject(input CreateProjectInput) (*models.Project, error) {
-	ws, err := s.workspaceRepo.EnsureUserAndWorkspace()
+	return s.CreateProjectForUser("", input)
+}
+
+// CreateProjectForUser creates a project inside the authenticated user's personal workspace.
+func (s *projectService) CreateProjectForUser(userID string, input CreateProjectInput) (*models.Project, error) {
+	var ws *models.Workspace
+	var err error
+	if userID != "" {
+		ws, err = s.workspaceRepo.EnsureWorkspaceForUser(userID)
+	} else {
+		ws, err = s.workspaceRepo.EnsureUserAndWorkspace()
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -232,8 +232,12 @@ func (s *authService) Login(email, password string) (*AuthResult, error) {
 		return nil, ErrInvalidCredentials
 	}
 
-	if ws, err := s.workspaceRepo.GetDefaultWorkspace(); err == nil {
-		_ = s.repo.EnsureWorkspaceMember(nil, ws.ID, user.ID, user.Role)
+	if ws, err := s.workspaceRepo.EnsureWorkspaceForUser(user.ID); err == nil {
+		_ = s.repo.EnsureWorkspaceMember(nil, ws.ID, user.ID, "owner")
+	}
+
+	if pws, pErr := s.workspaceRepo.EnsureWorkspaceForUser(user.ID); pErr == nil {
+		_ = s.repo.EnsureWorkspaceMember(nil, pws.ID, user.ID, "owner")
 	}
 
 	token, err := s.signToken(user)
@@ -319,6 +323,10 @@ func (s *authService) Register(name, email, password, inviteToken string) (*Auth
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	if pws, pErr := s.workspaceRepo.EnsureWorkspaceForUser(user.ID); pErr == nil {
+		_ = s.repo.EnsureWorkspaceMember(nil, pws.ID, user.ID, "owner")
 	}
 
 	token, err := s.signToken(user)
@@ -470,6 +478,10 @@ func (s *authService) CreateUserByAdmin(adminID, name, email, password, role str
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	if pws, pErr := s.workspaceRepo.EnsureWorkspaceForUser(user.ID); pErr == nil {
+		_ = s.repo.EnsureWorkspaceMember(nil, pws.ID, user.ID, "owner")
 	}
 
 	s.logAudit("admin", adminID, "admin.create_user", "user", user.ID, map[string]string{"email": email, "role": role})

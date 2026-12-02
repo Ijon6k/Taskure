@@ -77,16 +77,19 @@ func (h *AIHandler) Chat(c *gin.Context) {
 	}
 
 	userID := middleware.GetUserID(c)
-	isAdmin := middleware.GetUserRole(c) == "admin"
+	if !userOwnsProject(h.db, userID, req.ProjectID) {
+		response.NotFound(c, "Project not found")
+		return
+	}
 
 	providerConfig := map[string]interface{}{}
 	var fullProvider *service.DecryptedProvider
 	if req.ProviderID != "" {
-		if p, err := h.providerService.GetDecryptedForUser(req.ProviderID, userID, isAdmin); err == nil {
+		if p, err := h.providerService.GetDecryptedForUser(req.ProviderID, userID, false); err == nil {
 			fullProvider = p
 		}
 	} else {
-		if p, err := h.providerService.GetDefaultForUser(userID, isAdmin); err == nil {
+		if p, err := h.providerService.GetDefaultForUser(userID, false); err == nil {
 			fullProvider = p
 		}
 	}
@@ -144,6 +147,10 @@ func (h *AIHandler) GetContextBudget(c *gin.Context) {
 	projectID := c.Query("project_id")
 	if projectID == "" {
 		response.BadRequest(c, nil)
+		return
+	}
+	if !userOwnsProject(h.db, middleware.GetUserID(c), projectID) {
+		response.NotFound(c, "Project not found")
 		return
 	}
 
@@ -301,7 +308,7 @@ func (h *AIHandler) CreateProjectContext(c *gin.Context) {
 	fullText := fmt.Sprintf("%s: %s", strings.TrimSpace(req.Title), strings.TrimSpace(req.Content))
 	var embJSON datatypes.JSON
 	var apiKey, endpoint string
-	if p, err := h.providerService.GetDefaultForUser(middleware.GetUserID(c), middleware.GetUserRole(c) == "admin"); err == nil {
+	if p, err := h.providerService.GetDefaultForUser(middleware.GetUserID(c), false); err == nil {
 		if service.NormalizeProviderName(p.Provider) == "openai" {
 			apiKey = p.APIKey
 			endpoint = p.Endpoint
@@ -399,6 +406,11 @@ func (h *AIHandler) AssembleContext(c *gin.Context) {
 		return
 	}
 
+	if !userOwnsProject(h.db, middleware.GetUserID(c), req.ProjectID) {
+		response.NotFound(c, "Project not found")
+		return
+	}
+
 	project, err := h.projectService.GetProject(req.ProjectID)
 	if err != nil {
 		response.BadRequest(c, fmt.Errorf("project not found: %w", err))
@@ -445,6 +457,11 @@ func (h *AIHandler) Index(c *gin.Context) {
 		return
 	}
 
+	if !userOwnsProject(h.db, middleware.GetUserID(c), req.ProjectID) {
+		response.NotFound(c, "Project not found")
+		return
+	}
+
 	project, err := h.projectService.GetProject(req.ProjectID)
 	if err != nil {
 		response.BadRequest(c, fmt.Errorf("project not found: %w", err))
@@ -485,6 +502,11 @@ func (h *AIHandler) SearchRAG(c *gin.Context) {
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, err)
+		return
+	}
+
+	if !userOwnsProject(h.db, middleware.GetUserID(c), req.ProjectID) {
+		response.NotFound(c, "Project not found")
 		return
 	}
 

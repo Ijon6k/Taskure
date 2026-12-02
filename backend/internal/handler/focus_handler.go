@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/Ijon6k/Taskure/apps/api/internal/middleware"
 	"github.com/Ijon6k/Taskure/apps/api/internal/response"
 	"github.com/Ijon6k/Taskure/apps/api/internal/service"
 	"github.com/Ijon6k/Taskure/apps/api/internal/viewmodels"
@@ -46,7 +47,7 @@ func (h *FocusHandler) GetFocusTask(c *gin.Context) {
 
 	loc := clientLocation(c)
 
-	focus, err := h.service.GetFocusTask(projectID, limit, loc)
+	focus, err := h.service.GetFocusTaskForUser(middleware.GetUserID(c), projectID, limit, loc)
 	if err != nil {
 		response.SafeError(c, 500, err)
 		return
@@ -58,7 +59,7 @@ func (h *FocusHandler) GetFocusTask(c *gin.Context) {
 
 // GetFocusOverview handles GET /focus/overview — returns focus eligibility counts.
 func (h *FocusHandler) GetFocusOverview(c *gin.Context) {
-	overview, err := h.service.GetFocusOverview()
+	overview, err := h.service.GetFocusOverviewForUser(middleware.GetUserID(c))
 	if err != nil {
 		response.InternalServerError(c, err)
 		return
