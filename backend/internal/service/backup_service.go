@@ -693,7 +693,7 @@ func extractPortableOverview(settings datatypes.JSON) map[string]interface{} {
 		return nil
 	}
 	out := make(map[string]interface{})
-	for _, k := range []string{"target_goal", "target_date", "strategy_notes", "tags"} {
+	for _, k := range []string{"target_goal", "target_date", "strategy_notes", "tags", "banner_url"} {
 		if v, ok := m[k]; ok && v != nil {
 			out[k] = v
 		}

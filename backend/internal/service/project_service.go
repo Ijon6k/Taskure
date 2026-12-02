@@ -55,6 +55,7 @@ type UpdateProjectInput struct {
 	Tags          *[]string              `json:"tags"`
 	Resources     *interface{}           `json:"resources"`
 	StrategyNotes *string                `json:"strategy_notes"`
+	BannerURL     *string                `json:"banner_url"`
 	Settings      map[string]interface{} `json:"settings"`
 }
 
@@ -74,6 +75,8 @@ type ProjectService interface {
 	// MinIO Resource Upload
 	UploadResource(ctx context.Context, projectIDOrPublicID string, fileName string, reader io.Reader, fileSize int64, contentType string) (*models.Project, error)
 	DeleteResource(ctx context.Context, projectIDOrPublicID string, resourceID string) (*models.Project, error)
+	UploadBanner(ctx context.Context, projectIDOrPublicID string, fileName string, reader io.Reader, fileSize int64, contentType string) (*models.Project, error)
+	RemoveBanner(ctx context.Context, projectIDOrPublicID string) (*models.Project, error)
 
 	// Asset Explorer
 	ListProjectAssets(idOrPublicID string) (*viewmodels.ProjectAssets, error)
@@ -338,6 +341,16 @@ func (s *projectService) UpdateProject(idOrPublicID string, input *UpdateProject
 	}
 	if input.StrategyNotes != nil {
 		settingsMap["strategy_notes"] = *input.StrategyNotes
+		hasSettingsUpdate = true
+	}
+	if input.BannerURL != nil {
+		if strings.TrimSpace(*input.BannerURL) == "" {
+			delete(settingsMap, "banner_url")
+			delete(settingsMap, "banner_object_key")
+		} else {
+			settingsMap["banner_url"] = strings.TrimSpace(*input.BannerURL)
+			delete(settingsMap, "banner_object_key")
+		}
 		hasSettingsUpdate = true
 	}
 	if input.Settings != nil {

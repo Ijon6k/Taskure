@@ -202,3 +202,47 @@ func (h *ProjectHandler) UploadProjectResource(c *gin.Context) {
 
 	response.OK(c, project)
 }
+
+// UploadProjectBanner handles POST /projects/:id/banner — compresses an uploaded cover image to crisp WebP.
+func (h *ProjectHandler) UploadProjectBanner(c *gin.Context) {
+	idParam := c.Param("id")
+	fileHeader, err := c.FormFile("file")
+	if err != nil {
+		response.BadRequest(c, err)
+		return
+	}
+	if err := util.ValidateUploadHeader(fileHeader); err != nil {
+		response.BadRequest(c, err)
+		return
+	}
+	file, err := fileHeader.Open()
+	if err != nil {
+		response.InternalServerError(c, err)
+		return
+	}
+	defer file.Close()
+
+	declared := fileHeader.Header.Get("Content-Type")
+	reader, contentType, err := prepareUpload(file, declared)
+	if err != nil {
+		response.BadRequest(c, err)
+		return
+	}
+
+	project, err := h.service.UploadBanner(c.Request.Context(), idParam, fileHeader.Filename, reader, fileHeader.Size, contentType)
+	if err != nil {
+		response.BadRequest(c, err)
+		return
+	}
+	response.OK(c, project)
+}
+
+// DeleteProjectBanner handles DELETE /projects/:id/banner — removes the project cover banner.
+func (h *ProjectHandler) DeleteProjectBanner(c *gin.Context) {
+	project, err := h.service.RemoveBanner(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		response.InternalServerError(c, err)
+		return
+	}
+	response.OK(c, project)
+}

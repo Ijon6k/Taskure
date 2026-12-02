@@ -18,6 +18,33 @@
 
 ---
 
+## Preview
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/preview-home.png" alt="Home Focus Dashboard" />
+      <br /><sub><b>Home &amp; Focus Queue</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/preview-board.png" alt="Kanban Board" />
+      <br /><sub><b>Kanban Board</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/preview-overview.png" alt="Project Overview" />
+      <br /><sub><b>Project Overview</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/preview-notebook.jpg" alt="Markdown Notebook & RAG" />
+      <br /><sub><b>Markdown Notebook</b></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Deployment & Setup
 
 ### Option 1: Production Compose (`compose.yaml` — Prebuilt Images)

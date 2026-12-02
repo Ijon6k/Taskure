@@ -225,6 +225,8 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 		{
 			projectUpload.POST("/resources/upload", c.ProjectHandler.UploadProjectResource)
 			projectUpload.DELETE("/resources/:resourceId", c.ProjectHandler.DeleteProjectResource)
+			projectUpload.POST("/banner", c.ProjectHandler.UploadProjectBanner)
+			projectUpload.DELETE("/banner", c.ProjectHandler.DeleteProjectBanner)
 		}
 
 		taskUpload := protected.Group("/tasks/:id")

@@ -8,6 +8,7 @@ import {
   Plus,
   Check,
   X,
+  Image as ImageIcon,
 } from "@phosphor-icons/react";
 import { Separator } from "@/components/ui/separator";
 import { api, ProjectData, TaskData, ResourceLinkItem } from "@/lib/api";
@@ -22,6 +23,7 @@ import { useUIStore } from "@/store/use-ui-store";
 import { PageContainer } from "@/components/ui/page-container";
 import { ProjectMetaSection } from "./overview/project-meta-section";
 import { ProjectResourcesSection } from "./overview/project-resources-section";
+import { ProjectBanner } from "./overview/project-banner";
 
 interface ProjectOverviewTabProps {
   project: ProjectData | null;
@@ -38,6 +40,7 @@ export function ProjectOverviewTab({
 }: ProjectOverviewTabProps) {
   const { setSelectedTaskId } = useUIStore();
   const [isEditingInline, setIsEditingInline] = useState(false);
+  const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const settings = project?.settings ?? {};
 
   const handleOpenTask = (taskId: string) => {
@@ -209,9 +212,20 @@ export function ProjectOverviewTab({
 
   return (
     <div className="flex-1 overflow-y-auto text-theme-primary font-sans flex flex-col items-center">
+      <ProjectBanner
+        projectId={project.id}
+        bannerUrl={settings.banner_url}
+        isPickerOpen={isBannerPickerOpen}
+        onOpenPicker={() => setIsBannerPickerOpen(true)}
+        onClosePicker={() => setIsBannerPickerOpen(false)}
+        onUpdated={() => {
+          if (onRefreshProject) onRefreshProject();
+        }}
+      />
+
       <PageContainer variant="wide" className="!space-y-8">
         {/* Header & Edit Action Toggle */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-[13px] font-medium text-theme-tertiary">
             Project Overview
           </span>
@@ -237,14 +251,28 @@ export function ProjectOverviewTab({
               </Button>
             </div>
           ) : (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleStartEdit}
-            >
-              <PencilSimple data-icon="inline-start" className="text-primary" />
-              <span>Edit</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              {!settings.banner_url && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsBannerPickerOpen(true)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <ImageIcon data-icon="inline-start" />
+                  <span>Add cover</span>
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleStartEdit}
+              >
+                <PencilSimple data-icon="inline-start" className="text-primary" />
+                <span>Edit</span>
+              </Button>
+            </div>
           )}
         </div>
 
