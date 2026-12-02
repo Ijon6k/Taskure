@@ -4,15 +4,15 @@ import { useRef } from "react";
 import {
   UploadSimple,
   Plus,
-  MagnifyingGlass,
   CheckSquare,
   Trash,
   Stack,
   Clipboard,
+  DownloadSimple,
 } from "@phosphor-icons/react";
 import { GroupByOption } from "../types";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 interface AssetToolbarProps {
@@ -32,6 +32,9 @@ interface AssetToolbarProps {
   onSelectAll: () => void;
   onClearSelection: () => void;
   onRequestDeleteSelected: () => void;
+  onDownloadArchive?: (() => void) | undefined;
+  isDownloadingArchive?: boolean | undefined;
+  hasDownloadableAssets?: boolean | undefined;
 }
 
 export function AssetToolbar({
@@ -48,6 +51,9 @@ export function AssetToolbar({
   onSelectAll,
   onClearSelection,
   onRequestDeleteSelected,
+  onDownloadArchive,
+  isDownloadingArchive = false,
+  hasDownloadableAssets = false,
 }: AssetToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -102,16 +108,12 @@ export function AssetToolbar({
     <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme-subtle pb-3.5 select-none">
       {/* Left: Search & Group By */}
       <div className="flex items-center gap-3">
-        <div className="relative">
-          <MagnifyingGlass className="w-3.5 h-3.5 text-theme-tertiary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <Input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search assets..."
-            className="pl-8 h-8 w-48 sm:w-60"
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={onSearchChange}
+          placeholder="Search assets..."
+          className="w-48 sm:w-60"
+        />
 
         {/* Group By Selector */}
         <ToggleGroup
@@ -174,6 +176,20 @@ export function AssetToolbar({
           <Plus className="w-3.5 h-3.5" />
           <span>Add Link</span>
         </Button>
+
+        {onDownloadArchive && hasDownloadableAssets && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onDownloadArchive}
+            disabled={isDownloadingArchive}
+            title="Download all uploaded project resources & attachments as ZIP"
+          >
+            <DownloadSimple className="w-3.5 h-3.5" />
+            <span>{isDownloadingArchive ? "Archiving..." : "Download ZIP"}</span>
+          </Button>
+        )}
 
         <Button
           type="button"

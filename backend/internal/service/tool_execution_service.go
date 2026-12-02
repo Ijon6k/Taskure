@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/Ijon6k/Taskure/apps/api/internal/repository"
 	"gorm.io/gorm"
@@ -80,7 +81,7 @@ func (s *toolExecutionService) Execute(toolName string, params map[string]interf
 	case strings.HasPrefix(toolName, "column_"):
 		return s.executeColumnTool(toolName, params, projectID)
 	case strings.HasPrefix(toolName, "notebook_"):
-		return s.executeNotebookTool(toolName, params)
+		return s.executeNotebookTool(toolName, params, projectID)
 	case strings.HasPrefix(toolName, "journal_"):
 		return s.executeJournalTool(toolName, params, projectID)
 	case strings.HasPrefix(toolName, "memory_"):
@@ -89,6 +90,22 @@ func (s *toolExecutionService) Execute(toolName string, params map[string]interf
 		return s.executeRagTool(toolName, params, projectID)
 	case strings.HasPrefix(toolName, "plan_"):
 		return s.executePlanTool(toolName, params, projectID)
+	case toolName == "focus_get":
+		projectUUID, err := s.resolveProjectUUID(projectID)
+		if err != nil {
+			return nil, err
+		}
+		limit := 20
+		if l, ok := numParam(params, "limit"); ok && l > 0 {
+			limit = int(l)
+		}
+		return s.taskService.GetFocusTask(projectUUID, limit, time.UTC)
+	case toolName == "asset_list":
+		projectUUID, err := s.resolveProjectUUID(projectID)
+		if err != nil {
+			return nil, err
+		}
+		return s.projectService.ListProjectAssets(projectUUID)
 	case toolName == "kanban_generate_plan":
 		return s.executeGeneratePlanTool(params, projectID)
 	case toolName == "index":

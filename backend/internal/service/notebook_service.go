@@ -83,6 +83,17 @@ func (s *notebookService) CreatePage(projectIDOrPublicID string, input CreateNot
 	if err := domain.EmitEvent(s.db, nil, "notebook", page.ID, "notebook.updated", map[string]string{"notebook_id": page.ID, "page_title": page.Title, "project_id": project.ID}); err != nil {
 		log.Printf("WARNING: failed to emit notebook.updated event: %v", err)
 	}
+	if page.Content != "" {
+		if err := domain.EmitEvent(s.db, nil, "notebook", page.ID, "notebook.section_changed", map[string]string{
+			"notebook_id": page.ID,
+			"page_id":     page.ID,
+			"page_title":  page.Title,
+			"project_id":  project.ID,
+			"content":     page.Content,
+		}); err != nil {
+			log.Printf("WARNING: failed to emit notebook.section_changed event: %v", err)
+		}
+	}
 
 	return &page, nil
 }
@@ -141,8 +152,29 @@ func (s *notebookService) UpdatePage(id string, input UpdateNotebookPageInput) (
 	if t, ok := updates["title"].(string); ok {
 		title = t
 	}
-	if err := domain.EmitEvent(s.db, nil, "notebook", page.ID, "notebook.section_changed", map[string]string{"page_id": page.ID, "page_title": title, "project_id": page.ProjectID}); err != nil {
-		log.Printf("WARNING: failed to emit notebook.section_changed event: %v", err)
+	content := page.Content
+	if c, ok := updates["content"].(string); ok {
+		content = c
+	}
+	if content == "" {
+		if err := domain.EmitEvent(s.db, nil, "notebook", page.ID, "notebook.deleted", map[string]string{
+			"notebook_id": page.ID,
+			"page_id":     page.ID,
+			"page_title":  title,
+			"project_id":  page.ProjectID,
+		}); err != nil {
+			log.Printf("WARNING: failed to emit notebook.deleted event: %v", err)
+		}
+	} else {
+		if err := domain.EmitEvent(s.db, nil, "notebook", page.ID, "notebook.section_changed", map[string]string{
+			"notebook_id": page.ID,
+			"page_id":     page.ID,
+			"page_title":  title,
+			"project_id":  page.ProjectID,
+			"content":     content,
+		}); err != nil {
+			log.Printf("WARNING: failed to emit notebook.section_changed event: %v", err)
+		}
 	}
 
 	return page, nil
@@ -159,8 +191,13 @@ func (s *notebookService) DeletePage(id string) error {
 		return err
 	}
 
-	if err := domain.EmitEvent(s.db, nil, "notebook", page.ID, "notebook.updated", map[string]string{"page_id": page.ID, "page_title": page.Title, "project_id": page.ProjectID}); err != nil {
-		log.Printf("WARNING: failed to emit notebook.updated event: %v", err)
+	if err := domain.EmitEvent(s.db, nil, "notebook", page.ID, "notebook.deleted", map[string]string{
+		"notebook_id": page.ID,
+		"page_id":     page.ID,
+		"page_title":  page.Title,
+		"project_id":  page.ProjectID,
+	}); err != nil {
+		log.Printf("WARNING: failed to emit notebook.deleted event: %v", err)
 	}
 
 	return nil

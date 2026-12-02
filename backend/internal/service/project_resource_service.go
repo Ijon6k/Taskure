@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Ijon6k/Taskure/apps/api/internal/domain"
 	"github.com/Ijon6k/Taskure/apps/api/internal/imageutil"
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"github.com/Ijon6k/Taskure/apps/api/internal/repository"
@@ -118,6 +119,19 @@ func (s *projectService) UploadResource(ctx context.Context, projectIDOrPublicID
 		return nil, err
 	}
 
+	if isIndexableResource(fileName, fileSize) && uploadResult.ObjectKey != "" {
+		if resID, _ := resourceItem["id"].(string); resID != "" {
+			_ = domain.EmitEvent(s.db, nil, "resource", resID, "resource.uploaded", map[string]string{
+				"resource_id": resID,
+				"project_id":  project.ID,
+				"title":       fileName,
+				"file_name":   fileName,
+				"object_key":  uploadResult.ObjectKey,
+				"mime_type":   contentType,
+			})
+		}
+	}
+
 	return s.projectRepo.FindProject(project.ID)
 }
 
@@ -191,6 +205,11 @@ func (s *projectService) DeleteResource(ctx context.Context, projectIDOrPublicID
 		return nil, err
 	}
 
+	_ = domain.EmitEvent(s.db, nil, "resource", resourceID, "resource.deleted", map[string]string{
+		"resource_id": resourceID,
+		"project_id":  project.ID,
+	})
+
 	if targetObjectKey != "" && s.storage != nil {
 		_ = s.variantJobs.DeleteByObjectKeys([]string{targetObjectKey})
 		cleanCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -211,6 +230,22 @@ func isImageExt(ext string) bool {
 	for _, e := range exts {
 		if e == lower {
 			return true
+		}
+	}
+	return false
+}
+
+// isIndexableResource reports whether an uploaded resource should be indexed into RAG.
+func isIndexableResource(fileName string, fileSize int64) bool {
+	lower := strings.ToLower(fileName)
+	const maxDocBytes = 5 * 1024 * 1024
+	const maxJSONBytes = 512 * 1024
+	if strings.HasSuffix(lower, ".json") {
+		return fileSize > 0 && fileSize <= maxJSONBytes
+	}
+	for _, ext := range []string{".pdf", ".docx", ".md", ".txt"} {
+		if strings.HasSuffix(lower, ext) {
+			return fileSize > 0 && fileSize <= maxDocBytes
 		}
 	}
 	return false

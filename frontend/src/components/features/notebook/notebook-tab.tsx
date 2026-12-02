@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CaretLeft, CaretRight, ListDashes } from "@phosphor-icons/react";
+import { CaretDoubleRight, ListDashes } from "@phosphor-icons/react";
 import {
   useCreateNotebookPage,
   useDeleteNotebookPage,
@@ -88,47 +88,33 @@ export function NotebookTab({ projectId }: NotebookTabProps) {
       </div>
 
       {/* Body: rail + editor */}
-      <div className="flex flex-1 min-h-0">
-        {collapsed ? (
-          /* Retracted: a slim seam to pull the pages back in. */
-          <div className="hidden md:flex flex-col items-center pt-4 w-8 shrink-0">
-            <Button
-              type="button"
-              variant="primary"
-              size="icon-xs"
-              title="Show pages"
-              aria-label="Show pages"
-              onClick={() => setCollapsed(false)}
-              className="w-7 h-7"
-            >
-              <CaretRight className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-        ) : (
-          <div className="relative hidden md:block shrink-0">
-            <NotebookPageList
-              pages={pages}
-              selectedId={activeId}
-              onSelect={handleSelect}
-              onCreate={handleCreate}
-              onTogglePin={handleTogglePin}
-              isCreating={creating}
-              loading={pagesLoading}
-              className="flex h-full"
-            />
-            {/* Seam handle: half on the rail, half on the editor — one control, no bar. */}
-            <Button
-              type="button"
-              variant="primary"
-              size="icon-xs"
-              title="Hide pages"
-              aria-label="Hide pages"
-              onClick={() => setCollapsed(true)}
-              className="absolute top-1/2 -right-3.5 -translate-y-1/2 w-7 h-7 rounded-full"
-            >
-              <CaretLeft className="w-3.5 h-3.5" />
-            </Button>
-          </div>
+      <div className="flex flex-1 min-h-0 relative">
+        {!collapsed && (
+          <NotebookPageList
+            pages={pages}
+            selectedId={activeId}
+            onSelect={handleSelect}
+            onCreate={handleCreate}
+            onTogglePin={handleTogglePin}
+            isCreating={creating}
+            loading={pagesLoading}
+            onCollapse={() => setCollapsed(true)}
+            className="hidden md:flex h-full"
+          />
+        )}
+
+        {collapsed && !page && !editorLoading && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            title="Show pages"
+            aria-label="Show pages"
+            onClick={() => setCollapsed(false)}
+            className="hidden md:inline-flex absolute top-3 left-4 z-10 text-theme-secondary hover:text-theme-primary"
+          >
+            <CaretDoubleRight className="w-4 h-4" />
+          </Button>
         )}
 
         <NotebookEditor
@@ -138,6 +124,8 @@ export function NotebookTab({ projectId }: NotebookTabProps) {
           onCreatePage={handleCreate}
           onDeletePage={handleDeletePage}
           loading={editorLoading}
+          sidebarCollapsed={collapsed}
+          onExpandSidebar={() => setCollapsed(false)}
         />
       </div>
 

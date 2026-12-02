@@ -32,7 +32,7 @@ def _event_summary(event_type: str, aggregate_type: str, payload: dict[str, Any]
 _api = GoAPIClient()
 
 
-async def _resolve_worker_provider(api: GoAPIClient) -> BaseProvider | None:
+async def _resolve_worker_provider(api: GoAPIClient, project_id: str = "") -> BaseProvider | None:
     if settings.openai_api_key:
         return build_provider(ProviderConfig(
             api_key=settings.openai_api_key,
@@ -47,15 +47,20 @@ async def _resolve_worker_provider(api: GoAPIClient) -> BaseProvider | None:
             model=settings.anthropic_model,
             provider="anthropic",
         ))
-    default_cfg = await api.get_internal_default_provider()
-    if default_cfg and default_cfg.get("api_key"):
-        return build_provider(ProviderConfig(
-            api_key=default_cfg["api_key"],
-            endpoint=default_cfg.get("endpoint") or None,
-            model=default_cfg.get("model") or settings.openai_model,
-            provider=default_cfg.get("provider") or "openai",
-        ))
+    if project_id:
+        project_cfg = await api.get_internal_project_provider(project_id)
+        if project_cfg and project_cfg.get("api_key"):
+            return build_provider(ProviderConfig(
+                api_key=project_cfg["api_key"],
+                endpoint=project_cfg.get("endpoint") or None,
+                model=project_cfg.get("model") or settings.openai_model,
+                provider=project_cfg.get("provider") or "openai",
+            ))
     return None
+
+
+async def close():
+    await _api.close()
 
 
 async def _handle_create_entry(event: OutboxEvent):
@@ -85,7 +90,7 @@ async def _handle_create_entry(event: OutboxEvent):
 
 
 async def _synthesize_journal(project_id: str):
-    provider = await _resolve_worker_provider(_api)
+    provider = await _resolve_worker_provider(_api, project_id)
     if provider is None:
         return
     try:

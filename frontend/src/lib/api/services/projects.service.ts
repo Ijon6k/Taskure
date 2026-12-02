@@ -1,4 +1,5 @@
-import { fetcher } from "../client";
+import { downloadFileFromApi, fetcher } from "../client";
+import { WorkspaceBackupRestoreResult } from "./workspace.service";
 import {
   ProjectData,
   ProjectSummaryData,
@@ -87,6 +88,27 @@ export const projectsService = {
     return fetcher<{ counts: Record<string, number> }>(`/projects/${id}/import`, {
       method: "POST",
       data,
+    });
+  },
+
+  downloadProjectBackupZip: (id: string, slug?: string) => {
+    return downloadFileFromApi(`/projects/${id}/backup.zip`, `taskure-project-${slug || id}.zip`);
+  },
+
+  downloadProjectResourcesZip: (id: string, slug?: string) => {
+    return downloadFileFromApi(`/projects/${id}/resources/archive.zip`, `taskure-resources-${slug || id}.zip`);
+  },
+
+  restoreProjectZip: (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return fetcher<WorkspaceBackupRestoreResult>("/projects/restore", {
+      method: "POST",
+      data: formData,
+      timeout: 120_000,
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
     });
   },
 };

@@ -42,7 +42,6 @@ export const api = {
 
   updateWorkspaceSettings: workspaceService.updateWorkspaceSettings,
   getFocusTask: workspaceService.getFocusTask,
-  seedDemoData: workspaceService.seedDemoData,
 
   getNotebookPages: notebookService.getPages,
   createNotebookPage: notebookService.createPage,

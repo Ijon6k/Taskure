@@ -122,7 +122,7 @@ export function TeamAccessSettings() {
         password: newPassword,
         role: newRole,
       });
-      toast.success(`Member "${newName}" created`);
+      toast.success(`Account "${newName}" created`);
       setNewName("");
       setNewEmail("");
       setNewPassword("");
@@ -130,7 +130,7 @@ export function TeamAccessSettings() {
       setIsAddingMember(false);
       loadData();
     } catch (err) {
-      toast.error((err as Error).message || "Failed to create member");
+      toast.error((err as Error).message || "Failed to create account");
     } finally {
       setCreatingUser(false);
     }
@@ -139,7 +139,7 @@ export function TeamAccessSettings() {
   const handleToggleActive = async (target: AuthUser) => {
     try {
       await authService.updateUser(target.id, { is_active: !target.is_active });
-      toast.success(target.is_active ? "Member deactivated" : "Member activated");
+      toast.success(target.is_active ? "Account deactivated" : "Account activated");
       loadData();
     } catch (err) {
       toast.error((err as Error).message || "Failed to update user");
@@ -186,11 +186,11 @@ export function TeamAccessSettings() {
           <div className="flex flex-col gap-1">
             <CardTitle className="flex items-center gap-2 text-[15px]">
               <Users className="size-4 text-primary" />
-              <span>Team &amp; Access</span>
+              <span>Accounts &amp; Access</span>
               <Badge variant="accent">Admin</Badge>
             </CardTitle>
             <CardDescription>
-              Invite teammates, manage roles, revoke sessions, and control registration policy.
+              Create accounts with isolated workspaces, generate invite links, revoke sessions, and control registration policy.
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -210,7 +210,7 @@ export function TeamAccessSettings() {
               onClick={() => setIsAddingMember(!isAddingMember)}
             >
               <UserPlus data-icon="inline-start" />
-              <span>Add Member</span>
+              <span>Add Account</span>
             </Button>
           </div>
         </CardHeader>
@@ -238,7 +238,7 @@ export function TeamAccessSettings() {
           {isAddingMember && (
             <Card className="bg-surface-l2 border-border py-4">
               <CardHeader className="px-4 pb-2">
-                <CardTitle className="text-[13.5px]">Create Member Account</CardTitle>
+                <CardTitle className="text-[13.5px]">Create Account</CardTitle>
               </CardHeader>
               <CardContent className="px-4">
                 <form onSubmit={handleCreateMember} className="flex flex-col gap-3.5">
@@ -261,7 +261,7 @@ export function TeamAccessSettings() {
                         type="email"
                         value={newEmail}
                         onChange={(e) => setNewEmail(e.target.value)}
-                        placeholder="friend@example.com"
+                        placeholder="user@example.com"
                         required
                       />
                     </Field>

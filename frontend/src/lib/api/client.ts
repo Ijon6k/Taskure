@@ -70,3 +70,28 @@ export async function fetcher<T>(
   });
   return response.data;
 }
+
+/** Downloads a binary/archive response from the API using authenticated session cookies. */
+export async function downloadFileFromApi(endpoint: string, fallbackFilename: string): Promise<void> {
+  const response = await apiClient.get(endpoint, {
+    responseType: "blob",
+    timeout: 120_000,
+  });
+  const disposition = response.headers["content-disposition"] as string | undefined;
+  let filename = fallbackFilename;
+  if (disposition) {
+    const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+    if (match?.[1]) {
+      filename = decodeURIComponent(match[1]);
+    }
+  }
+  const blob = new Blob([response.data]);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

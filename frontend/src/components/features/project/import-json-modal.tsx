@@ -33,13 +33,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { FieldLabel } from "@/components/ui/field";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { applyImportCreate, parseImportJSON, ParsedImport } from "@/lib/workspace-backup";
-import { IMPORT_AI_EXAMPLE, IMPORT_AI_PROMPT, buildAiPromptWithExample } from "@/lib/import-template";
+import { applyImportCreate, buildProjectJSON, parseImportJSON, ParsedImport } from "@/lib/workspace-backup";
+import { IMPORT_AI_EXAMPLE, IMPORT_AI_PROMPT, buildAiPromptWithBoard, buildAiPromptWithExample } from "@/lib/import-template";
 import { ProjectData } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type InputTab = "paste" | "upload" | "template";
-type CopiedFlag = "prompt" | "example" | "both" | null;
+type CopiedFlag = "prompt" | "example" | "both" | "board" | null;
 
 interface ImportJsonModalProps {
   isOpen: boolean;
@@ -202,7 +202,7 @@ export function ImportJsonModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[560px] bg-surface-l5 border-border-strong">
+      <DialogContent className="sm:max-w-[560px] bg-surface-l5 border-border-strong">
         <DialogHeader>
           <div className="flex items-center gap-3 pr-6">
             <div className="size-8 rounded-md bg-brand-accent-subtle flex items-center justify-center text-primary shrink-0">
@@ -272,6 +272,7 @@ export function ImportJsonModal({
 
             {tab === "template" && (
               <TemplatePanel
+                project={project}
                 promptText={promptText}
                 onPromptChange={setPromptText}
                 copiedFlag={copiedFlag}
@@ -371,16 +372,23 @@ export function ImportJsonModal({
 }
 
 function TemplatePanel({
+  project,
   promptText,
   onPromptChange,
   copiedFlag,
   onCopy,
 }: {
+  project?: ProjectData | null | undefined;
   promptText: string;
   onPromptChange: (value: string) => void;
   copiedFlag: CopiedFlag;
   onCopy: (text: string, flag: CopiedFlag) => void;
 }) {
+  const currentBoardPrompt = useMemo(() => {
+    if (!project) return null;
+    return buildAiPromptWithBoard(buildProjectJSON(project, "board"), promptText);
+  }, [project, promptText]);
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
@@ -425,17 +433,34 @@ function TemplatePanel({
             onClick={() => onCopy(IMPORT_AI_EXAMPLE, "example")}
           />
         </div>
-        <pre className="p-3.5 bg-surface-l3 border border-border rounded-md max-h-[160px] overflow-y-auto font-mono text-[11px] whitespace-pre leading-relaxed text-foreground selection:bg-primary/30">
+        <pre className="w-full p-3.5 bg-surface-l3 border border-border rounded-md max-h-[160px] overflow-x-auto overflow-y-auto font-mono text-[11px] whitespace-pre leading-relaxed text-foreground selection:bg-primary/30">
           {IMPORT_AI_EXAMPLE}
         </pre>
       </div>
 
-      <Button type="button" onClick={() => onCopy(buildAiPromptWithExample(), "both")} className="w-full">
-        {copiedFlag === "both" ? <Check data-icon="inline-start" /> : <MagicWand data-icon="inline-start" />}
-        <span>{copiedFlag === "both" ? "Copied — paste it into your AI" : "Copy prompt + example"}</span>
-      </Button>
+      <div className="flex flex-col sm:flex-row gap-2">
+        {currentBoardPrompt && (
+          <Button
+            type="button"
+            onClick={() => onCopy(currentBoardPrompt, "board")}
+            className="flex-1"
+          >
+            {copiedFlag === "board" ? <Check data-icon="inline-start" /> : <MagicWand data-icon="inline-start" />}
+            <span>{copiedFlag === "board" ? "Copied current board!" : "Copy prompt + current board"}</span>
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant={currentBoardPrompt ? "secondary" : "primary"}
+          onClick={() => onCopy(buildAiPromptWithExample(promptText), "both")}
+          className="flex-1"
+        >
+          {copiedFlag === "both" ? <Check data-icon="inline-start" /> : <MagicWand data-icon="inline-start" />}
+          <span>{copiedFlag === "both" ? "Copied example!" : "Copy prompt + example"}</span>
+        </Button>
+      </div>
       <p className="text-[11.5px] text-muted-foreground leading-relaxed">
-        Paste this into an AI assistant, get JSON back, then switch to{" "}
+        Paste this into ChatGPT, Claude, or Gemini Web, get JSON back, then switch to{" "}
         <span className="text-foreground font-medium">Paste Code</span> to import it.
       </p>
     </div>

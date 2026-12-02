@@ -250,10 +250,20 @@ export const InputArea = memo(function InputArea() {
 
       // Persist the assistant message once streaming finishes.
       if (currentConvId && fullContent) {
+        const currentState = useAIConsoleStore.getState();
+        const savedMsg = currentState.messages.find((m) => m.id === assistantMsg.id);
+        const metadata: Record<string, unknown> = {};
+        if (savedMsg?.activities && savedMsg.activities.length > 0) {
+          metadata.activities = savedMsg.activities;
+        }
+        if (savedMsg?.contextUsage) {
+          metadata.contextUsage = savedMsg.contextUsage;
+        }
         conversationsService
           .addMessage(currentConvId, {
             role: "assistant",
             content: fullContent,
+            ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
           })
           .catch((e) => console.warn("Failed to save assistant message", e));
       }
@@ -262,10 +272,20 @@ export const InputArea = memo(function InputArea() {
         setExecutionState("done");
         updateMessage(assistantMsg.id, { executionState: "done" });
         if (currentConvId && fullContent) {
+          const currentState = useAIConsoleStore.getState();
+          const savedMsg = currentState.messages.find((m) => m.id === assistantMsg.id);
+          const metadata: Record<string, unknown> = {};
+          if (savedMsg?.activities && savedMsg.activities.length > 0) {
+            metadata.activities = savedMsg.activities;
+          }
+          if (savedMsg?.contextUsage) {
+            metadata.contextUsage = savedMsg.contextUsage;
+          }
           conversationsService
             .addMessage(currentConvId, {
               role: "assistant",
               content: fullContent,
+              ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
             })
             .catch(() => {});
         }
@@ -275,7 +295,7 @@ export const InputArea = memo(function InputArea() {
       setError(message);
       setExecutionState("error");
       updateMessage(assistantMsg.id, {
-        content: message,
+        content: fullContent ? `${fullContent}\n\n> Error: ${message}` : message,
         executionState: "error",
       });
     } finally {

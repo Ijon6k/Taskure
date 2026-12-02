@@ -46,6 +46,9 @@ export function parseImportObject(raw: unknown): ParsedImport {
   if (color) parsed.color = color;
   if (icon) parsed.icon = icon;
   if (status && VALID_PROJECT_STATUSES.has(status)) parsed.status = status;
+  if (source.overview && typeof source.overview === "object" && !Array.isArray(source.overview)) {
+    parsed.overview = source.overview as Record<string, unknown>;
+  }
 
   if (parsed.columns.length === 0 && !parsed.name) {
     throw new Error("JSON must contain a project name or at least one column.");
@@ -110,6 +113,8 @@ function parseColumn(raw: unknown): ParsedColumn | null {
   };
   const color = cleanString(source.color);
   if (color) parsedColumn.color = color;
+  const behavior = cleanString(source.behavior);
+  if (behavior === "active" || behavior === "completed") parsedColumn.behavior = behavior;
   return parsedColumn;
 }
 
@@ -127,12 +132,14 @@ function parseTask(raw: unknown): ParsedTask | null {
   const task: ParsedTask = { title };
   const description = cleanString(source.description);
   const priority = cleanString(source.priority);
+  const status = cleanString(source.status);
   const dueDate = normalizeDueDate(cleanString(source.due_date ?? source.dueDate));
   const tags = parseTags(source);
   const checklist = parseChecklist(source);
 
   if (description) task.description = description;
   if (priority && VALID_PRIORITIES.has(priority)) task.priority = priority;
+  if (status === "todo" || status === "done") task.status = status;
   if (dueDate) task.due_date = dueDate;
   if (tags) task.tags = tags;
   if (checklist) task.checklist = checklist;

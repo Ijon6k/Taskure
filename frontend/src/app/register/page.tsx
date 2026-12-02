@@ -74,20 +74,25 @@ function RegisterForm() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
       <Card className="w-full max-w-[360px] bg-surface-l1 border-border shadow-none">
-        <CardHeader className="items-center text-center gap-3 pb-2">
-          <Image
-            src="/taskurelogo.webp"
-            alt="Taskure"
-            width={32}
-            height={32}
-            className="size-8 object-contain"
-          />
+        <CardHeader className="flex flex-col items-center text-center gap-2 pb-2">
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <Image
+              src="/taskurelogo.webp"
+              alt="Taskure"
+              width={28}
+              height={28}
+              className="size-7 rounded-md object-contain"
+            />
+            <span className="text-sm font-semibold tracking-tight text-theme-primary">
+              Taskure
+            </span>
+          </div>
           <CardTitle className="text-base font-medium tracking-tight">Create account</CardTitle>
-          {!canRegister && (
-            <CardDescription className="text-xs">
-              Registration is disabled. Ask an admin for an invite link.
-            </CardDescription>
-          )}
+          <CardDescription className="text-xs text-theme-tertiary">
+            {canRegister
+              ? "Start your own isolated Taskure workspace."
+              : "Registration is disabled. Ask an admin for an invite link."}
+          </CardDescription>
         </CardHeader>
 
         <CardContent>

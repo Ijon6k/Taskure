@@ -254,11 +254,11 @@ class Orchestrator:
                     if chunk:
                         yield self._sse("text", {"content": chunk})
             elif mode == "thinking":
-                yield self._sse("state", {"state": "analyzing", "details": "Thinking step-by-step…"})
-                yield self._sse("state", {"state": "streaming"})
-                async for chunk in provider.stream(assembled_messages):
-                    if chunk:
-                        yield self._sse("text", {"content": chunk})
+                async for event in self._run_agent(
+                    provider, workflow_id, project_id, assembled_messages,
+                    mconfig, mode,
+                ):
+                    yield event
             else:
                 async for event in self._run_agent(
                     provider, workflow_id, project_id, assembled_messages,

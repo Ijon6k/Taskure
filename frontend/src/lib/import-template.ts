@@ -72,6 +72,17 @@ export const IMPORT_AI_EXAMPLE = `{
 }`;
 
 /** Builds the AI import prompt with an embedded example payload. */
-export function buildAiPromptWithExample(): string {
-  return `${IMPORT_AI_PROMPT}\n\nExample:\n${IMPORT_AI_EXAMPLE}\n\nReturn ONLY the JSON object.`;
+export function buildAiPromptWithExample(customPrompt?: string): string {
+  const prompt = (customPrompt || IMPORT_AI_PROMPT).trim();
+  return `${prompt}\n\nExample:\n${IMPORT_AI_EXAMPLE}\n\nReturn ONLY the JSON object.`;
+}
+
+/** Builds an AI prompt paired with the user's current board JSON for web-AI collaboration. */
+export function buildAiPromptWithBoard(
+  boardJson: Record<string, unknown>,
+  customPrompt?: string
+): string {
+  const prompt = (customPrompt || IMPORT_AI_PROMPT).trim();
+  const formatted = JSON.stringify(boardJson, null, 2);
+  return `${prompt}\n\nHere is my CURRENT Kanban board JSON. Update, reorganize, or add tasks as requested, and return ONLY the updated JSON object:\n${formatted}`;
 }

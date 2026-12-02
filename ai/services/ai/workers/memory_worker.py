@@ -30,7 +30,7 @@ async def _handle_event_accumulate(event: OutboxEvent):
 
 
 async def _synthesize_memory(project_id: str):
-    provider = await _resolve_worker_provider(_api)
+    provider = await _resolve_worker_provider(_api, project_id)
     if provider is None:
         return
 
@@ -68,6 +68,10 @@ async def _synthesize_memory(project_id: str):
         }, project_id)
     finally:
         await provider.close()
+
+
+async def close():
+    await _api.close()
 
 
 def register(poller: OutboxPoller):

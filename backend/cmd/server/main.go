@@ -81,8 +81,8 @@ func main() {
 	projectService := service.NewProjectService(conn, projectRepo, workspaceRepo, columnRepo, taskRepo, variantJobRepo, storageSvc)
 	columnService := service.NewColumnService(conn, columnRepo, projectRepo)
 	importService := service.NewImportService(workspaceRepo, projectRepo, importRepo)
-	seedService := service.NewSeedService(workspaceRepo, projectRepo, columnRepo, taskRepo)
 	notebookService := service.NewNotebookService(conn, notebookRepo, projectRepo)
+	backupService := service.NewBackupService(conn, workspaceRepo, projectRepo, notebookRepo, importService, variantJobRepo, storageSvc)
 	providerService, err := service.NewProviderServiceWithConfig(providerRepo, cfg.EncryptionKey, cfg.AIServiceURL, cfg.InternalToken, cfg.AllowLocalLLMHosts)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("failed to initialize provider service")
@@ -107,7 +107,7 @@ func main() {
 	}
 
 	// HTTP Handler Container
-	container := handler.NewContainer(conn, cfg, authService, workspaceService, projectService, columnService, taskService, importService, seedService, storageSvc, notebookService, providerService, aiSvc, conversationService, toolService, memoryService, journalService, contextRepo, outboxRepo)
+	container := handler.NewContainer(conn, cfg, authService, workspaceService, projectService, columnService, taskService, importService, backupService, storageSvc, notebookService, providerService, aiSvc, conversationService, toolService, memoryService, journalService, contextRepo, outboxRepo)
 
 	if cfg.AppEnv == "production" {
 		gin.SetMode(gin.ReleaseMode)

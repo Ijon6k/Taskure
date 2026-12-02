@@ -33,24 +33,34 @@ type ImportTaskInput struct {
 	Title       string                 `json:"title" binding:"required"`
 	Description string                 `json:"description"`
 	Priority    string                 `json:"priority"`
+	Status      string                 `json:"status"`
 	DueDate     string                 `json:"due_date"`
 	Tags        []string               `json:"tags"`
 	Checklist   []ImportChecklistInput `json:"checklist"`
 }
 
 type ImportColumnInput struct {
-	Name  string            `json:"name" binding:"required"`
-	Color string            `json:"color"`
-	Tasks []ImportTaskInput `json:"tasks"`
+	Name     string            `json:"name" binding:"required"`
+	Color    string            `json:"color"`
+	Behavior string            `json:"behavior"`
+	Tasks    []ImportTaskInput `json:"tasks"`
+}
+
+type ImportNotebookPageInput struct {
+	Title    string `json:"title"`
+	Content  string `json:"content"`
+	IsPinned bool   `json:"is_pinned"`
 }
 
 type ImportBoardInput struct {
-	Name        string              `json:"name"`
-	Description string              `json:"description"`
-	Color       string              `json:"color"`
-	Icon        string              `json:"icon"`
-	Status      string              `json:"status"`
-	Columns     []ImportColumnInput `json:"columns"`
+	Name          string                    `json:"name"`
+	Description   string                    `json:"description"`
+	Color         string                    `json:"color"`
+	Icon          string                    `json:"icon"`
+	Status        string                    `json:"status"`
+	Overview      map[string]interface{}    `json:"overview"`
+	Columns       []ImportColumnInput       `json:"columns"`
+	NotebookPages []ImportNotebookPageInput `json:"notebook_pages"`
 }
 
 type ImportCounts struct {
@@ -177,6 +187,11 @@ func (s *importService) buildBoardTree(input ImportBoardInput) (*repository.Impo
 			return nil, importValidationError("too many tasks (max %d)", maxImportTasks)
 		}
 
+		behavior := models.ColumnBehaviorActive
+		if strings.EqualFold(strings.TrimSpace(columnIn.Behavior), models.ColumnBehaviorCompleted) {
+			behavior = models.ColumnBehaviorCompleted
+		}
+
 		tasks := make([]repository.ImportTaskData, 0, len(columnIn.Tasks))
 		seenTaskTitles := make(map[string]bool, len(columnIn.Tasks))
 		for ti, taskIn := range columnIn.Tasks {
@@ -208,11 +223,16 @@ func (s *importService) buildBoardTree(input ImportBoardInput) (*repository.Impo
 				})
 			}
 
+			taskStatus := "todo"
+			if strings.EqualFold(strings.TrimSpace(taskIn.Status), "done") || behavior == models.ColumnBehaviorCompleted {
+				taskStatus = "done"
+			}
+
 			task := models.Task{
 				Title:       taskTitle,
 				Description: taskIn.Description,
 				Priority:    importPriority(taskIn.Priority),
-				Status:      "todo",
+				Status:      taskStatus,
 				Position:    ti,
 				DueDate:     importDueDate(taskIn.DueDate),
 				Tags:        importTags(taskIn.Tags),
@@ -224,7 +244,7 @@ func (s *importService) buildBoardTree(input ImportBoardInput) (*repository.Impo
 			Column: models.Column{
 				Name:     columnName,
 				Color:    strings.TrimSpace(columnIn.Color),
-				Behavior: models.ColumnBehaviorActive,
+				Behavior: behavior,
 				Position: ci,
 			},
 			Tasks: tasks,
@@ -289,6 +309,28 @@ func (s *importService) ImportProjectForUser(userID string, input ImportBoardInp
 		icon = "📌"
 	}
 
+	var settingsJSON datatypes.JSON
+	if len(input.Overview) > 0 {
+		allowed := map[string]bool{
+			"target_goal":    true,
+			"target_date":    true,
+			"strategy_notes": true,
+			"tags":           true,
+			"resources":      true,
+		}
+		cleanSettings := make(map[string]interface{})
+		for k, v := range input.Overview {
+			if allowed[k] && v != nil {
+				cleanSettings[k] = v
+			}
+		}
+		if len(cleanSettings) > 0 {
+			if b, mErr := json.Marshal(cleanSettings); mErr == nil {
+				settingsJSON = datatypes.JSON(b)
+			}
+		}
+	}
+
 	tree.Project = models.Project{
 		Name:         name,
 		Description:  input.Description,
@@ -298,6 +340,20 @@ func (s *importService) ImportProjectForUser(userID string, input ImportBoardInp
 		WorkspaceID:  ws.ID,
 		OwnerID:      ws.OwnerID,
 		FocusEnabled: true,
+		Settings:     settingsJSON,
+	}
+
+	for ni, np := range input.NotebookPages {
+		title := strings.TrimSpace(np.Title)
+		if title == "" {
+			title = DefaultNotebookTitle
+		}
+		tree.NotebookPages = append(tree.NotebookPages, models.NotebookPage{
+			Title:    title,
+			Content:  np.Content,
+			IsPinned: np.IsPinned,
+			Position: ni,
+		})
 	}
 
 	if err := s.importRepo.CreateProjectBoard(tree); err != nil {
@@ -345,6 +401,7 @@ func (s *importService) ReplaceBoard(projectIDOrPublicID string, input ImportBoa
 
 	data := &repository.ReplaceBoardData{
 		ColumnPositions: make(map[string]int),
+		ColumnBehaviors: make(map[string]string),
 		TaskPositions:   make(map[string]int),
 	}
 	counts := &ImportCounts{}
@@ -369,6 +426,9 @@ func (s *importService) ReplaceBoard(projectIDOrPublicID string, input ImportBoa
 		}
 
 		data.ColumnPositions[existing.ID] = ci
+		if parsedColumn.Column.Behavior != "" {
+			data.ColumnBehaviors[existing.ID] = parsedColumn.Column.Behavior
+		}
 
 		existingByTitle := make(map[string]models.Task, len(existing.Tasks))
 		for _, task := range existing.Tasks {

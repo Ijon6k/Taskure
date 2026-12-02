@@ -71,11 +71,15 @@ func userOwnsNotebookPage(db *gorm.DB, userID, pageID string) bool {
 		return false
 	}
 	var count int64
-	err := db.Model(&models.NotebookPage{}).
+	q := db.Model(&models.NotebookPage{}).
 		Joins("JOIN projects ON projects.id = notebook_pages.project_id").
-		Where("notebook_pages.id = ? AND projects.owner_id = ?", pageID, userID).
-		Count(&count).Error
-	return err == nil && count > 0
+		Where("projects.owner_id = ?", userID)
+	if util.IsUUID(pageID) {
+		q = q.Where("notebook_pages.id = ? OR notebook_pages.public_id = ?", pageID, pageID)
+	} else {
+		q = q.Where("notebook_pages.public_id = ?", pageID)
+	}
+	return q.Count(&count).Error == nil && count > 0
 }
 
 func userOwnsConversation(db *gorm.DB, userID, convID string) bool {

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { DownloadSimple, PushPin, Trash } from "@phosphor-icons/react";
+import { CaretDoubleRight, DownloadSimple, PushPin, Trash } from "@phosphor-icons/react";
 import type { NotebookPageDetailData } from "@/lib/api/types";
 import { NOTEBOOK_TEXT_SIZES, useNotebookSettings, type NotebookTextSize } from "@/store/use-notebook-settings";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useProjectContextStatus } from "@/lib/api/queries/use-context-status";
 import { cn } from "@/lib/utils";
 import type { SaveStatus } from "./use-notebook-autosave";
 
@@ -19,6 +20,8 @@ interface NotebookEditorHeaderProps {
   page: NotebookPageDetailData;
   saveStatus: SaveStatus;
   textSize: NotebookTextSize;
+  sidebarCollapsed?: boolean | undefined;
+  onExpandSidebar?: (() => void) | undefined;
   onTogglePin: () => void;
   onExport: () => void;
   onDelete: () => void;
@@ -28,18 +31,42 @@ export function NotebookEditorHeader({
   page,
   saveStatus,
   textSize,
+  sidebarCollapsed,
+  onExpandSidebar,
   onTogglePin,
   onExport,
   onDelete,
 }: NotebookEditorHeaderProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { setTextSize } = useNotebookSettings();
+  const { data: contextStatuses } = useProjectContextStatus(page.project_id);
+  const ragStatus = contextStatuses?.find((s) => s.source_id === page.id);
 
   return (
     <>
       <header className="flex items-center justify-between gap-2 px-4 md:px-8 py-2 border-b border-theme-subtle shrink-0">
         <div className="flex items-center gap-1.5 min-w-0">
+          {sidebarCollapsed && onExpandSidebar && (
+            <IconButton
+              title="Show pages"
+              ariaLabel="Show pages"
+              onClick={onExpandSidebar}
+              className="hidden md:inline-flex mr-1"
+            >
+              <CaretDoubleRight className="w-4 h-4" />
+            </IconButton>
+          )}
           <SaveIndicator status={saveStatus} />
+
+          {ragStatus && ragStatus.chunk_count > 0 && (
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded text-[11px] text-theme-tertiary bg-surface-l2/70"
+              title={`Indexed for AI search (${ragStatus.chunk_count} chunk${ragStatus.chunk_count === 1 ? "" : "s"})`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-semantic-success" />
+              Indexed
+            </span>
+          )}
 
           <IconButton
             title={page.is_pinned ? "Unpin page" : "Pin page"}
