@@ -106,7 +106,7 @@ In production, **only port 1106 is exposed to the host machine**. All internal s
 
 | Service | Technology | Internal Port | Host Port | Description |
 |:---|:---|:---:|:---:|:---|
-| **Gateway** | Nginx 1.26 Alpine | `80` | `1106` | API Gateway & reverse proxy |
+| **Gateway** | Caddy 2 Alpine | `80` | `1106` | API Gateway & reverse proxy |
 | **Web** | Next.js 16 · Bun · React 19 · Tailwind | `3000` | — | Frontend web application |
 | **API** | Go 1.25 · Gin · GORM | `4000` | — | REST API, tool engine & dynamic images |
 | **AI** | Python 3.12 · FastAPI · pgvector | `5000` | — | RAG pipeline, agent orchestrator & workers |

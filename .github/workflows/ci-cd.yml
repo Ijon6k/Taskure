@@ -171,7 +171,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # --- Tagging Strategy for Nginx Gateway ---
+      # --- Tagging Strategy for Caddy Gateway ---
       - name: Extract Docker metadata (Gateway)
         id: meta-gateway
         uses: docker/metadata-action@v5
@@ -187,8 +187,8 @@ jobs:
       - name: Build & Push Gateway Docker Image
         uses: docker/build-push-action@v5
         with:
-          context: ./nginx
-          file: ./nginx/Dockerfile
+          context: ./caddy
+          file: ./caddy/Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta-gateway.outputs.tags }}
           labels: ${{ steps.meta-gateway.outputs.labels }}
@@ -235,7 +235,7 @@ jobs:
             echo "Taskure Frontend responded with HTTP 200."
           else
             echo "Unexpected HTTP status: $HTTP_STATUS"
-            docker compose -f compose.yaml logs web nginx
+            docker compose -f compose.yaml logs web caddy
             exit 1
           fi
 
