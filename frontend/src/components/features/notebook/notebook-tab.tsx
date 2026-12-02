@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CaretLeft, CaretRight, ListDashes, X } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, ListDashes } from "@phosphor-icons/react";
 import {
   useCreateNotebookPage,
   useDeleteNotebookPage,
@@ -11,7 +11,9 @@ import {
 } from "@/lib/api/queries/use-notebook";
 import { NotebookPageList } from "./notebook-page-list";
 import { NotebookEditor } from "./notebook-editor";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 interface NotebookTabProps {
   projectId: string;
@@ -67,17 +69,19 @@ export function NotebookTab({ projectId }: NotebookTabProps) {
     <div className="flex-1 flex flex-col min-h-0">
       {/* Mobile rail trigger */}
       <div className="md:hidden flex items-center justify-between px-3 py-2 shrink-0">
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={() => setRailOpen(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-theme-elevated text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+          className="rounded-full"
         >
           <ListDashes className="w-3.5 h-3.5" />
-          Pages
-          <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-brand-accent-subtle font-mono">
+          <span>Pages</span>
+          <Badge variant="accent" className="px-1.5 py-0 text-[10px] rounded-full font-mono">
             {pages.length}
-          </span>
-        </button>
+          </Badge>
+        </Button>
         <span className="truncate text-[13px] font-medium text-theme-secondary">
           {page?.title ?? (pagesLoading ? "Loading…" : "")}
         </span>
@@ -88,15 +92,17 @@ export function NotebookTab({ projectId }: NotebookTabProps) {
         {collapsed ? (
           /* Retracted: a slim seam to pull the pages back in. */
           <div className="hidden md:flex flex-col items-center pt-4 w-8 shrink-0">
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="icon-xs"
               title="Show pages"
               aria-label="Show pages"
               onClick={() => setCollapsed(false)}
-              className="w-7 h-7 rounded-md flex items-center justify-center text-black hover:opacity-90 bg-brand-accent shadow-xs transition-all cursor-pointer"
+              className="w-7 h-7"
             >
               <CaretRight className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="relative hidden md:block shrink-0">
@@ -111,15 +117,17 @@ export function NotebookTab({ projectId }: NotebookTabProps) {
               className="flex h-full"
             />
             {/* Seam handle: half on the rail, half on the editor — one control, no bar. */}
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="icon-xs"
               title="Hide pages"
               aria-label="Hide pages"
               onClick={() => setCollapsed(true)}
-              className="absolute top-1/2 -right-3.5 -translate-y-1/2 w-7 h-7 rounded-full bg-brand-accent text-black shadow-sm flex items-center justify-center hover:opacity-90 border border-black/10 transition-all cursor-pointer"
+              className="absolute top-1/2 -right-3.5 -translate-y-1/2 w-7 h-7 rounded-full"
             >
               <CaretLeft className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           </div>
         )}
 
@@ -134,34 +142,9 @@ export function NotebookTab({ projectId }: NotebookTabProps) {
       </div>
 
       {/* Mobile rail drawer */}
-      <div
-        className={cn("fixed inset-0 z-40 md:hidden", !railOpen && "pointer-events-none")}
-        aria-hidden={!railOpen}
-      >
-        <div
-          className={cn(
-            "absolute inset-0 bg-black/40 transition-opacity",
-            railOpen ? "opacity-100" : "opacity-0"
-          )}
-          onClick={() => setRailOpen(false)}
-        />
-        <div
-          className={cn(
-            "absolute inset-y-0 left-0 w-72 bg-theme-surface shadow-2xl transition-transform duration-200",
-            railOpen ? "translate-x-0" : "-translate-x-full"
-          )}
-        >
-          <div className="flex items-center justify-end px-2 pt-2 shrink-0">
-            <button
-              type="button"
-              title="Close pages"
-              aria-label="Close pages"
-              onClick={() => setRailOpen(false)}
-              className="w-7 h-7 rounded-md flex items-center justify-center text-theme-secondary hover:text-theme-primary hover:bg-surface-hover transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+      <Sheet open={railOpen} onOpenChange={setRailOpen}>
+        <SheetContent side="left" className="w-72 p-0 bg-theme-surface border-theme-subtle">
+          <SheetTitle className="sr-only">Notebook Pages</SheetTitle>
           <NotebookPageList
             pages={pages}
             selectedId={activeId}
@@ -170,10 +153,10 @@ export function NotebookTab({ projectId }: NotebookTabProps) {
             onTogglePin={handleTogglePin}
             isCreating={creating}
             loading={pagesLoading}
-            className="h-full flex"
+            className="h-full w-full flex pt-8"
           />
-        </div>
-      </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

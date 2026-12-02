@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { AlertTriangle, RotateCcw, ArrowLeft } from "lucide-react";
+import { Warning, ArrowCounterClockwise, ArrowLeft } from "@phosphor-icons/react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export default function DashboardError({
   error,
@@ -17,9 +19,9 @@ export default function DashboardError({
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-surface-l0 text-theme-primary font-sans select-none min-h-[60vh]">
-      <div className="max-w-md w-full p-6 bg-surface-l2 border border-theme-subtle rounded-md space-y-4 shadow-xl">
+      <Card className="max-w-md w-full p-6 bg-surface-l2 border-theme-subtle space-y-4 shadow-xl">
         <div className="w-12 h-12 rounded-full bg-semantic-danger-subtle flex items-center justify-center mx-auto text-semantic-danger">
-          <AlertTriangle className="w-6 h-6" />
+          <Warning className="w-6 h-6" />
         </div>
 
         <div className="space-y-1.5">
@@ -32,24 +34,19 @@ export default function DashboardError({
         </div>
 
         <div className="flex items-center justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={reset}
-            className="px-4 py-2 bg-brand-accent hover:opacity-90 text-on-accent font-medium text-[13px] rounded-md flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
+          <Button type="button" variant="primary" size="md" onClick={reset}>
+            <ArrowCounterClockwise className="w-3.5 h-3.5" />
             <span>Reload View</span>
-          </button>
+          </Button>
 
-          <Link
-            href="/projects"
-            className="px-4 py-2 bg-surface-l3 hover:bg-surface-l4 text-theme-secondary hover:text-theme-primary font-medium text-[13px] rounded-md flex items-center gap-1.5 border border-theme-subtle transition-all"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Projects</span>
-          </Link>
+          <Button variant="outline" size="md" asChild>
+            <Link href="/projects">
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Projects</span>
+            </Link>
+          </Button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

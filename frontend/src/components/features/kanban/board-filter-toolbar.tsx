@@ -8,6 +8,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { BoardFilterPopover } from "./board-filter-popover";
@@ -75,33 +76,34 @@ export function BoardFilterToolbar({
         {(onExportJson || onImportJson) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="icon"
                 title="Import / export JSON"
                 aria-label="Import or export JSON"
-                className="w-8 h-8 rounded-md bg-surface-l2 hover:bg-surface-l3 text-theme-secondary hover:text-theme-primary border border-theme-subtle flex items-center justify-center transition-colors cursor-pointer"
               >
-                <FileCode className="w-4 h-4" />
-              </button>
+                <FileCode />
+              </Button>
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end" className="w-[170px]">
-              <DropdownMenuItem
-                onClick={onExportJson}
-                disabled={!onExportJson}
-                className="flex items-center gap-2"
-              >
-                <DownloadSimple className="w-3.5 h-3.5 text-theme-secondary" />
-                <span>Export JSON</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={onImportJson}
-                disabled={!onImportJson}
-                className="flex items-center gap-2"
-              >
-                <UploadSimple className="w-3.5 h-3.5 text-theme-secondary" />
-                <span>Import JSON</span>
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  onClick={onExportJson}
+                  disabled={!onExportJson}
+                >
+                  <DownloadSimple />
+                  <span>Export JSON</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={onImportJson}
+                  disabled={!onImportJson}
+                >
+                  <UploadSimple />
+                  <span>Import JSON</span>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

@@ -2,11 +2,31 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { CaretRight, CaretUpDown, Gear, FileText, SquaresFour, FolderOpen, Check, Notebook, Sparkle } from "@phosphor-icons/react";
+import {
+  CaretRight,
+  CaretUpDown,
+  Gear,
+  FileText,
+  SquaresFour,
+  FolderOpen,
+  Check,
+  Notebook,
+  Sparkle,
+} from "@phosphor-icons/react";
 import { ProjectData } from "@/lib/api";
 import { useProjects } from "@/lib/api/queries/use-projects";
 import { useTheme } from "@/components/providers/theme-provider";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 interface ProjectSubHeaderProps {
   projectId: string;
@@ -30,163 +50,130 @@ export function ProjectSubHeader({
   const isNotebook = pathname.endsWith("/notebook");
   const isAI = pathname.includes("/ai");
 
+  const tabs = [
+    { label: "Overview", href: `/projects/${projectId}/overview`, icon: FileText, active: isOverview },
+    { label: "Board", href: `/projects/${projectId}/board`, icon: SquaresFour, active: isBoard },
+    { label: "Resources", href: `/projects/${projectId}/resources`, icon: FolderOpen, active: isResources },
+    { label: "Notebook", href: `/projects/${projectId}/notebook`, icon: Notebook, active: isNotebook },
+    { label: "AI", href: `/projects/${projectId}/ai`, icon: Sparkle, active: isAI },
+  ];
+
   return (
-    <header className="px-3 md:px-5 py-2 shrink-0 border-b border-theme-subtle bg-surface-l1 select-none">
+    <header className="px-3 md:px-5 py-2 shrink-0 border-b border-border bg-surface-l1 select-none">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-4">
-        {/* Left Container (Desktop: Breadcrumbs + Divider + Tabs, Mobile: Top row Breadcrumb + Settings) */}
-        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 min-w-0 flex-1">
-          {/* Mobile Top Row / Desktop Left Side: Breadcrumb & Mobile Settings */}
+        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3 min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2 min-w-0 w-full md:w-auto">
-            {/* Breadcrumb & Project Dropdown */}
             <div className="flex items-center gap-1.5 text-xs md:text-[13px] font-medium min-w-0">
-              <Link href="/projects" className="text-theme-secondary hover:text-theme-primary transition-colors shrink-0">
+              <Link
+                href="/projects"
+                className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+              >
                 Projects
               </Link>
-              <CaretRight className="w-3.5 h-3.5 text-theme-tertiary shrink-0" />
+              <CaretRight className="size-3.5 text-muted-foreground/70 shrink-0" />
 
-              {/* Interactive Project Dropdown */}
-              <DropdownMenu.Root>
-                <DropdownMenu.Trigger asChild>
-                  <button
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] text-theme-primary font-medium hover:bg-surface-hover transition-colors cursor-pointer outline-none group min-w-0"
+                    variant="ghost"
+                    size="xs"
+                    className="h-7 px-2 text-foreground font-medium min-w-0 gap-1.5"
                   >
                     <span className="truncate max-w-[150px] sm:max-w-[200px] md:max-w-[240px]">
                       {project?.name || "Loading..."}
                     </span>
-                    <CaretUpDown className="w-3.5 h-3.5 text-theme-tertiary group-hover:text-theme-primary transition-transform duration-150 shrink-0" />
-                  </button>
-                </DropdownMenu.Trigger>
+                    <CaretUpDown className="size-3.5 text-muted-foreground shrink-0" />
+                  </Button>
+                </DropdownMenuTrigger>
 
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content
-                    className="z-50 w-64 max-h-72 overflow-y-auto rounded-md bg-surface-l4 border border-theme-strong p-1 shadow-elevation-l4 animate-in fade-in duration-100"
-                    sideOffset={4}
-                    align="start"
-                  >
-                    <div className="px-2 py-1 text-[10px] font-mono text-theme-tertiary uppercase tracking-wider">
-                      Switch Project
-                    </div>
+                <DropdownMenuContent className="w-64 max-h-72 overflow-y-auto" sideOffset={4} align="start">
+                  <DropdownMenuLabel className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
+                    Switch Project
+                  </DropdownMenuLabel>
+                  <DropdownMenuGroup>
                     {projects.map((p) => {
                       const isSelected = p.id === projectId;
                       return (
-                        <DropdownMenu.Item
+                        <DropdownMenuItem
                           key={p.id}
                           onSelect={() => router.push(getProjectNavUrl(p.id))}
-                          className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-[4px] text-[12px] font-medium outline-none cursor-pointer transition-colors ${
-                            isSelected
-                              ? "bg-surface-hover text-theme-primary font-medium"
-                              : "text-theme-secondary hover:text-theme-primary hover:bg-surface-hover"
-                          }`}
+                          className={cn(
+                            "justify-between text-[12px]",
+                            isSelected && "bg-surface-hover text-foreground font-medium"
+                          )}
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span
-                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              className="size-1.5 rounded-full shrink-0"
                               style={{ backgroundColor: p.color || "#5e6ad2" }}
                             />
                             <span className="truncate">{p.name}</span>
                           </div>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-brand-accent shrink-0" />}
-                        </DropdownMenu.Item>
+                          {isSelected && <Check weight="bold" className="size-3.5 text-primary shrink-0" />}
+                        </DropdownMenuItem>
                       );
                     })}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
-            {/* Mobile Settings Gear Icon Button */}
             {onOpenEditProject && project && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => onOpenEditProject(project)}
-                className="w-7 h-7 rounded-[5px] text-theme-secondary hover:text-theme-primary hover:bg-surface-hover flex items-center justify-center transition-colors cursor-pointer shrink-0 md:hidden"
+                className="shrink-0 md:hidden"
                 title="Project Settings"
                 aria-label="Project Settings"
               >
-                <Gear className="w-3.5 h-3.5 text-theme-secondary hover:text-theme-primary transition-colors" />
-              </button>
+                <Gear className="size-3.5" />
+              </Button>
             )}
           </div>
 
-          {/* Desktop Divider */}
-          <div className="hidden md:block h-3.5 w-px bg-theme-subtle shrink-0" />
+          <Separator orientation="vertical" className="hidden md:block h-3.5" />
 
-          {/* Navigation Sub-Route Tabs (Mobile: Row 2, Desktop: Right after project title & divider) */}
-          <nav className="flex items-center gap-1 text-[12px] font-medium overflow-x-auto no-scrollbar scrollbar-none py-0.5 min-w-0">
-            <Link
-              href={`/projects/${projectId}/overview`}
-              className={`h-7 px-2.5 rounded-[5px] flex items-center gap-1.5 transition-colors shrink-0 ${
-                isOverview
-                  ? "bg-surface-l2 text-theme-primary font-medium border border-theme-subtle shadow-xs"
-                  : "text-theme-secondary hover:text-theme-primary hover:bg-surface-hover"
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5 shrink-0" />
-              <span>Overview</span>
-            </Link>
-
-            <Link
-              href={`/projects/${projectId}/board`}
-              className={`h-7 px-2.5 rounded-[5px] flex items-center gap-1.5 transition-colors shrink-0 ${
-                isBoard
-                  ? "bg-surface-l2 text-theme-primary font-medium border border-theme-subtle shadow-xs"
-                  : "text-theme-secondary hover:text-theme-primary hover:bg-surface-hover"
-              }`}
-            >
-              <SquaresFour className="w-3.5 h-3.5 shrink-0" />
-              <span>Board</span>
-            </Link>
-
-            <Link
-              href={`/projects/${projectId}/resources`}
-              className={`h-7 px-2.5 rounded-[5px] flex items-center gap-1.5 transition-colors shrink-0 ${
-                isResources
-                  ? "bg-surface-l2 text-theme-primary font-medium border border-theme-subtle shadow-xs"
-                  : "text-theme-secondary hover:text-theme-primary hover:bg-surface-hover"
-              }`}
-            >
-              <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>Resources</span>
-            </Link>
-
-            <Link
-              href={`/projects/${projectId}/notebook`}
-              className={`h-7 px-2.5 rounded-[5px] flex items-center gap-1.5 transition-colors shrink-0 ${
-                isNotebook
-                  ? "bg-surface-l2 text-theme-primary font-medium border border-theme-subtle shadow-xs"
-                  : "text-theme-secondary hover:text-theme-primary hover:bg-surface-hover"
-              }`}
-            >
-              <Notebook className="w-3.5 h-3.5 shrink-0" />
-              <span>Notebook</span>
-            </Link>
-
-            <Link
-              href={`/projects/${projectId}/ai`}
-              className={`px-2.5 md:px-3 py-1.5 md:py-1 rounded-md flex items-center gap-1.5 transition-colors shrink-0 ${
-                isAI
-                  ? "bg-theme-elevated text-theme-primary font-semibold shadow-xs"
-                  : "text-theme-secondary hover:text-theme-primary hover:bg-surface-hover"
-              }`}
-            >
-              <Sparkle className="w-3.5 h-3.5 shrink-0" />
-              <span>AI</span>
-            </Link>
+          <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar scrollbar-none py-0.5 min-w-0">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <Button
+                  key={tab.href}
+                  asChild
+                  variant="ghost"
+                  size="xs"
+                  className={cn(
+                    "h-7 px-2.5 text-[12px] font-medium shrink-0",
+                    tab.active
+                      ? "bg-surface-l2 text-foreground border border-border hover:bg-surface-l2"
+                      : "text-muted-foreground hover:text-foreground border border-transparent"
+                  )}
+                >
+                  <Link href={tab.href}>
+                    <Icon className={cn("size-3.5 shrink-0", tab.active && "text-primary")} />
+                    <span>{tab.label}</span>
+                  </Link>
+                </Button>
+              );
+            })}
           </nav>
         </div>
 
-        {/* Desktop Settings Gear Icon Button (Far Right) */}
         {onOpenEditProject && project && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => onOpenEditProject(project)}
-            className="w-8 h-8 rounded-md text-theme-secondary hover:text-theme-primary hover:bg-surface-hover hidden md:flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-auto"
+            className="hidden md:inline-flex shrink-0 ml-auto"
             title="Project Settings"
             aria-label="Project Settings"
           >
-            <Gear className="w-4 h-4 text-theme-secondary hover:text-theme-primary transition-colors" />
-          </button>
+            <Gear className="size-4" />
+          </Button>
         )}
       </div>
     </header>

@@ -161,7 +161,7 @@ export function KanbanBoard({ projectId, columns: initialColumns, onTaskClick, o
     setIsSubmittingTemplate(true);
     try {
       const starterCols = [
-        { name: "To Do", color: "#7F9CF5" },
+        { name: "To Do", color: "#5e6ad2" },
         { name: "In Progress", color: "#F59E0B" },
         { name: "Done", color: "#10B981" },
       ];
@@ -214,7 +214,7 @@ export function KanbanBoard({ projectId, columns: initialColumns, onTaskClick, o
     try {
       const created = await api.createColumn(projectId, {
         name: newColumnName.trim(),
-        color: "#7F9CF5",
+        color: "#5e6ad2",
       });
       toast.success(`Column "${created.name}" created!`);
       setNewColumnName("");

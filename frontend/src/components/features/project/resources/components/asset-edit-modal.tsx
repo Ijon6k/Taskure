@@ -1,8 +1,19 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Edit3, X } from "lucide-react";
+import { PencilSimple } from "@phosphor-icons/react";
 import { ProjectAsset } from "../types";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 
 interface AssetEditModalProps {
   asset: ProjectAsset | null;
@@ -28,21 +39,9 @@ export function AssetEditModal({
     }
   }, [asset]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen || !asset) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!asset || !title.trim()) return;
 
     setIsSubmitting(true);
     try {
@@ -54,86 +53,63 @@ export function AssetEditModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 select-none animate-in fade-in duration-150"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md bg-surface-l2 border border-theme-subtle rounded-md p-5 shadow-2xl space-y-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between pb-1 border-b border-theme-subtle">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-md bg-brand-accent-subtle flex items-center justify-center">
-              <Edit3 className="w-4 h-4 text-brand-accent" />
+    <Dialog open={isOpen && Boolean(asset)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-md bg-surface-l2 border-theme-subtle">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-md bg-brand-accent-subtle flex items-center justify-center shrink-0">
+              <PencilSimple className="w-4 h-4 text-brand-accent" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-theme-primary tracking-tight">
-                Edit Asset Details
-              </h3>
-              <p className="text-[12px] text-theme-tertiary">
+              <DialogTitle>Edit Asset Details</DialogTitle>
+              <DialogDescription>
                 Update name or link reference for this project asset.
-              </p>
+              </DialogDescription>
             </div>
           </div>
+        </DialogHeader>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-theme-tertiary hover:text-theme-primary p-1 rounded transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div className="space-y-1">
-            <label className="text-[12px] font-medium text-theme-secondary">
-              Asset Title
-            </label>
-            <input
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Field>
+            <FieldLabel htmlFor="asset-edit-title">Asset Title</FieldLabel>
+            <Input
+              id="asset-edit-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Asset title..."
-              className="document-input text-sm w-full"
               required
             />
-          </div>
+          </Field>
 
-          {asset.kind === "link" && (
-            <div className="space-y-1">
-              <label className="text-[12px] font-medium text-theme-secondary">
-                Asset URL / Reference
-              </label>
-              <input
+          {asset?.kind === "link" && (
+            <Field>
+              <FieldLabel htmlFor="asset-edit-url">Asset URL / Reference</FieldLabel>
+              <Input
+                id="asset-edit-url"
                 type="text"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://..."
-                className="document-input text-sm font-mono w-full"
+                className="font-mono"
               />
-            </div>
+            </Field>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-theme-subtle">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-1.5 text-[13px] font-medium text-theme-secondary hover:text-theme-primary rounded-md transition-colors cursor-pointer"
-            >
+          <DialogFooter className="pt-2 border-t border-theme-subtle">
+            <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
               disabled={isSubmitting || !title.trim()}
-              className="px-4 py-1.5 bg-brand-accent hover:opacity-90 text-on-accent text-[13px] font-medium rounded-md transition-opacity disabled:opacity-40 cursor-pointer shadow-xs"
             >
               {isSubmitting ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

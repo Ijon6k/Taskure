@@ -1,9 +1,16 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { MoreHorizontal, Pencil, Copy, Trash2, Palette, ChevronRight, ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import * as Dialog from "@radix-ui/react-dialog";
+import {
+  DotsThree,
+  PencilSimple,
+  Copy,
+  Trash,
+  Palette,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle,
+} from "@phosphor-icons/react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { ColorSwatchPicker } from "@/components/ui/color-swatch-picker";
@@ -11,6 +18,20 @@ import { TAG_COLOR_PALETTE } from "@/lib/tags";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateFocusQueries } from "@/lib/api/queries/use-workspace";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 
 interface ColumnContextMenuProps {
   columnId: string;
@@ -52,16 +73,19 @@ export function ColumnContextMenu({
     return () => mq.removeEventListener("change", handler);
   }, []);
 
-  const handleColorChange = useCallback(async (color: string) => {
-    if (color === columnColor) return;
-    try {
-      await api.updateColumn(columnId, { color });
-      onRefreshProject();
-    } catch {
-      toast.error("Failed to update column color");
-    }
-    setMobileColorOpen(false);
-  }, [columnId, columnColor, onRefreshProject]);
+  const handleColorChange = useCallback(
+    async (color: string) => {
+      if (color === columnColor) return;
+      try {
+        await api.updateColumn(columnId, { color });
+        onRefreshProject();
+      } catch {
+        toast.error("Failed to update column color");
+      }
+      setMobileColorOpen(false);
+    },
+    [columnId, columnColor, onRefreshProject]
+  );
 
   const queryClient = useQueryClient();
 
@@ -71,11 +95,9 @@ export function ColumnContextMenu({
     try {
       await api.updateColumn(columnId, { behavior: nextBehavior });
       invalidateFocusQueries(queryClient);
-      if (nextBehavior === "completed") {
-        toast.success("Column marked as finished.");
-      } else {
-        toast.success("Column marked as active.");
-      }
+      toast.success(
+        nextBehavior === "completed" ? "Column marked as finished." : "Column marked as active."
+      );
       onRefreshProject();
     } catch {
       toast.error("Failed to update column behavior");
@@ -106,113 +128,144 @@ export function ColumnContextMenu({
     }
   }, [columnToDelete, onRefreshProject]);
 
-  const trigger = (
-    <button
-      className="w-6 h-6 rounded-md text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated flex items-center justify-center transition-colors shrink-0"
-      title="Column menu"
-    >
-      <MoreHorizontal className="w-3.5 h-3.5" />
-    </button>
-  );
-
   const isCompleted = columnBehavior === "completed";
 
   if (isMobile) {
     return (
       <>
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
           onClick={() => setMenuOpen(true)}
-          className="w-6 h-6 rounded-md text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated flex items-center justify-center transition-colors shrink-0"
           title="Column menu"
         >
-          <MoreHorizontal className="w-3.5 h-3.5" />
-        </button>
-        <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
-          <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-            <Dialog.Content className="fixed bottom-0 left-0 right-0 z-50 bg-theme-surface rounded-t-xl border border-theme-default shadow-xl animate-in slide-in-from-bottom duration-300">
-              {mobileColorOpen ? (
-                <div className="p-4 space-y-3">
-                  <button
-                    onClick={() => setMobileColorOpen(false)}
-                    className="text-xs text-theme-secondary hover:text-theme-primary transition-colors"
-                  >
-                    ← Back
-                  </button>
-                  <ColorSwatchPicker
-                    selectedColor={columnColor}
-                    onSelect={handleColorChange}
-                    colors={TAG_COLOR_PALETTE}
-                    label=""
-                  />
-                </div>
-              ) : (
-                <div className="p-2 space-y-0.5">
-                  {canMoveLeft && (
-                    <button
-                      onClick={() => { onMoveLeft?.(); setMenuOpen(false); }}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-theme-primary hover:bg-theme-hover rounded-md transition-colors"
-                    >
-                      <ArrowLeft className="w-4 h-4 text-brand-accent" />
-                      Move Left
-                    </button>
-                  )}
-                  {canMoveRight && (
-                    <button
-                      onClick={() => { onMoveRight?.(); setMenuOpen(false); }}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-theme-primary hover:bg-theme-hover rounded-md transition-colors"
-                    >
-                      <ArrowRight className="w-4 h-4 text-brand-accent" />
-                      Move Right
-                    </button>
-                  )}
-                  <button
-                    onClick={() => { onRenameTrigger(); setMenuOpen(false); }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-theme-primary hover:bg-theme-hover rounded-md transition-colors"
-                  >
-                    <Pencil className="w-4 h-4 text-theme-secondary" />
-                    Rename
-                  </button>
-                  <button
-                    onClick={() => setMobileColorOpen(true)}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-theme-primary hover:bg-theme-hover rounded-md transition-colors"
-                  >
-                    <Palette className="w-4 h-4 text-theme-secondary" />
-                    Color
-                    <ChevronRight className="w-4 h-4 ml-auto text-theme-tertiary" />
-                  </button>
-                  <button
-                    onClick={() => { handleDuplicate(); setMenuOpen(false); }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-theme-primary hover:bg-theme-hover rounded-md transition-colors"
-                  >
-                    <Copy className="w-4 h-4 text-theme-secondary" />
-                    Duplicate Column
-                  </button>
+          <DotsThree weight="bold" />
+        </Button>
 
-                  <div className="mx-3 my-1 h-px bg-theme-default" />
-
-                  {/* Finished Column Toggle Item */}
-                  <button
-                    onClick={() => { handleToggleBehavior(); setMenuOpen(false); }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-theme-primary hover:bg-theme-hover rounded-md transition-colors font-medium"
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetContent
+            side="bottom"
+            showCloseButton={false}
+            className="rounded-t-xl border-t border-border bg-surface-l1 p-2"
+          >
+            <SheetTitle className="sr-only">{columnName} options</SheetTitle>
+            {mobileColorOpen ? (
+              <div className="p-2 flex flex-col gap-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setMobileColorOpen(false)}
+                  className="w-fit"
+                >
+                  <ArrowLeft />
+                  <span>Back</span>
+                </Button>
+                <ColorSwatchPicker
+                  selectedColor={columnColor}
+                  onSelect={handleColorChange}
+                  colors={TAG_COLOR_PALETTE}
+                  label=""
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col gap-0.5">
+                {canMoveLeft && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="justify-start gap-3 h-10"
+                    onClick={() => {
+                      onMoveLeft?.();
+                      setMenuOpen(false);
+                    }}
                   >
-                    <CheckCircle2 className={`w-4 h-4 ${isCompleted ? "text-brand-accent" : "text-theme-tertiary"}`} />
-                    <span>{isCompleted ? "Mark as active column" : "Mark as finished column"}</span>
-                  </button>
-
-                  <div className="mx-3 my-1 h-px bg-theme-default" />
-                  <button
-                    onClick={() => { setColumnToDelete(columnId); setMenuOpen(false); }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-semantic-danger hover:bg-semantic-danger-subtle rounded-md transition-colors"
+                    <ArrowLeft className="text-primary" />
+                    <span>Move Left</span>
+                  </Button>
+                )}
+                {canMoveRight && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="justify-start gap-3 h-10"
+                    onClick={() => {
+                      onMoveRight?.();
+                      setMenuOpen(false);
+                    }}
                   >
-                    <Trash2 className="w-4 h-4" />
-                    Delete Column
-                  </button>
-                </div>
-              )}
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+                    <ArrowRight className="text-primary" />
+                    <span>Move Right</span>
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="justify-start gap-3 h-10"
+                  onClick={() => {
+                    onRenameTrigger();
+                    setMenuOpen(false);
+                  }}
+                >
+                  <PencilSimple />
+                  <span>Rename</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="justify-start gap-3 h-10"
+                  onClick={() => setMobileColorOpen(true)}
+                >
+                  <Palette />
+                  <span>Color</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="justify-start gap-3 h-10"
+                  onClick={() => {
+                    handleDuplicate();
+                    setMenuOpen(false);
+                  }}
+                >
+                  <Copy />
+                  <span>Duplicate Column</span>
+                </Button>
+
+                <Separator className="my-1" />
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="justify-start gap-3 h-10"
+                  onClick={() => {
+                    handleToggleBehavior();
+                    setMenuOpen(false);
+                  }}
+                >
+                  <CheckCircle className={isCompleted ? "text-primary" : "text-muted-foreground"} />
+                  <span>{isCompleted ? "Mark as active column" : "Mark as finished column"}</span>
+                </Button>
+
+                <Separator className="my-1" />
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="justify-start gap-3 h-10 text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={() => {
+                    setColumnToDelete(columnId);
+                    setMenuOpen(false);
+                  }}
+                >
+                  <Trash />
+                  <span>Delete Column</span>
+                </Button>
+              </div>
+            )}
+          </SheetContent>
+        </Sheet>
 
         <ConfirmModal
           isOpen={columnToDelete !== null}
@@ -229,99 +282,87 @@ export function ColumnContextMenu({
 
   return (
     <>
-      <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            className="z-50 w-56 max-w-[calc(100vw-2rem)] rounded-md bg-theme-elevated border border-theme-default p-1.5 shadow-xl animate-in fade-in duration-100"
-            sideOffset={4}
-            align="end"
-          >
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" size="icon-xs" title="Column menu">
+            <DotsThree weight="bold" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-56" sideOffset={4} align="end">
+          <DropdownMenuGroup>
             {canMoveLeft && (
-              <DropdownMenu.Item
-                onSelect={() => onMoveLeft?.()}
-                className="flex items-center gap-2.5 px-2.5 py-2 text-xs text-theme-primary hover:bg-theme-hover rounded-sm outline-none cursor-pointer transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5 text-brand-accent" />
-                Move Left
-              </DropdownMenu.Item>
+              <DropdownMenuItem onSelect={() => onMoveLeft?.()} className="text-xs">
+                <ArrowLeft className="text-primary" />
+                <span>Move Left</span>
+              </DropdownMenuItem>
             )}
             {canMoveRight && (
-              <DropdownMenu.Item
-                onSelect={() => onMoveRight?.()}
-                className="flex items-center gap-2.5 px-2.5 py-2 text-xs text-theme-primary hover:bg-theme-hover rounded-sm outline-none cursor-pointer transition-colors"
-              >
-                <ArrowRight className="w-3.5 h-3.5 text-brand-accent" />
-                Move Right
-              </DropdownMenu.Item>
+              <DropdownMenuItem onSelect={() => onMoveRight?.()} className="text-xs">
+                <ArrowRight className="text-primary" />
+                <span>Move Right</span>
+              </DropdownMenuItem>
             )}
-            {(canMoveLeft || canMoveRight) && (
-              <DropdownMenu.Separator className="mx-2 my-1 h-px bg-theme-default" />
-            )}
+          </DropdownMenuGroup>
 
-            <DropdownMenu.Item
-              onSelect={() => onRenameTrigger()}
-              className="flex items-center gap-2.5 px-2.5 py-2 text-xs text-theme-primary hover:bg-theme-hover rounded-sm outline-none cursor-pointer transition-colors"
-            >
-              <Pencil className="w-3.5 h-3.5 text-theme-secondary" />
-              Rename
-            </DropdownMenu.Item>
+          {(canMoveLeft || canMoveRight) && <DropdownMenuSeparator />}
 
-            <DropdownMenu.Sub>
-              <DropdownMenu.SubTrigger className="flex items-center gap-2.5 px-2.5 py-2 text-xs text-theme-primary hover:bg-theme-hover rounded-sm outline-none cursor-pointer transition-colors data-[state=open]:bg-theme-hover">
-                <Palette className="w-3.5 h-3.5 text-theme-secondary" />
-                Color
-                <ChevronRight className="w-3.5 h-3.5 ml-auto text-theme-tertiary" />
-              </DropdownMenu.SubTrigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.SubContent
-                  className="z-50 rounded-md bg-theme-elevated border border-theme-default p-2 shadow-xl animate-in fade-in duration-100"
-                  sideOffset={8}
-                >
-                  <ColorSwatchPicker
-                    selectedColor={columnColor}
-                    onSelect={(color) => { handleColorChange(color); setMenuOpen(false); }}
-                    colors={TAG_COLOR_PALETTE}
-                    label=""
-                  />
-                </DropdownMenu.SubContent>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Sub>
+          <DropdownMenuGroup>
+            <DropdownMenuItem onSelect={() => onRenameTrigger()} className="text-xs">
+              <PencilSimple />
+              <span>Rename</span>
+            </DropdownMenuItem>
 
-            <DropdownMenu.Item
-              onSelect={() => { handleDuplicate(); }}
-              className="flex items-center gap-2.5 px-2.5 py-2 text-xs text-theme-primary hover:bg-theme-hover rounded-sm outline-none cursor-pointer transition-colors"
-            >
-              <Copy className="w-3.5 h-3.5 text-theme-secondary" />
-              Duplicate Column
-            </DropdownMenu.Item>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="text-xs">
+                <Palette />
+                <span>Color</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="p-2" sideOffset={8}>
+                <ColorSwatchPicker
+                  selectedColor={columnColor}
+                  onSelect={(color) => {
+                    handleColorChange(color);
+                    setMenuOpen(false);
+                  }}
+                  colors={TAG_COLOR_PALETTE}
+                  label=""
+                />
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
 
-            <DropdownMenu.Separator className="mx-2 my-1 h-px bg-theme-default" />
+            <DropdownMenuItem onSelect={() => handleDuplicate()} className="text-xs">
+              <Copy />
+              <span>Duplicate Column</span>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
 
-            {/* Finished Column Toggle Item */}
-            <DropdownMenu.Item
+          <DropdownMenuSeparator />
+
+          <DropdownMenuGroup>
+            <DropdownMenuItem
               onSelect={(e) => {
                 e.preventDefault();
                 handleToggleBehavior();
               }}
-              className="flex items-center gap-2.5 px-2.5 py-2 text-xs text-theme-primary hover:bg-theme-hover rounded-sm outline-none cursor-pointer transition-colors"
+              className="text-xs"
             >
-              <CheckCircle2 className={`w-3.5 h-3.5 ${isCompleted ? "text-brand-accent" : "text-theme-tertiary"}`} />
+              <CheckCircle className={isCompleted ? "text-primary" : "text-muted-foreground"} />
               <span>{isCompleted ? "Mark as active column" : "Mark as finished column"}</span>
-            </DropdownMenu.Item>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
 
-            <DropdownMenu.Separator className="mx-2 my-1 h-px bg-theme-default" />
+          <DropdownMenuSeparator />
 
-            <DropdownMenu.Item
-              onSelect={() => setColumnToDelete(columnId)}
-              className="flex items-center gap-2.5 px-2.5 py-2 text-xs text-semantic-danger hover:bg-semantic-danger-subtle rounded-sm outline-none cursor-pointer transition-colors"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Delete Column
-            </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => setColumnToDelete(columnId)}
+            className="text-xs"
+          >
+            <Trash />
+            <span>Delete Column</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <ConfirmModal
         isOpen={columnToDelete !== null}

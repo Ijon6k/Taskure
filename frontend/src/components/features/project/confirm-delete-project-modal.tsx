@@ -1,8 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { X } from "lucide-react";
-import { ModalContainer } from "@/components/ui/modal-container";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { FormInput } from "@/components/ui/form-input";
 
 interface ConfirmDeleteProjectModalProps {
@@ -34,34 +42,15 @@ export function ConfirmDeleteProjectModal({
   }, [isOpen]);
 
   return (
-    <ModalContainer isOpen={isOpen} onClose={() => !isPending && onClose()} maxWidth="max-w-[420px]">
-      <div className="space-y-4">
-        {/* Header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-theme-primary tracking-tight">
-              Delete project
-            </h2>
-            <p className="text-xs text-theme-secondary mt-0.5">
-              This action is permanent and cannot be undone.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="w-6 h-6 rounded-md text-theme-tertiary hover:text-theme-primary hover:bg-theme-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30 -mr-1 -mt-1"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && !isPending && onClose()}>
+      <AlertDialogContent className="max-w-[420px] bg-surface-l5 border-border-strong">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete project</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will permanently delete <strong className="text-foreground font-medium">{projectName}</strong> and all of its columns, tasks, and attachments.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        {/* Warning Details */}
-        <p className="text-xs text-theme-secondary leading-relaxed bg-surface-l3/60 p-3 rounded-md border border-theme-subtle">
-          This will permanently delete <strong className="text-theme-primary font-medium">{projectName}</strong> and all of its columns, tasks, and attachments.
-        </p>
-
-        {/* Confirmation Input */}
         <FormInput
           ref={inputRef}
           label={`Type "${projectName}" to confirm`}
@@ -72,40 +61,24 @@ export function ConfirmDeleteProjectModal({
           autoComplete="off"
           spellCheck={false}
           disabled={isPending}
-          className={
-            inputValue && !isMatch
-              ? "!border-semantic-danger/50 focus:!border-semantic-danger"
-              : ""
-          }
+          className={inputValue && !isMatch ? "border-destructive/60" : undefined}
         />
 
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="px-3.5 py-1.5 rounded-md text-xs font-medium text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated transition-colors disabled:opacity-30 cursor-pointer"
-          >
+        <AlertDialogFooter>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="destructive"
             onClick={onConfirm}
             disabled={!isMatch || isPending}
-            className="px-4 py-1.5 bg-semantic-danger hover:bg-semantic-danger/90 text-white text-xs font-semibold rounded-md transition-all active:scale-98 disabled:opacity-40 flex items-center gap-2 shadow-xs cursor-pointer"
           >
-            {isPending ? (
-              <>
-                <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Deleting...
-              </>
-            ) : (
-              "Delete project"
-            )}
-          </button>
-        </div>
-      </div>
-    </ModalContainer>
+            {isPending && <Spinner data-icon="inline-start" />}
+            <span>{isPending ? "Deleting..." : "Delete project"}</span>
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

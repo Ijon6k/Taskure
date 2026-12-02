@@ -1,8 +1,11 @@
 "use client";
 
 import { memo, useState } from "react";
+import { CaretRight, Check, X } from "@phosphor-icons/react";
 import type { AIActivity } from "../store";
 import { PlanApprovalCard, type PlanPhase } from "./plan-approval-card";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 interface MessageActivitiesProps {
   activities: AIActivity[];
@@ -78,31 +81,28 @@ export const MessageActivities = memo(function MessageActivities({
 
   return (
     <div className="my-2 text-xs font-mono rounded-lg border border-theme-subtle bg-surface-l1 overflow-hidden transition-all duration-150">
-      <button
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-3 py-2 bg-surface-l2/50 hover:bg-surface-l2 text-theme-secondary text-[12px] font-medium transition-colors"
+        className="w-full justify-between px-3 py-2 h-auto rounded-none bg-surface-l2/50 hover:bg-surface-l2 text-theme-secondary text-[12px] font-medium"
       >
         <div className="flex items-center gap-2">
-          <svg
+          <CaretRight
             className={`w-3.5 h-3.5 text-brand-accent transition-transform duration-200 ${
               isOpen ? "rotate-90" : ""
             }`}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m9 5 7 7-7 7" />
-          </svg>
+          />
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-brand-accent animate-pulse" />
-            <span>Agent Steps & Tool Executions ({activities.length})</span>
+            <span>Agent Steps &amp; Tool Executions ({activities.length})</span>
           </span>
         </div>
         <span className="text-[11px] text-theme-tertiary">
           {isOpen ? "Hide details" : "Show details"}
         </span>
-      </button>
+      </Button>
 
       {isOpen && (
         <div className="p-2 space-y-2 divide-y divide-theme-subtle/50">
@@ -122,31 +122,9 @@ export const MessageActivities = memo(function MessageActivities({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-[12px] text-theme-primary font-medium truncate">
                     {/* Status Icon */}
-                    {isPending && (
-                      <span className="w-3 h-3 rounded-full border-2 border-brand-accent border-t-transparent animate-spin shrink-0" />
-                    )}
-                    {isSuccess && (
-                      <svg
-                        className="w-3.5 h-3.5 text-semantic-success shrink-0"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                      </svg>
-                    )}
-                    {isError && (
-                      <svg
-                        className="w-3.5 h-3.5 text-semantic-danger shrink-0"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    )}
+                    {isPending && <Spinner className="w-3 h-3 text-brand-accent shrink-0" />}
+                    {isSuccess && <Check className="w-3.5 h-3.5 text-semantic-success shrink-0" weight="bold" />}
+                    {isError && <X className="w-3.5 h-3.5 text-semantic-danger shrink-0" weight="bold" />}
 
                     <span>{formatToolName(act.name || act.details)}</span>
                   </div>

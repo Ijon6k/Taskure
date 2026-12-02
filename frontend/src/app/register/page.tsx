@@ -4,9 +4,14 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { Loader2, UserPlus } from "lucide-react";
+import { UserPlus } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { authService } from "@/lib/api/services/auth.service";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 function RegisterForm() {
   const router = useRouter();
@@ -59,8 +64,8 @@ function RegisterForm() {
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-surface-l0 flex items-center justify-center">
-        <Loader2 className="w-5 h-5 animate-spin text-brand-accent" />
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Spinner className="size-5 text-primary" />
       </div>
     );
   }
@@ -68,97 +73,91 @@ function RegisterForm() {
   const canRegister = Boolean(inviteToken) || allowSignup;
 
   return (
-    <div className="min-h-screen bg-surface-l0 flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm bg-surface-l1 border border-theme-subtle rounded-xl p-6 sm:p-8 shadow-elevation-l4 space-y-6">
-        <div className="flex flex-col items-center text-center space-y-2">
+    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
+      <Card className="w-full max-w-sm bg-surface-l1 border-border shadow-elevation-l4">
+        <CardHeader className="items-center text-center gap-2">
           <Image
             src="/taskurelogo.webp"
             alt="Taskure"
             width={40}
             height={40}
-            className="w-10 h-10 object-contain"
+            className="size-10 object-contain"
           />
-          <h1 className="text-xl font-semibold text-theme-primary tracking-tight">
-            Join Taskure Workspace
-          </h1>
-          <p className="text-[13px] text-theme-secondary">
+          <CardTitle className="text-lg tracking-tight">Join Taskure Workspace</CardTitle>
+          <CardDescription>
             {inviteToken
               ? "You have been invited to join this self-hosted workspace."
               : canRegister
                 ? "Create your member account."
                 : "Public registration is disabled. Ask an admin for an invite link."}
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
 
-        {canRegister ? (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-                Name
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                className="w-full bg-surface-l2 border border-theme-subtle rounded-lg px-3 py-2 text-[14px] text-theme-primary outline-none focus:border-brand-accent"
-              />
+        <CardContent>
+          {canRegister ? (
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="register-name">Name</FieldLabel>
+                  <Input
+                    id="register-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    className="bg-surface-l2"
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="register-email">Email</FieldLabel>
+                  <Input
+                    id="register-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="bg-surface-l2"
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="register-password">Password (min 8 chars)</FieldLabel>
+                  <Input
+                    id="register-password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    minLength={8}
+                    required
+                    className="bg-surface-l2"
+                  />
+                </Field>
+              </FieldGroup>
+
+              <Button type="submit" size="lg" disabled={submitting} className="w-full">
+                {submitting ? <Spinner data-icon="inline-start" /> : <UserPlus data-icon="inline-start" />}
+                <span>{submitting ? "Creating account..." : "Create Account"}</span>
+              </Button>
+            </form>
+          ) : (
+            <div className="flex justify-center">
+              <Button asChild variant="secondary">
+                <Link href="/login">Back to Sign in</Link>
+              </Button>
             </div>
+          )}
+        </CardContent>
 
-            <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-                Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full bg-surface-l2 border border-theme-subtle rounded-lg px-3 py-2 text-[14px] text-theme-primary outline-none focus:border-brand-accent"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-                Password (min 8 chars)
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={8}
-                required
-                className="w-full bg-surface-l2 border border-theme-subtle rounded-lg px-3 py-2 text-[14px] text-theme-primary outline-none focus:border-brand-accent"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-2.5 rounded-lg bg-brand-accent hover:opacity-90 text-text-on-accent font-semibold text-[14px] flex items-center justify-center gap-2 transition-opacity disabled:opacity-50 cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>{submitting ? "Creating account..." : "Create Account"}</span>
-            </button>
-          </form>
-        ) : (
-          <div className="text-center">
-            <Link
-              href="/login"
-              className="inline-block px-4 py-2 rounded-lg bg-surface-l2 hover:bg-surface-l3 text-theme-primary text-[13px] font-medium"
-            >
-              Back to Sign in
+        <CardFooter className="justify-center">
+          <p className="text-[13px] text-muted-foreground">
+            Already have an account?{" "}
+            <Link href="/login" className="text-primary hover:underline font-medium">
+              Sign in
             </Link>
-          </div>
-        )}
-
-        <p className="text-center text-[13px] text-theme-secondary">
-          Already have an account?{" "}
-          <Link href="/login" className="text-brand-accent hover:underline font-medium">
-            Sign in
-          </Link>
-        </p>
-      </div>
+          </p>
+        </CardFooter>
+      </Card>
     </div>
   );
 }
@@ -167,8 +166,8 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-surface-l0 flex items-center justify-center">
-          <Loader2 className="w-5 h-5 animate-spin text-brand-accent" />
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <Spinner className="size-5 text-primary" />
         </div>
       }
     >
@@ -176,4 +175,3 @@ export default function RegisterPage() {
     </Suspense>
   );
 }
-

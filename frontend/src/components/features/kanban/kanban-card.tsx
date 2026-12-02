@@ -3,7 +3,7 @@
 import { memo, useMemo, useCallback } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Paperclip, CheckSquare } from "lucide-react";
+import { Paperclip, CheckSquare } from "@phosphor-icons/react";
 import { TaskData, ChecklistItemData } from "@/lib/api";
 import { calculateProgress } from "@/lib/helpers";
 import { extractTaskTags } from "@/lib/tags";
@@ -39,7 +39,7 @@ export const KanbanCardView = memo(function KanbanCardView({ task }: KanbanCardV
   }, [task.id]);
 
   return (
-    <div className="w-full p-2.5 md:p-3 bg-surface-l3 rounded-[6px] border border-theme-subtle hover:border-theme-default hover:bg-[#1c1d20] shadow-elevation-l3 transition-all duration-120 space-y-2 select-none group cursor-pointer">
+    <div className="w-full p-2.5 md:p-3 bg-surface-l3 rounded-[6px] border border-border hover:border-border-strong hover:bg-surface-l4 shadow-elevation-l3 transition-colors duration-120 space-y-2 select-none group cursor-pointer">
       {/* Top Header: Linear Task Key (Left) vs Priority Signal Badge (Right) */}
       <div className="flex items-center justify-between gap-2 min-h-[18px]">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -67,7 +67,7 @@ export const KanbanCardView = memo(function KanbanCardView({ task }: KanbanCardV
           <div className="flex items-center gap-2">
             {checklistItems.length > 0 && (
               <span className="inline-flex items-center gap-1">
-                <CheckSquare className="w-3 h-3 stroke-[1.5]" />
+                <CheckSquare className="size-3" />
                 <span>
                   {completedChecklist}/{checklistItems.length}
                 </span>
@@ -79,7 +79,7 @@ export const KanbanCardView = memo(function KanbanCardView({ task }: KanbanCardV
                 className="flex items-center gap-1 text-[11px] text-theme-tertiary/90 hover:text-theme-secondary transition-colors"
                 title={`${attachmentCount} attachment${attachmentCount > 1 ? "s" : ""}`}
               >
-                <Paperclip className="w-3 h-3 stroke-[1.5]" />
+                <Paperclip className="size-3" />
                 <span>{attachmentCount}</span>
               </div>
             )}
@@ -117,7 +117,7 @@ export function SortableKanbanCard({ task, onTaskClick }: SortableKanbanCardProp
       {...listeners}
       onClick={handleClick}
       data-task-id={task.id}
-      className="cursor-grab active:cursor-grabbing transition-all duration-120 active:scale-[0.99]"
+      className="cursor-grab active:cursor-grabbing"
     >
       <KanbanCardView task={task} />
     </div>

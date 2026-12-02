@@ -2,7 +2,7 @@
 
 import { memo, useMemo } from "react";
 import Link from "next/link";
-import { Pin, MoreVertical, Download, Settings2, Loader2 } from "lucide-react";
+import { PushPin, DotsThreeVertical, DownloadSimple, GearSix } from "@phosphor-icons/react";
 import { formatDistanceToNow } from "date-fns";
 import { ProjectSummaryData, useUpdateProject } from "@/lib/api";
 import { useTheme } from "@/components/providers/theme-provider";
@@ -11,9 +11,14 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 interface ProjectCardProps {
@@ -25,7 +30,6 @@ interface ProjectCardProps {
   isExporting?: boolean;
 }
 
-/** Formats a timestamp as a short relative label ('2h ago'). */
 function relativeTime(dateStr: string): string {
   try {
     return formatDistanceToNow(new Date(dateStr), { addSuffix: true });
@@ -37,7 +41,7 @@ function relativeTime(dateStr: string): string {
 export const ProjectCard = memo(function ProjectCard({
   project,
   variant = "grid",
-  className = "",
+  className,
   onEdit,
   onExport,
   isExporting = false,
@@ -82,7 +86,6 @@ export const ProjectCard = memo(function ProjectCard({
       id: col.id,
       name: col.name,
       color: col.color,
-      // The summary payload carries per-column totals as task_count.
       count: col.task_count ?? 0,
       behavior: col.behavior,
     }));
@@ -90,7 +93,7 @@ export const ProjectCard = memo(function ProjectCard({
     return {
       columnsWithCounts: cols,
       totalTasks: total,
-      projectColor: project.color || "#7F9CF5",
+      projectColor: project.color || "#5e6ad2",
       lastUpdated: relativeTime(project.updated_at),
     };
   }, [project]);
@@ -99,176 +102,177 @@ export const ProjectCard = memo(function ProjectCard({
     return (
       <Link
         href={getProjectNavUrl(project.id)}
-        className="flex items-center justify-between py-2.5 px-2 rounded-md hover:bg-surface-hover/40 transition-colors group cursor-pointer"
+        className="flex items-center justify-between py-2.5 px-2 rounded-md hover:bg-surface-hover transition-colors group cursor-pointer"
       >
         <div className="flex items-center gap-2.5 truncate">
           <span
-            className="w-2 h-2 shrink-0 rounded-full"
+            className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: projectColor }}
           />
-          <span className="text-[14px] font-medium text-theme-secondary group-hover:text-theme-primary transition-colors truncate">
+          <span className="text-[14px] font-medium text-muted-foreground group-hover:text-foreground transition-colors truncate">
             {project.name}
           </span>
           {project.is_pinned && (
-            <Pin className="w-3 h-3 text-brand-accent fill-brand-accent shrink-0 rotate-45" />
+            <PushPin weight="fill" className="size-3 text-primary shrink-0" />
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[12px] text-theme-tertiary mr-1">
+          <span className="text-[12px] text-muted-foreground mr-1">
             {totalTasks} {totalTasks === 1 ? "task" : "tasks"}
           </span>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={handleTogglePin}
-            className="p-1 rounded text-theme-tertiary hover:text-brand-accent hover:bg-surface-l3 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+            className="opacity-0 group-hover:opacity-100"
             title={project.is_pinned ? "Unpin project" : "Pin project"}
           >
-            <Pin className={`w-3.5 h-3.5 rotate-45 ${project.is_pinned ? "text-brand-accent fill-brand-accent" : ""}`} />
-          </button>
-          <button
+            <PushPin
+              weight={project.is_pinned ? "fill" : "regular"}
+              className={project.is_pinned ? "text-primary" : undefined}
+            />
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={handleOpenSettings}
-            className="p-1 rounded text-theme-tertiary hover:text-theme-primary hover:bg-surface-l3 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+            className="opacity-0 group-hover:opacity-100"
             title="Project settings"
           >
-            <MoreVertical className="w-3.5 h-3.5" />
-          </button>
+            <DotsThreeVertical />
+          </Button>
         </div>
       </Link>
     );
   }
 
   return (
-    <Link
-      href={getProjectNavUrl(project.id)}
-      className={`group/card flex flex-col justify-between h-[160px] p-4 bg-surface-l2 rounded-[6px] border border-theme-subtle hover:border-theme-default hover:bg-surface-l3 transition-all duration-150 relative ${className}`}
+    <Card
+      className={cn(
+        "group/card h-[160px] p-4 bg-surface-l2 border-border hover:border-border-strong hover:bg-surface-l3 transition-colors shadow-none relative",
+        className
+      )}
     >
-      <div>
-        {/* Header: Color Dot + Title + Theme Accent Pinned Toggle + 3-dots Menu */}
-        <div className="flex items-center justify-between gap-3 mb-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span
-              className="w-2.5 h-2.5 rounded-full shrink-0"
-              style={{ backgroundColor: projectColor }}
-            />
-            <h3 className="text-[17px] font-semibold text-theme-primary transition-colors truncate">
-              {project.name}
-            </h3>
-          </div>
-
-          <div className="flex items-center gap-0.5 shrink-0 -mr-1">
-            {/* Pinned Toggle Button (Theme Accent Color) */}
-            <button
-              type="button"
-              onClick={handleTogglePin}
-              disabled={updateProjectMutation.isPending}
-              className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                project.is_pinned
-                  ? "text-brand-accent opacity-100 hover:bg-surface-l3/80"
-                  : "text-theme-tertiary hover:text-brand-accent hover:bg-surface-l3/80 opacity-0 group-hover/card:opacity-100"
-              }`}
-              title={project.is_pinned ? "Unpin project" : "Pin to top"}
-            >
-              <Pin
-                className={`w-3.5 h-3.5 rotate-45 transition-transform ${
-                  project.is_pinned ? "fill-brand-accent" : ""
-                }`}
+      <Link href={getProjectNavUrl(project.id)} className="flex flex-col justify-between h-full">
+        <div>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className="size-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: projectColor }}
               />
-            </button>
+              <h3 className="text-[16px] font-semibold text-foreground transition-colors truncate">
+                {project.name}
+              </h3>
+            </div>
 
-            {/* 3 Dots Menu: Export JSON + Project Settings */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }}
-                  className="p-1.5 rounded-md text-theme-tertiary hover:text-theme-primary hover:bg-surface-l3 opacity-0 group-hover/card:opacity-100 transition-all cursor-pointer"
-                  title="Project actions"
-                  aria-label="Project actions"
-                >
-                  <MoreVertical className="w-4 h-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-[180px]">
-                <DropdownMenuItem
-                  onSelect={() => onExport?.(project)}
-                  disabled={isExporting}
-                  className="flex items-center gap-2"
-                >
-                  {isExporting ? (
-                    <Loader2 className="w-3.5 h-3.5 text-theme-tertiary animate-spin" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5 text-theme-secondary" />
-                  )}
-                  <span>{isExporting ? "Loading data…" : "Export JSON"}</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => {
-                    if (onEdit) {
-                      onEdit(project);
-                    } else {
-                      openEditProject(project);
-                    }
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <Settings2 className="w-3.5 h-3.5 text-theme-secondary" />
-                  <span>Project settings</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex items-center gap-0.5 shrink-0 -mr-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={handleTogglePin}
+                disabled={updateProjectMutation.isPending}
+                className={cn(
+                  project.is_pinned
+                    ? "text-primary opacity-100"
+                    : "text-muted-foreground hover:text-primary opacity-0 group-hover/card:opacity-100"
+                )}
+                title={project.is_pinned ? "Unpin project" : "Pin to top"}
+              >
+                <PushPin weight={project.is_pinned ? "fill" : "regular"} />
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    className="text-muted-foreground hover:text-foreground opacity-0 group-hover/card:opacity-100"
+                    title="Project actions"
+                    aria-label="Project actions"
+                  >
+                    <DotsThreeVertical />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-[180px]">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      onSelect={() => onExport?.(project)}
+                      disabled={isExporting}
+                    >
+                      {isExporting ? <Spinner /> : <DownloadSimple />}
+                      <span>{isExporting ? "Loading data…" : "Export JSON"}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        if (onEdit) {
+                          onEdit(project);
+                        } else {
+                          openEditProject(project);
+                        }
+                      }}
+                    >
+                      <GearSix />
+                      <span>Project settings</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          <div className="h-10 mb-3 overflow-hidden">
+            {project.description ? (
+              <p className="text-[13px] text-muted-foreground leading-snug line-clamp-2">
+                {project.description}
+              </p>
+            ) : (
+              <p className="text-[13px] text-muted-foreground/70 italic leading-snug">
+                No description provided
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Fixed Height Description Area with Ellipsis */}
-        <div className="h-10 mb-3 overflow-hidden">
-          {project.description ? (
-            <p className="text-[13px] text-theme-secondary leading-snug line-clamp-2">
-              {project.description}
-            </p>
-          ) : (
-            <p className="text-[13px] text-theme-tertiary italic leading-snug">
-              No description provided
-            </p>
-          )}
-        </div>
-      </div>
+        <div>
+          <div className="w-full h-[3px] bg-surface-l1 rounded-full overflow-hidden flex gap-px mb-3">
+            {totalTasks > 0 ? (
+              columnsWithCounts.map((col) => {
+                if (col.count === 0) return null;
+                const widthPct = (col.count / totalTasks) * 100;
+                return (
+                  <div
+                    key={col.id}
+                    className="h-full"
+                    style={{
+                      width: `${widthPct}%`,
+                      backgroundColor: col.color || projectColor,
+                      opacity: 0.85,
+                    }}
+                    title={`${col.name}: ${col.count}`}
+                  />
+                );
+              })
+            ) : (
+              <div className="w-full h-full bg-surface-l1/40" />
+            )}
+          </div>
 
-      <div>
-        {/* Fixed Progress / Distribution Bar */}
-        <div className="w-full h-[3px] bg-surface-l1/50 rounded-full overflow-hidden flex gap-px mb-3">
-          {totalTasks > 0 ? (
-            columnsWithCounts.map((col) => {
-              if (col.count === 0) return null;
-              const widthPct = (col.count / totalTasks) * 100;
-              return (
-                <div
-                  key={col.id}
-                  className="h-full"
-                  style={{
-                    width: `${widthPct}%`,
-                    backgroundColor: col.color || projectColor,
-                    opacity: 0.8,
-                  }}
-                  title={`${col.name}: ${col.count}`}
-                />
-              );
-            })
-          ) : (
-            <div className="w-full h-full bg-surface-l1/30" />
-          )}
+          <div className="flex items-center justify-between text-[12px] text-muted-foreground pt-0.5">
+            <span>{totalTasks} {totalTasks === 1 ? "task" : "tasks"}</span>
+            {lastUpdated && <span>{lastUpdated}</span>}
+          </div>
         </div>
-
-        {/* Footer: task count + last updated */}
-        <div className="flex items-center justify-between text-[12px] text-theme-tertiary pt-0.5">
-          <span>{totalTasks} {totalTasks === 1 ? "task" : "tasks"}</span>
-          {lastUpdated && <span>{lastUpdated}</span>}
-        </div>
-      </div>
-    </Link>
+      </Link>
+    </Card>
   );
 });

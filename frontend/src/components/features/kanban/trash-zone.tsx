@@ -1,7 +1,7 @@
 "use client";
 
 import { useDroppable } from "@dnd-kit/core";
-import { Trash2 } from "lucide-react";
+import { Trash } from "@phosphor-icons/react";
 
 export function TrashZone({ isDragging }: { isDragging: boolean }) {
   const { setNodeRef, isOver } = useDroppable({
@@ -19,7 +19,7 @@ export function TrashZone({ isDragging }: { isDragging: boolean }) {
           : "bg-semantic-danger-subtle border-semantic-danger/50 text-semantic-danger hover:border-semantic-danger"
       }`}
     >
-      <Trash2 className={`w-5 h-5 ${isOver ? "animate-bounce" : ""}`} />
+      <Trash className={`w-5 h-5 ${isOver ? "animate-bounce" : ""}`} />
       <span className="text-[13px] font-medium tracking-wide">
         {isOver ? "Release to Delete Task" : "Drag here to Delete Task"}
       </span>

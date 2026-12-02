@@ -11,7 +11,7 @@ export function ProgressBar({
   percent,
   color = "var(--brand-accent)",
   heightClass = "h-1",
-  bgClass = "bg-[#1A1A1A]",
+  bgClass = "bg-surface-l3",
 }: ProgressBarProps) {
   const safePercent = Math.min(100, Math.max(0, percent));
 

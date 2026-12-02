@@ -61,10 +61,10 @@ export function SuggestedTagsBar({
             key={tagName}
             type="button"
             onClick={() => onToggleTag(tagName)}
-            className={`h-5.5 px-2 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition-all cursor-pointer select-none ${
+            className={`h-5.5 px-2 rounded-full text-[11px] font-medium inline-flex items-center gap-1 border transition-colors cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-ring/35 ${
               isSelected
-                ? "ring-1 ring-brand-accent/50 shadow-xs font-semibold"
-                : "hover:scale-[1.02] active:scale-[0.98] opacity-80 hover:opacity-100"
+                ? "font-semibold"
+                : "opacity-80 hover:opacity-100"
             }`}
             style={{
               backgroundColor: tagConfig.bgSubtle,

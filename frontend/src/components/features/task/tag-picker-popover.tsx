@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import * as Popover from "@radix-ui/react-popover";
-import { Plus, Search, Check, Settings as SettingsIcon, Layers } from "lucide-react";
+import { Plus, MagnifyingGlass, Check, GearSix, Stack } from "@phosphor-icons/react";
 import Link from "next/link";
 import {
   CustomTag,
@@ -14,6 +13,10 @@ import {
 } from "@/lib/tags";
 import { ColorSwatchPicker } from "@/components/ui/color-swatch-picker";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Separator } from "@/components/ui/separator";
 
 interface TagPickerPopoverProps {
   labels: string[];
@@ -36,22 +39,17 @@ export function TagPickerPopover({
   const [newColor, setNewColor] = useState("#8A8F98");
   const [saveToWorkspace, setSaveToWorkspace] = useState(false);
 
-  // Load tags data
   const globalCategories = useMemo(() => getGlobalCategories(), [open]);
   const globalTags = useMemo(() => getGlobalTags(), [open]);
   const projectTags = useMemo(() => (projectId ? getProjectTags(projectId) : []), [open, projectId]);
 
-  // Combine all available unique tags for search & selection
   const allAvailableTags = useMemo(() => {
     const map = new Map<string, CustomTag>();
-    // Global Workspace Tags first
     globalTags.forEach((t) => map.set(t.name.toLowerCase(), t));
-    // Project custom tags second (override if present)
     projectTags.forEach((t) => map.set(t.name.toLowerCase(), t));
     return Array.from(map.values());
   }, [globalTags, projectTags]);
 
-  // Filtered tags based on search query
   const filteredTags = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return allAvailableTags;
@@ -69,10 +67,8 @@ export function TagPickerPopover({
     const name = searchQuery.trim();
     if (!name) return;
 
-    // Create locally for this project
     onCreateProjectTag(name, newColor);
 
-    // Optionally save to Workspace Tag Library
     if (saveToWorkspace) {
       saveGlobalTag({
         id: `tag-${Date.now()}`,
@@ -87,188 +83,178 @@ export function TagPickerPopover({
   };
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         {trigger || (
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-l3 hover:bg-surface-l4 border border-theme-subtle text-theme-secondary hover:text-theme-primary text-[12px] font-medium transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 text-brand-accent" />
+          <Button type="button" variant="secondary" size="xs" className="gap-1.5">
+            <Plus className="text-primary" />
             <span>Add tag</span>
-          </button>
+          </Button>
         )}
-      </Popover.Trigger>
+      </PopoverTrigger>
 
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          className="z-50 w-[280px] bg-surface-l5 border border-theme-default rounded-md shadow-elevation-l5 p-2.5 space-y-2.5 animate-in fade-in-0 zoom-in-95 duration-150 select-none text-left"
-        >
-          {/* Search Input */}
-          <div className="relative flex items-center">
-            <Search className="w-3.5 h-3.5 text-theme-tertiary absolute left-2.5 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setIsCreatingNew(false);
-              }}
-              placeholder="Search or create tag..."
-              className="w-full bg-surface-l3 border border-theme-subtle rounded-md pl-8 pr-2.5 py-1 text-[12px] text-theme-primary placeholder:text-theme-tertiary focus:outline-none focus:border-brand-accent"
-              autoFocus
-            />
-          </div>
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        className="w-[280px] bg-surface-l5 border-border-strong p-2.5 flex flex-col gap-2.5 select-none text-left"
+      >
+        <InputGroup className="h-8 bg-surface-l3 border-border">
+          <InputGroupAddon align="inline-start">
+            <MagnifyingGlass className="text-muted-foreground" />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="text"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setIsCreatingNew(false);
+            }}
+            placeholder="Search or create tag..."
+            className="text-[12px]"
+            autoFocus
+          />
+        </InputGroup>
 
-          {/* Categorized Workspace Tags List */}
-          <div className="max-h-[220px] overflow-y-auto space-y-2 pr-0.5 text-[12px]">
-            {/* Categorized Tags */}
-            {globalCategories.map((cat) => {
-              const catTags = filteredTags.filter((t) => t.categoryId === cat.id);
-              if (catTags.length === 0) return null;
+        <div className="max-h-[220px] overflow-y-auto flex flex-col gap-2 pr-0.5 text-[12px]">
+          {globalCategories.map((cat) => {
+            const catTags = filteredTags.filter((t) => t.categoryId === cat.id);
+            if (catTags.length === 0) return null;
 
-              return (
-                <div key={cat.id} className="space-y-1">
-                  <div className="text-[10px] text-theme-tertiary font-medium uppercase tracking-wider px-1">
-                    {cat.name}
-                  </div>
-                  <div className="space-y-0.5">
-                    {catTags.map((tag) => {
-                      const isSelected = labels.some((l) => l.toLowerCase() === tag.name.toLowerCase());
-                      const style = getTagStyle(tag.color);
-
-                      return (
-                        <button
-                          key={tag.id}
-                          type="button"
-                          onClick={() => onToggleLabel(tag.name)}
-                          className="w-full px-2 py-1 rounded-md hover:bg-surface-hover flex items-center justify-between transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: style.color }}
-                            />
-                            <span className="text-theme-primary font-medium truncate">
-                              {tag.name}
-                            </span>
-                          </div>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-brand-accent shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
+            return (
+              <div key={cat.id} className="flex flex-col gap-1">
+                <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider px-1">
+                  {cat.name}
                 </div>
-              );
-            })}
+                <div className="flex flex-col gap-0.5">
+                  {catTags.map((tag) => {
+                    const isSelected = labels.some((l) => l.toLowerCase() === tag.name.toLowerCase());
+                    const style = getTagStyle(tag.color);
 
-            {/* Uncategorized / Project Tags */}
-            {(() => {
-              const uncategorized = filteredTags.filter((t) => !t.categoryId);
-              if (uncategorized.length === 0) return null;
-
-              return (
-                <div className="space-y-1">
-                  <div className="text-[10px] text-theme-tertiary font-medium uppercase tracking-wider px-1">
-                    {globalCategories.length > 0 ? "General Tags" : "Workspace Tags"}
-                  </div>
-                  <div className="space-y-0.5">
-                    {uncategorized.map((tag) => {
-                      const isSelected = labels.some((l) => l.toLowerCase() === tag.name.toLowerCase());
-                      const style = getTagStyle(tag.color);
-
-                      return (
-                        <button
-                          key={tag.id}
-                          type="button"
-                          onClick={() => onToggleLabel(tag.name)}
-                          className="w-full px-2 py-1 rounded-md hover:bg-surface-hover flex items-center justify-between transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: style.color }}
-                            />
-                            <span className="text-theme-primary font-medium truncate">
-                              {tag.name}
-                            </span>
-                          </div>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-brand-accent shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    return (
+                      <Button
+                        key={tag.id}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => onToggleLabel(tag.name)}
+                        className="w-full justify-between px-2 h-7 text-foreground"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="size-2 rounded-full shrink-0"
+                            style={{ backgroundColor: style.color }}
+                          />
+                          <span className="font-medium truncate">{tag.name}</span>
+                        </div>
+                        {isSelected && <Check weight="bold" className="size-3.5 text-primary shrink-0" />}
+                      </Button>
+                    );
+                  })}
                 </div>
-              );
-            })()}
-
-            {/* No Matches Found / Add New Action */}
-            {filteredTags.length === 0 && !searchQuery.trim() && (
-              <div className="py-4 text-center text-[12px] text-theme-tertiary">
-                No tags in library yet. Type to create a new tag.
               </div>
-            )}
-          </div>
+            );
+          })}
 
-          {/* Inline Create New Custom Tag Trigger */}
-          {searchQuery.trim() && !hasExactMatch && !isCreatingNew && (
-            <button
-              type="button"
-              onClick={() => setIsCreatingNew(true)}
-              className="w-full p-2 bg-surface-l3 hover:bg-surface-l4 border border-theme-subtle rounded-md text-[12px] text-brand-accent font-medium flex items-center gap-1.5 transition-colors cursor-pointer text-left"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Create &quot;{searchQuery.trim()}&quot; tag</span>
-            </button>
+          {(() => {
+            const uncategorized = filteredTags.filter((t) => !t.categoryId);
+            if (uncategorized.length === 0) return null;
+
+            return (
+              <div className="flex flex-col gap-1">
+                <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider px-1">
+                  {globalCategories.length > 0 ? "General Tags" : "Workspace Tags"}
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  {uncategorized.map((tag) => {
+                    const isSelected = labels.some((l) => l.toLowerCase() === tag.name.toLowerCase());
+                    const style = getTagStyle(tag.color);
+
+                    return (
+                      <Button
+                        key={tag.id}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => onToggleLabel(tag.name)}
+                        className="w-full justify-between px-2 h-7 text-foreground"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="size-2 rounded-full shrink-0"
+                            style={{ backgroundColor: style.color }}
+                          />
+                          <span className="font-medium truncate">{tag.name}</span>
+                        </div>
+                        {isSelected && <Check weight="bold" className="size-3.5 text-primary shrink-0" />}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+          {filteredTags.length === 0 && !searchQuery.trim() && (
+            <div className="py-4 text-center text-[12px] text-muted-foreground">
+              No tags in library yet. Type to create a new tag.
+            </div>
           )}
+        </div>
 
-          {/* Custom Tag Options Form */}
-          {isCreatingNew && (
-            <form onSubmit={handleCreateNewTag} className="p-2.5 bg-surface-l3 border border-theme-subtle rounded-md space-y-2.5 animate-in fade-in duration-100">
-              <div className="text-[11px] font-medium text-theme-secondary">
-                Color for &quot;{searchQuery.trim()}&quot;
-              </div>
-              <ColorSwatchPicker
-                selectedColor={newColor}
-                onSelect={(col) => setNewColor(col)}
+        {searchQuery.trim() && !hasExactMatch && !isCreatingNew && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            onClick={() => setIsCreatingNew(true)}
+            className="w-full justify-start text-primary"
+          >
+            <Plus />
+            <span>Create &quot;{searchQuery.trim()}&quot; tag</span>
+          </Button>
+        )}
+
+        {isCreatingNew && (
+          <form
+            onSubmit={handleCreateNewTag}
+            className="p-2.5 bg-surface-l3 border border-border rounded-md flex flex-col gap-2.5 animate-in fade-in duration-100"
+          >
+            <div className="text-[11px] font-medium text-muted-foreground">
+              Color for &quot;{searchQuery.trim()}&quot;
+            </div>
+            <ColorSwatchPicker selectedColor={newColor} onSelect={(col) => setNewColor(col)} />
+
+            <label className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground cursor-pointer select-none">
+              <Checkbox
+                checked={saveToWorkspace}
+                onCheckedChange={(checked) => setSaveToWorkspace(Boolean(checked))}
               />
+              <span>Save to Workspace Tag Library</span>
+            </label>
 
-              <label className="flex items-center gap-2 pt-1 text-[11px] text-theme-secondary cursor-pointer select-none">
-                <Checkbox
-                  checked={saveToWorkspace}
-                  onCheckedChange={(checked) => setSaveToWorkspace(Boolean(checked))}
-                />
-                <span>Save to Workspace Tag Library</span>
-              </label>
+            <Button type="submit" size="xs" className="w-full">
+              Add Tag
+            </Button>
+          </form>
+        )}
 
-              <button
-                type="submit"
-                className="w-full py-1.5 bg-brand-accent hover:bg-brand-accent-hover text-white font-medium rounded-md text-[12px] transition-colors cursor-pointer"
-              >
-                Add Tag
-              </button>
-            </form>
-          )}
+        <Separator />
 
-          {/* Footer Settings Link */}
-          <div className="pt-2 border-t border-theme-subtle flex items-center justify-between text-[11px] text-theme-tertiary">
-            <span className="flex items-center gap-1">
-              <Layers className="w-3 h-3 text-theme-tertiary" />
-              <span>Tag Library</span>
-            </span>
-            <Link
-              href="/settings"
-              onClick={() => setOpen(false)}
-              className="text-brand-accent hover:underline flex items-center gap-1 font-medium"
-            >
-              <SettingsIcon className="w-3 h-3" />
-              <span>Settings</span>
-            </Link>
-          </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Stack className="size-3" />
+            <span>Tag Library</span>
+          </span>
+          <Link
+            href="/settings"
+            onClick={() => setOpen(false)}
+            className="text-primary hover:underline flex items-center gap-1 font-medium"
+          >
+            <GearSix className="size-3" />
+            <span>Settings</span>
+          </Link>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

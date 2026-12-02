@@ -5,6 +5,8 @@ import { DownloadSimple, PushPin, Trash } from "@phosphor-icons/react";
 import type { NotebookPageDetailData } from "@/lib/api/types";
 import { NOTEBOOK_TEXT_SIZES, useNotebookSettings, type NotebookTextSize } from "@/store/use-notebook-settings";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import type { SaveStatus } from "./use-notebook-autosave";
 
@@ -118,21 +120,23 @@ function IconButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon-xs"
       title={title}
       aria-label={ariaLabel}
       onClick={onClick}
       className={cn(
-        "w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer",
+        "w-7 h-7",
         danger
           ? "text-semantic-danger hover:text-semantic-danger hover:bg-semantic-danger-subtle"
-          : "text-theme-secondary hover:text-theme-primary hover:bg-surface-hover",
+          : "text-theme-secondary hover:text-theme-primary",
         className
       )}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -144,28 +148,33 @@ function TextSizeSelector({
   onChange: (size: NotebookTextSize) => void;
 }) {
   return (
-    <div
-      className="flex items-center gap-0.5 p-0.5 bg-surface-l2 border border-theme-subtle rounded-md shrink-0"
-      role="group"
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      value={value}
+      onValueChange={(next) => {
+        if (next === "sm" || next === "md" || next === "lg") onChange(next);
+      }}
       aria-label="Text size"
+      className="shrink-0 bg-surface-l2 p-0.5 rounded-md border border-theme-subtle"
     >
       {(Object.keys(NOTEBOOK_TEXT_SIZES) as NotebookTextSize[]).map((size) => (
-        <button
+        <ToggleGroupItem
           key={size}
-          type="button"
+          value={size}
           title={`Text size: ${size}`}
           aria-label={`Text size: ${size}`}
-          aria-pressed={value === size}
-          onClick={() => onChange(size)}
           className={cn(
-            "w-6 h-6 rounded flex items-center justify-center font-semibold transition-colors cursor-pointer",
+            "w-6 h-6 px-0 min-w-6 border-0",
             value === size
-              ? "text-brand-accent"
+              ? "text-brand-accent bg-surface-l3"
               : "text-theme-secondary hover:text-theme-primary"
           )}
         >
           <span
             className={cn(
+              "font-semibold",
               size === "sm" && "text-[10px]",
               size === "md" && "text-xs",
               size === "lg" && "text-sm"
@@ -173,8 +182,8 @@ function TextSizeSelector({
           >
             A
           </span>
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

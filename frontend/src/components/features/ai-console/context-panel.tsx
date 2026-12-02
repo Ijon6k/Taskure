@@ -1,12 +1,14 @@
 "use client";
 
 import { memo } from "react";
+import { CaretDown } from "@phosphor-icons/react";
 import { useAIConsoleStore } from "./store";
+import { Button } from "@/components/ui/button";
 
 const CATEGORIES: { key: "system" | "messages" | "tools" | "reasoning"; label: string; color: string }[] = [
   { key: "messages", label: "Messages", color: "var(--brand-accent)" },
   { key: "tools", label: "Tools", color: "var(--semantic-info)" },
-  { key: "reasoning", label: "Reasoning", color: "#a78bfa" },
+  { key: "reasoning", label: "Reasoning", color: "var(--semantic-warning)" },
   { key: "system", label: "System", color: "var(--text-tertiary)" },
 ];
 
@@ -24,9 +26,12 @@ export const ContextPanel = memo(function ContextPanel() {
   return (
     <div className="border-t border-theme-subtle bg-surface-l1">
       {/* Header toggle */}
-      <button
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
         onClick={() => setOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-4 py-2 hover:bg-surface-hover transition-colors"
+        className="w-full justify-between px-4 py-2 h-auto rounded-none hover:bg-surface-hover"
       >
         <div className="flex items-center gap-2">
           <span className="text-[12px] font-medium text-theme-secondary">
@@ -50,18 +55,12 @@ export const ContextPanel = memo(function ContextPanel() {
             </span>
           </div>
         </div>
-        <svg
-          className={`w-3 h-3 text-theme-tertiary transition-transform duration-150 ${
+        <CaretDown
+          className={`w-3.5 h-3.5 text-theme-tertiary transition-transform duration-150 ${
             isOpen ? "rotate-180" : ""
           }`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          viewBox="0 0 24 24"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
+        />
+      </Button>
 
       {/* Collapsible breakdown */}
       {isOpen && (

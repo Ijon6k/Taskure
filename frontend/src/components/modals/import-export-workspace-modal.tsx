@@ -1,9 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Upload, Download, FileText, AlertCircle } from "lucide-react";
-import { ModalContainer } from "@/components/ui/modal-container";
+import { UploadSimple, DownloadSimple, FileText, WarningCircle } from "@phosphor-icons/react";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
+import { FieldLabel } from "@/components/ui/field";
 import { exportFullWorkspaceJSON, importFullWorkspaceJSON } from "@/lib/workspace-backup";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -65,104 +76,72 @@ export function ImportExportWorkspaceModal({ isOpen, onClose }: ImportExportWork
   };
 
   return (
-    <ModalContainer isOpen={isOpen} onClose={onClose} maxWidth="max-w-[460px]">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-theme-subtle">
-          <h2 className="text-[17px] font-medium text-theme-primary">Workspace Backup (JSON)</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-theme-tertiary hover:text-theme-primary text-[12px] font-medium transition-colors cursor-pointer"
-          >
-            Esc
-          </button>
-        </div>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[460px] bg-surface-l5 border-border-strong">
+        <DialogHeader>
+          <DialogTitle className="text-[17px]">Workspace Backup (JSON)</DialogTitle>
+        </DialogHeader>
 
-        {/* Segmented Control Tabs */}
-        <div className="flex bg-surface-l3 p-1 rounded-md">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("export");
-              setErrorMsg(null);
-            }}
-            className={`flex-1 py-1.5 text-[13px] font-medium rounded-md transition-all cursor-pointer ${
-              activeTab === "export"
-                ? "bg-surface-l4 text-theme-primary shadow-xs"
-                : "text-theme-tertiary hover:text-theme-secondary"
-            }`}
-          >
-            Export Backup
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("import");
-              setErrorMsg(null);
-            }}
-            className={`flex-1 py-1.5 text-[13px] font-medium rounded-md transition-all cursor-pointer ${
-              activeTab === "import"
-                ? "bg-surface-l4 text-theme-primary shadow-xs"
-                : "text-theme-tertiary hover:text-theme-secondary"
-            }`}
-          >
-            Restore Backup
-          </button>
-        </div>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => {
+            setActiveTab(v as "export" | "import");
+            setErrorMsg(null);
+          }}
+        >
+          <TabsList className="w-full grid grid-cols-2 bg-surface-l3 border border-border">
+            <TabsTrigger value="export">Export Backup</TabsTrigger>
+            <TabsTrigger value="import">Restore Backup</TabsTrigger>
+          </TabsList>
 
-        {activeTab === "export" ? (
-          <div className="space-y-4 py-1">
-            <p className="text-[13px] text-theme-secondary leading-relaxed">
+          <TabsContent value="export" className="flex flex-col gap-4 pt-2">
+            <p className="text-[13px] text-muted-foreground leading-relaxed">
               Export all projects, columns, tasks, checklist items, and workspace tag templates into a portable JSON backup file.
             </p>
-            <div className="p-3.5 bg-surface-l3 rounded-md space-y-2 border border-theme-subtle">
-              <div className="text-[13px] font-medium text-theme-primary flex items-center gap-2">
-                <FileText className="w-4 h-4 text-brand-accent" />
+            <div className="p-3.5 bg-surface-l3 rounded-md flex flex-col gap-2 border border-border">
+              <div className="text-[13px] font-medium text-foreground flex items-center gap-2">
+                <FileText className="size-4 text-primary" />
                 <span>Backup Package Contents</span>
               </div>
-              <ul className="text-[12px] text-theme-tertiary space-y-1 list-disc list-inside">
-                <li>All Projects & column locations</li>
-                <li>Tasks, priorities, due dates & checklist items</li>
-                <li>Global workspace tag library & categories</li>
+              <ul className="text-[12px] text-muted-foreground flex flex-col gap-1 list-disc list-inside">
+                <li>All Projects &amp; column locations</li>
+                <li>Tasks, priorities, due dates &amp; checklist items</li>
+                <li>Global workspace tag library &amp; categories</li>
               </ul>
             </div>
 
-            <div className="pt-2 flex justify-end">
-              <Button onClick={handleExport} className="w-full sm:w-auto rounded-md">
-                <Download className="w-4 h-4 mr-2" />
+            <DialogFooter>
+              <Button onClick={handleExport} className="w-full sm:w-auto">
+                <DownloadSimple data-icon="inline-start" />
                 <span>Download JSON Backup</span>
               </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3.5">
-            <p className="text-[13px] text-theme-secondary leading-relaxed">
-              Upload a `.json` backup file or paste raw workspace JSON text to restore your workspace.
+            </DialogFooter>
+          </TabsContent>
+
+          <TabsContent value="import" className="flex flex-col gap-3.5 pt-2">
+            <p className="text-[13px] text-muted-foreground leading-relaxed">
+              Upload a <code>.json</code> backup file or paste raw workspace JSON text to restore your workspace.
             </p>
 
-            {/* File Upload Dropzone Trigger */}
-            <div className="relative">
+            <div className="relative p-4 border border-dashed border-border hover:border-border-strong rounded-md text-center bg-surface-l3/50 transition-colors cursor-pointer">
               <input
                 type="file"
                 accept=".json,application/json"
                 onChange={handleFileUpload}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               />
-              <div className="p-4 border border-dashed border-theme-subtle hover:border-brand-accent/50 rounded-md text-center space-y-1 transition-colors bg-surface-l3/50">
-                <Upload className="w-4 h-4 text-brand-accent mx-auto" />
-                <div className="text-[13px] font-medium text-theme-primary">
-                  Click or drop `.json` backup file here
-                </div>
-                <div className="text-[11px] text-theme-tertiary">Max file size 10MB</div>
+              <UploadSimple className="size-4 text-primary mx-auto mb-1" />
+              <div className="text-[13px] font-medium text-foreground">
+                Click or drop <code>.json</code> backup file here
               </div>
+              <div className="text-[11px] text-muted-foreground">Max file size 10MB</div>
             </div>
 
-            {/* JSON Textarea */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-mono text-theme-tertiary uppercase">
+            <div className="flex flex-col gap-1.5">
+              <FieldLabel className="text-[11px] font-mono text-muted-foreground uppercase">
                 Or paste JSON content
-              </label>
-              <textarea
+              </FieldLabel>
+              <Textarea
                 rows={4}
                 value={jsonText}
                 onChange={(e) => {
@@ -170,28 +149,29 @@ export function ImportExportWorkspaceModal({ isOpen, onClose }: ImportExportWork
                   setErrorMsg(null);
                 }}
                 placeholder='{"version": 1, "projects": [...]}'
-                className="w-full bg-surface-l3 border border-theme-subtle rounded-md p-3 text-[12px] font-mono text-theme-primary placeholder-theme-tertiary outline-none focus:border-brand-accent transition-colors resize-none"
+                className="font-mono text-[12px] bg-surface-l3 resize-none"
               />
             </div>
 
             {errorMsg && (
-              <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md text-[13px] text-red-400 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
+              <Alert variant="destructive">
+                <WarningCircle />
+                <AlertDescription>{errorMsg}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="pt-2 flex justify-end gap-2">
-              <Button variant="secondary" onClick={onClose} className="rounded-md">
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={onClose}>
                 Cancel
               </Button>
-              <Button onClick={handleImport} disabled={isImporting || !jsonText.trim()} className="rounded-md">
-                {isImporting ? "Restoring..." : "Restore Workspace"}
+              <Button type="button" onClick={handleImport} disabled={isImporting || !jsonText.trim()}>
+                {isImporting && <Spinner data-icon="inline-start" />}
+                <span>{isImporting ? "Restoring..." : "Restore Workspace"}</span>
               </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    </ModalContainer>
+            </DialogFooter>
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
   );
 }

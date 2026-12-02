@@ -1,8 +1,13 @@
 "use client";
 
-import { X, Keyboard } from "lucide-react";
-import { ModalContainer } from "@/components/ui/modal-container";
-import { IconButton } from "@/components/ui/icon-button";
+import { Keyboard } from "@phosphor-icons/react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface ShortcutsModalProps {
   isOpen: boolean;
@@ -18,42 +23,40 @@ const SHORTCUTS = [
 
 export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
   return (
-    <ModalContainer isOpen={isOpen} onClose={onClose} maxWidth="max-w-[420px]">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-theme-subtle pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-md bg-brand-accent/10 flex items-center justify-center text-brand-accent">
-            <Keyboard className="w-4 h-4" />
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[420px] bg-surface-l5 border-border-strong">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-md bg-brand-accent-subtle flex items-center justify-center text-primary">
+              <Keyboard className="size-4" />
+            </div>
+            <div>
+              <DialogTitle className="text-[15px]">Keyboard Shortcuts</DialogTitle>
+              <DialogDescription className="text-[12px]">
+                Quick navigation hotkeys
+              </DialogDescription>
+            </div>
           </div>
-          <div>
-            <h2 className="text-[16px] font-medium text-theme-primary tracking-tight">
-              Keyboard Shortcuts
-            </h2>
-            <p className="text-[12px] text-theme-secondary">Quick navigation keys</p>
-          </div>
+        </DialogHeader>
+
+        <div className="flex flex-col gap-2">
+          {SHORTCUTS.map((item) => (
+            <div
+              key={item.key}
+              className="flex items-center justify-between p-2.5 bg-surface-l4 border border-border rounded-md text-[13px]"
+            >
+              <span className="text-foreground font-medium">{item.description}</span>
+              <kbd className="px-2 py-0.5 bg-surface-l2 border border-border rounded-[5px] text-[11px] font-mono text-primary font-semibold">
+                {item.key}
+              </kbd>
+            </div>
+          ))}
         </div>
-        <IconButton icon={X} variant="ghost" size="sm" onClick={onClose} />
-      </div>
 
-      {/* Shortcuts List */}
-      <div className="space-y-2">
-        {SHORTCUTS.map((item) => (
-          <div
-            key={item.key}
-            className="flex items-center justify-between p-2.5 bg-surface-l4 border border-theme-subtle rounded-md text-[13px]"
-          >
-            <span className="text-theme-primary/90 font-medium">{item.description}</span>
-            <kbd className="px-2 py-1 bg-theme-elevated border border-theme-default rounded-[5px] text-[11px] font-mono text-brand-accent font-semibold shadow-xs">
-              {item.key}
-            </kbd>
-          </div>
-        ))}
-      </div>
-
-      {/* Footer info */}
-      <div className="pt-2 border-t border-theme-subtle text-center text-[11px] text-theme-tertiary">
-        Press <kbd className="px-1 py-0.5 bg-theme-elevated rounded border border-theme-subtle text-theme-secondary">Esc</kbd> anytime to close
-      </div>
-    </ModalContainer>
+        <div className="pt-2 border-t border-border text-center text-[11px] text-muted-foreground">
+          Press <kbd className="px-1.5 py-0.5 bg-surface-l2 rounded border border-border text-foreground">Esc</kbd> anytime to close
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { FolderOpen, Link2, X, Image as ImageIcon } from "lucide-react";
+import { FolderOpen, LinkSimple, X, Image as ImageIcon } from "@phosphor-icons/react";
 import { ProjectData } from "@/lib/api";
 import { PageContainer } from "@/components/ui/page-container";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useUIStore } from "@/store/use-ui-store";
 import { useProjectAssets } from "./resources/hooks/use-project-assets";
 import { AssetToolbar } from "./resources/components/asset-toolbar";
@@ -122,39 +127,25 @@ export function ProjectResourcesTab({
                 <FolderOpen className="w-4 h-4 text-brand-accent" />
               </div>
               <h1 className="text-xl font-semibold text-theme-primary tracking-tight">
-                Project Asset Explorer
+                Assets
               </h1>
             </div>
             <p className="text-[13px] text-theme-tertiary">
-              Single location to explore all assets and files organized by project ownership.
+              Files, task attachments, and links for this project.
             </p>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex items-center gap-1 bg-surface-l1 p-1 border border-theme-subtle rounded-md text-[13px]">
-            <button
-              type="button"
-              onClick={() => setActiveTab("explorer")}
-              className={`px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-                activeTab === "explorer"
-                  ? "bg-surface-l3 text-theme-primary"
-                  : "text-theme-tertiary hover:text-theme-primary"
-              }`}
-            >
-              All Assets ({allAssets.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("docs")}
-              className={`px-3 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-                activeTab === "docs"
-                  ? "bg-surface-l3 text-theme-primary"
-                  : "text-theme-tertiary hover:text-theme-primary"
-              }`}
-            >
-              Documentation
-            </button>
-          </div>
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "explorer" | "docs")}>
+            <TabsList>
+              <TabsTrigger value="explorer">
+                All Assets ({allAssets.length})
+              </TabsTrigger>
+              <TabsTrigger value="docs">
+                Documentation
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
         {activeTab === "explorer" ? (
@@ -178,59 +169,61 @@ export function ProjectResourcesTab({
 
             {/* Inline Add Link Form */}
             {showAddLink && (
-              <form
-                onSubmit={handleAddLinkSubmit}
-                className="p-4 bg-surface-l3 border border-theme-subtle rounded-md space-y-3 animate-in fade-in duration-150"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-semibold text-theme-primary flex items-center gap-1.5">
-                    <Link2 className="w-4 h-4 text-brand-accent" />
-                    Add Asset Link Reference
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddLink(false)}
-                    className="text-theme-tertiary hover:text-theme-primary p-1 rounded cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+              <Card className="p-4 bg-surface-l3 border-theme-subtle animate-in fade-in duration-150">
+                <form onSubmit={handleAddLinkSubmit} className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[14px] font-semibold text-theme-primary flex items-center gap-1.5">
+                      <LinkSimple className="w-4 h-4 text-brand-accent" />
+                      Add Asset Link Reference
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => setShowAddLink(false)}
+                      aria-label="Close add link form"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={newLinkTitle}
-                    onChange={(e) => setNewLinkTitle(e.target.value)}
-                    placeholder="Title (e.g. Design Specs / Figma)"
-                    className="document-input text-sm"
-                  />
-                  <input
-                    type="text"
-                    value={newLinkUrl}
-                    onChange={(e) => setNewLinkUrl(e.target.value)}
-                    placeholder="https://figma.com/file/... or https://github.com/..."
-                    className="document-input text-sm font-mono"
-                    required
-                  />
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Input
+                      type="text"
+                      value={newLinkTitle}
+                      onChange={(e) => setNewLinkTitle(e.target.value)}
+                      placeholder="Title (e.g. Design Specs / Figma)"
+                    />
+                    <Input
+                      type="text"
+                      value={newLinkUrl}
+                      onChange={(e) => setNewLinkUrl(e.target.value)}
+                      placeholder="https://figma.com/file/... or https://github.com/..."
+                      className="font-mono"
+                      required
+                    />
+                  </div>
 
-                <div className="flex justify-end gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddLink(false)}
-                    className="px-3 py-1 text-[13px] text-theme-secondary hover:text-theme-primary cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!newLinkUrl.trim()}
-                    className="px-3.5 py-1 bg-brand-accent text-on-accent text-[13px] font-medium rounded-md disabled:opacity-40 cursor-pointer"
-                  >
-                    Save Asset
-                  </button>
-                </div>
-              </form>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowAddLink(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      disabled={!newLinkUrl.trim()}
+                    >
+                      Save Asset
+                    </Button>
+                  </div>
+                </form>
+              </Card>
             )}
 
             {/* Active Live Upload Queue Section */}
@@ -254,13 +247,19 @@ export function ProjectResourcesTab({
 
             {/* Asset Groups Listing */}
             {assetGroups.length === 0 && uploadQueue.length === 0 ? (
-              <div className="py-16 text-center text-theme-tertiary space-y-2 border border-dashed border-theme-subtle rounded-md">
-                <FolderOpen className="w-8 h-8 mx-auto text-theme-tertiary/60" />
-                <p className="text-[14px]">No project assets found.</p>
-                <p className="text-[12px] text-theme-tertiary">
-                  Upload files, attach images to tasks, or click &quot;Add Link&quot; to populate your project assets.
-                </p>
-              </div>
+              <Empty className="border border-dashed border-theme-subtle bg-surface-l1/40">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon" className="bg-surface-l3 text-theme-tertiary">
+                    <FolderOpen className="w-5 h-5" />
+                  </EmptyMedia>
+                  <EmptyTitle className="text-sm font-medium text-theme-primary">
+                    No assets yet
+                  </EmptyTitle>
+                  <EmptyDescription className="text-xs text-theme-tertiary">
+                    Upload files, attach images to tasks, or add a link.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <div className="space-y-8">
                 {assetGroups.map((group) => (

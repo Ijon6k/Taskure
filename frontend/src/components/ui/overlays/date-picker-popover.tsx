@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import * as Popover from "@radix-ui/react-popover";
 import {
   format,
   addMonths,
@@ -16,7 +15,10 @@ import {
   isToday,
   parseISO,
 } from "date-fns";
-import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Calendar, CaretLeft, CaretRight, X } from "@phosphor-icons/react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface DatePickerPopoverProps {
   /** ISO 8601 date string, e.g. "2026-09-15" or full UTC ISO */
@@ -32,7 +34,6 @@ const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 function parseDateSafe(value?: string | null): Date | null {
   if (!value) return null;
   try {
-    // Handle both "YYYY-MM-DD" and full ISO strings
     const d = value.includes("T") ? parseISO(value) : new Date(value + "T00:00:00");
     return isNaN(d.getTime()) ? null : d;
   } catch {
@@ -51,8 +52,7 @@ export function DatePickerPopover({
   const [viewMonth, setViewMonth] = useState<Date>(selectedDate ?? new Date());
 
   const handleSelectDay = (day: Date) => {
-    const iso = format(day, "yyyy-MM-dd");
-    onChange(iso);
+    onChange(format(day, "yyyy-MM-dd"));
     setOpen(false);
   };
 
@@ -61,156 +61,136 @@ export function DatePickerPopover({
     onChange(null);
   };
 
-  // Build calendar grid — weeks starting Monday
   const monthStart = startOfMonth(viewMonth);
   const monthEnd = endOfMonth(viewMonth);
   const calStart = startOfWeek(monthStart, { weekStartsOn: 1 });
   const calEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
   const allDays = eachDayOfInterval({ start: calStart, end: calEnd });
 
-  const displayLabel = selectedDate
-    ? format(selectedDate, "MMM d, yyyy")
-    : null;
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!disabled) setOpen(nextOpen);
-  };
+  const displayLabel = selectedDate ? format(selectedDate, "MMM d, yyyy") : null;
 
   return (
-    <Popover.Root open={open} onOpenChange={handleOpenChange}>
-      {/* ── Trigger Button ── */}
-      <Popover.Trigger asChild>
-        <button
+    <Popover open={open} onOpenChange={(nextOpen) => !disabled && setOpen(nextOpen)}>
+      <PopoverTrigger asChild>
+        <Button
           type="button"
+          variant="outline"
           disabled={disabled}
-          className={`
-            group flex items-center gap-2.5 w-full px-3.5 py-2
-            bg-surface-l3 border border-theme-subtle rounded-md
-            text-[14px] font-medium transition-all cursor-pointer
-            hover:border-brand-accent/40 focus:outline-none focus:ring-2 focus:ring-brand-accent/20
-            disabled:opacity-50 disabled:cursor-not-allowed
-            ${open ? "ring-2 ring-brand-accent/20 border-brand-accent" : ""}
-          `}
+          className={cn(
+            "group w-full justify-start gap-2.5 px-3 py-2 h-9 bg-surface-l3 border-border hover:border-border-strong font-medium text-[13px]",
+            open && "border-ring/70 ring-2 ring-ring/30"
+          )}
         >
-          <Calendar className="w-4 h-4 text-theme-tertiary flex-shrink-0 group-hover:text-brand-accent transition-colors" />
-          <span className={displayLabel ? "text-theme-primary flex-1 text-left" : "text-theme-tertiary flex-1 text-left"}>
+          <Calendar className="size-4 text-muted-foreground shrink-0 group-hover:text-primary transition-colors" />
+          <span className={cn("flex-1 text-left truncate", displayLabel ? "text-foreground" : "text-muted-foreground")}>
             {displayLabel ?? placeholder}
           </span>
           {displayLabel && !disabled && (
             <span
               role="button"
+              tabIndex={0}
               onClick={handleClear}
-              className="text-theme-tertiary hover:text-red-400 transition-colors"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleClear(e as unknown as React.MouseEvent);
+                }
+              }}
+              className="text-muted-foreground hover:text-destructive transition-colors"
               title="Clear date"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="size-3.5" />
             </span>
           )}
-        </button>
-      </Popover.Trigger>
+        </Button>
+      </PopoverTrigger>
 
-      {/* ── Calendar Popover ── */}
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          className="
-            z-[200] w-[280px] rounded-md
-            bg-surface-l4 border border-theme-subtle
-            shadow-elevation-l4 p-1
-            animate-in fade-in-0 zoom-in-95 duration-150
-            data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95
-          "
-        >
-          {/* Month Navigation Header */}
-          <div className="flex items-center justify-between px-4 pt-4 pb-3">
-            <button
-              type="button"
-              onClick={() => setViewMonth(subMonths(viewMonth, 1))}
-              className="w-7 h-7 flex items-center justify-center rounded-md text-theme-secondary hover:bg-theme-default/10 hover:text-theme-primary transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+      <PopoverContent align="start" sideOffset={6} className="w-[280px] p-1 bg-surface-l4 border-border-strong shadow-elevation-l4">
+        <div className="flex items-center justify-between px-3 pt-3 pb-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setViewMonth(subMonths(viewMonth, 1))}
+            aria-label="Previous month"
+          >
+            <CaretLeft className="size-3.5" />
+          </Button>
 
-            <span className="text-[13px] font-semibold text-theme-primary tracking-tight">
-              {format(viewMonth, "MMMM yyyy")}
-            </span>
+          <span className="text-[13px] font-semibold text-foreground tracking-tight">
+            {format(viewMonth, "MMMM yyyy")}
+          </span>
 
-            <button
-              type="button"
-              onClick={() => setViewMonth(addMonths(viewMonth, 1))}
-              className="w-7 h-7 flex items-center justify-center rounded-md text-theme-secondary hover:bg-theme-default/10 hover:text-theme-primary transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setViewMonth(addMonths(viewMonth, 1))}
+            aria-label="Next month"
+          >
+            <CaretRight className="size-3.5" />
+          </Button>
+        </div>
 
-          {/* Day-of-week labels */}
-          <div className="grid grid-cols-7 px-3 mb-1.5">
-            {DAY_LABELS.map((d) => (
-              <div key={d} className="text-center text-[10px] font-medium text-theme-tertiary uppercase tracking-[0.5px] py-1">
-                {d}
-              </div>
-            ))}
-          </div>
+        <div className="grid grid-cols-7 px-2.5 mb-1">
+          {DAY_LABELS.map((d) => (
+            <div key={d} className="text-center text-[10px] font-medium text-muted-foreground uppercase tracking-wider py-1">
+              {d}
+            </div>
+          ))}
+        </div>
 
-          {/* Day Grid */}
-          <div className="grid grid-cols-7 gap-y-0.5 px-3 pb-4">
-            {allDays.map((day) => {
-              const inMonth = isSameMonth(day, viewMonth);
-              const selected = selectedDate ? isSameDay(day, selectedDate) : false;
-              const today = isToday(day);
+        <div className="grid grid-cols-7 gap-y-0.5 px-2.5 pb-3">
+          {allDays.map((day) => {
+            const inMonth = isSameMonth(day, viewMonth);
+            const selected = selectedDate ? isSameDay(day, selectedDate) : false;
+            const today = isToday(day);
 
-              return (
-                <button
-                  key={day.toISOString()}
-                  type="button"
-                  onClick={() => handleSelectDay(day)}
-                  className={`
-                    relative w-full aspect-square flex items-center justify-center
-                    rounded-md text-[12px] font-medium transition-all cursor-pointer
-                    ${selected
-                      ? "bg-brand-accent text-on-accent shadow-md shadow-brand-accent/30"
-                      : today
-                        ? "text-brand-accent ring-1 ring-brand-accent/50 hover:bg-theme-default/10"
-                        : inMonth
-                          ? "text-theme-primary hover:bg-theme-default/10 hover:text-theme-primary"
-                          : "text-theme-tertiary hover:bg-theme-default/5"
-                    }
-                  `}
-                >
-                  {format(day, "d")}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Footer: Today shortcut */}
-          <div className="border-t border-theme-subtle px-4 py-2.5 flex justify-between items-center">
-            <button
-              type="button"
-              onClick={() => {
-                const today = new Date();
-                setViewMonth(today);
-                handleSelectDay(today);
-              }}
-              className="text-[12px] text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer font-medium"
-            >
-              Today
-            </button>
-            <Popover.Close asChild>
+            return (
               <button
+                key={day.toISOString()}
                 type="button"
-                className="text-[12px] text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+                onClick={() => handleSelectDay(day)}
+                className={cn(
+                  "relative w-full aspect-square flex items-center justify-center rounded-md text-[12px] font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/35",
+                  selected
+                    ? "bg-primary text-primary-foreground"
+                    : today
+                      ? "text-primary ring-1 ring-primary/40 hover:bg-surface-hover"
+                      : inMonth
+                        ? "text-foreground hover:bg-surface-hover"
+                        : "text-muted-foreground/60 hover:bg-surface-hover"
+                )}
               >
-                Cancel
+                {format(day, "d")}
               </button>
-            </Popover.Close>
-          </div>
+            );
+          })}
+        </div>
 
-          <Popover.Arrow className="fill-theme-subtle" />
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        <div className="border-t border-border-subtle px-3 py-2 flex justify-between items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              const today = new Date();
+              setViewMonth(today);
+              handleSelectDay(today);
+            }}
+          >
+            Today
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => setOpen(false)}
+          >
+            Cancel
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

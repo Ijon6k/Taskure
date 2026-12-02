@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, X } from "@phosphor-icons/react";
 import { ChecklistItemData } from "@/lib/api";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface TaskSubtasksSectionProps {
   checklistItems: ChecklistItemData[];
@@ -21,7 +23,8 @@ export function TaskSubtasksSection({
   const [newTitle, setNewTitle] = useState("");
 
   const completedCount = checklistItems.filter((i) => i.is_completed).length;
-  const progressPercent = checklistItems.length > 0 ? Math.round((completedCount / checklistItems.length) * 100) : 0;
+  const progressPercent =
+    checklistItems.length > 0 ? Math.round((completedCount / checklistItems.length) * 100) : 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,18 +34,16 @@ export function TaskSubtasksSection({
   };
 
   return (
-    <div className="space-y-3 pt-2">
-      {/* Header */}
+    <div className="flex flex-col gap-3 pt-1">
       <div className="flex items-center justify-between">
-        <div className="text-[12px] font-medium text-theme-secondary uppercase tracking-[0.6px]">
+        <div className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider">
           Subtasks
         </div>
-        <div className="text-[12px] font-mono text-theme-secondary">
+        <div className="text-[12px] font-mono text-muted-foreground">
           {completedCount}/{checklistItems.length}
         </div>
       </div>
 
-      {/* Progress Bar (Matching drawer.html #68D391 green bar) */}
       {checklistItems.length > 0 && (
         <div className="w-full bg-surface-l3 h-1 rounded-full overflow-hidden">
           <div
@@ -52,12 +53,11 @@ export function TaskSubtasksSection({
         </div>
       )}
 
-      {/* Items List */}
-      <div className="space-y-1">
+      <div className="flex flex-col gap-1">
         {checklistItems.map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between py-1.5 px-2 hover:bg-theme-hover rounded-md group transition-colors text-[14px]"
+            className="flex items-center justify-between py-1 px-2 hover:bg-surface-hover rounded-md group transition-colors"
           >
             <label className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
               <Checkbox
@@ -65,46 +65,49 @@ export function TaskSubtasksSection({
                 onCheckedChange={() => onToggleItem(item)}
               />
               <span
-                className={`truncate text-[13px] ${
+                className={
                   item.is_completed
-                    ? "line-through text-theme-tertiary"
-                    : "text-theme-primary"
-                }`}
+                    ? "truncate text-[13px] line-through text-muted-foreground"
+                    : "truncate text-[13px] text-foreground"
+                }
               >
                 {item.title}
               </span>
             </label>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               onClick={() => onDeleteItem(item.id)}
-              className="text-theme-secondary hover:text-semantic-danger opacity-0 group-hover:opacity-100 p-1 transition-opacity"
+              className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100"
+              aria-label="Delete subtask"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              <X />
+            </Button>
           </div>
         ))}
       </div>
 
-      {/* Add Subtask Inline Form */}
       <form onSubmit={handleSubmit} className="flex items-center gap-2 pt-1">
-        <input
+        <Input
           type="text"
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
           placeholder="Add a subtask…"
-          className="flex-1 bg-theme-elevated border border-theme-subtle rounded-md px-3 py-1.5 text-[14px] text-theme-primary placeholder-theme-tertiary focus:outline-none focus:border-brand-accent transition-colors"
+          className="h-8 text-[13px] bg-surface-l3"
         />
-        <button
+        <Button
           type="submit"
+          variant="secondary"
+          size="icon"
           disabled={!newTitle.trim()}
-          className="p-1.5 bg-theme-elevated hover:bg-theme-hover text-theme-primary rounded-md border border-theme-subtle transition-colors shrink-0 disabled:opacity-40"
+          aria-label="Add subtask"
         >
-          <Plus className="w-4 h-4" />
-        </button>
+          <Plus />
+        </Button>
       </form>
 
-      {/* Footer Hint (Matching drawer.html) */}
-      <p className="text-[11px] text-theme-secondary leading-relaxed">
+      <p className="text-[11px] text-muted-foreground leading-relaxed">
         Completing subtasks won’t move the task — you stay in control of its status.
       </p>
     </div>

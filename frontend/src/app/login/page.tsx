@@ -4,9 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Loader2, LogIn } from "lucide-react";
+import { SignIn } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { authService } from "@/lib/api/services/auth.service";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,7 +40,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await authService.login({ email, password });
-      toast.success("Welcome back!");
+      toast.success("Signed in");
       router.replace("/");
     } catch (err) {
       toast.error((err as Error).message || "Invalid email or password");
@@ -46,81 +51,78 @@ export default function LoginPage() {
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-surface-l0 flex items-center justify-center">
-        <Loader2 className="w-5 h-5 animate-spin text-brand-accent" />
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Spinner className="size-5 text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-surface-l0 flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm bg-surface-l1 border border-theme-subtle rounded-xl p-6 sm:p-8 shadow-elevation-l4 space-y-6">
-        <div className="flex flex-col items-center text-center space-y-2">
+    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
+      <Card className="w-full max-w-sm bg-surface-l1 border-border shadow-elevation-l4">
+        <CardHeader className="items-center text-center gap-2">
           <Image
             src="/taskurelogo.webp"
             alt="Taskure"
             width={40}
             height={40}
-            className="w-10 h-10 object-contain"
+            className="size-10 object-contain"
           />
-          <h1 className="text-xl font-semibold text-theme-primary tracking-tight">
-            Sign in to Taskure
-          </h1>
-          <p className="text-[13px] text-theme-secondary">
+          <CardTitle className="text-lg tracking-tight">Sign in to Taskure</CardTitle>
+          <CardDescription>
             Enter your account credentials to access your workspace.
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-              Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              required
-              autoComplete="email"
-              className="w-full bg-surface-l2 border border-theme-subtle rounded-lg px-3 py-2 text-[14px] text-theme-primary placeholder:text-theme-tertiary outline-none focus:border-brand-accent"
-            />
-          </div>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="login-email">Email</FieldLabel>
+                <Input
+                  id="login-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  required
+                  autoComplete="email"
+                  className="bg-surface-l2"
+                />
+              </Field>
 
-          <div className="space-y-1.5">
-            <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              className="w-full bg-surface-l2 border border-theme-subtle rounded-lg px-3 py-2 text-[14px] text-theme-primary outline-none focus:border-brand-accent"
-            />
-          </div>
+              <Field>
+                <FieldLabel htmlFor="login-password">Password</FieldLabel>
+                <Input
+                  id="login-password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                  className="bg-surface-l2"
+                />
+              </Field>
+            </FieldGroup>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-2.5 rounded-lg bg-brand-accent hover:opacity-90 text-text-on-accent font-semibold text-[14px] flex items-center justify-center gap-2 transition-opacity disabled:opacity-50 cursor-pointer"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>{submitting ? "Signing in..." : "Sign in"}</span>
-          </button>
-        </form>
+            <Button type="submit" size="lg" disabled={submitting} className="w-full">
+              {submitting ? <Spinner data-icon="inline-start" /> : <SignIn data-icon="inline-start" />}
+              <span>{submitting ? "Signing in..." : "Sign in"}</span>
+            </Button>
+          </form>
+        </CardContent>
 
         {allowSignup && (
-          <p className="text-center text-[13px] text-theme-secondary">
-            Need an account?{" "}
-            <Link href="/register" className="text-brand-accent hover:underline font-medium">
-              Create account
-            </Link>
-          </p>
+          <CardFooter className="justify-center">
+            <p className="text-[13px] text-muted-foreground">
+              Need an account?{" "}
+              <Link href="/register" className="text-primary hover:underline font-medium">
+                Create account
+              </Link>
+            </p>
+          </CardFooter>
         )}
-      </div>
+      </Card>
     </div>
   );
 }
-

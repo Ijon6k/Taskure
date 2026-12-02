@@ -2,6 +2,8 @@
 
 import { PRIORITIES } from "@/lib/helpers";
 import { RankInsigniaIcon } from "@/components/ui/display/priority-badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface TaskPriorityPickerProps {
   priority: string;
@@ -25,24 +27,23 @@ export function TaskPriorityPicker({
         {priorityList.map((p) => {
           const isSelected = currentPriority === p.id;
           return (
-            <button
+            <Button
               key={p.id}
               type="button"
+              variant={isSelected ? "secondary" : "ghost"}
+              size="xs"
               disabled={!isEditing}
               onClick={() => isEditing && onChange(p.id)}
               title={`Priority: ${p.label}`}
-              className={`h-6 px-2 rounded-[4px] text-[11px] font-medium inline-flex items-center gap-1 transition-all cursor-pointer ${
-                isSelected
-                  ? "bg-surface-l3 text-theme-primary border border-theme-strong shadow-xs font-semibold"
-                  : "bg-surface-l2 hover:bg-surface-l3 text-theme-tertiary hover:text-theme-secondary border border-transparent hover:border-theme-subtle"
-              }`}
-              style={{
-                color: p.id !== "none" ? p.color : undefined,
-              }}
+              className={cn(
+                "h-6 px-2 text-[11px] gap-1",
+                isSelected ? "border-border-strong text-foreground" : "text-muted-foreground"
+              )}
+              style={{ color: p.id !== "none" ? p.color : undefined }}
             >
-              {p.id !== "none" && <RankInsigniaIcon priority={p.id} className="w-3.5 h-3.5 shrink-0" />}
+              {p.id !== "none" && <RankInsigniaIcon priority={p.id} className="size-3.5 shrink-0" />}
               <span>{p.label}</span>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -50,31 +51,32 @@ export function TaskPriorityPicker({
   }
 
   return (
-    <div className="space-y-1.5">
-      <div className="text-[12px] font-mono font-medium text-theme-tertiary uppercase tracking-wider">
+    <div className="flex flex-col gap-1.5">
+      <div className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider">
         Priority
       </div>
-      <div className="flex items-center gap-2 pt-1 flex-wrap">
+      <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
         {priorityList.map((p) => {
           const isSelected = currentPriority === p.id;
           return (
-            <button
+            <Button
               key={p.id}
               type="button"
+              variant={isSelected ? "secondary" : "ghost"}
+              size="sm"
               disabled={!isEditing}
               onClick={() => isEditing && onChange(p.id)}
-              className={`px-3 py-1.5 rounded-md text-[13px] font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={cn(
+                "text-[12.5px] gap-1.5",
                 isSelected
-                  ? "bg-theme-elevated text-theme-primary font-semibold ring-1 ring-theme-default shadow-xs"
-                  : "bg-surface-l3 hover:bg-surface-l4 text-theme-secondary opacity-75 hover:opacity-100"
-              }`}
-              style={{
-                color: p.id !== "none" ? p.color : undefined,
-              }}
+                  ? "bg-surface-l3 border-border-strong text-foreground"
+                  : "bg-surface-l2/60 text-muted-foreground opacity-80 hover:opacity-100"
+              )}
+              style={{ color: p.id !== "none" ? p.color : undefined }}
             >
-              {p.id !== "none" && <RankInsigniaIcon priority={p.id} className="w-3.5 h-3.5 shrink-0" />}
+              {p.id !== "none" && <RankInsigniaIcon priority={p.id} className="size-3.5 shrink-0" />}
               <span>{p.label}</span>
-            </button>
+            </Button>
           );
         })}
       </div>

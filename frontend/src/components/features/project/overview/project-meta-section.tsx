@@ -1,10 +1,10 @@
 "use client";
 
-import { Target, Calendar, Clock } from "lucide-react";
+import { Target, Calendar, Clock } from "@phosphor-icons/react";
 import { ProjectData } from "@/lib/api";
 import { formatDateShort } from "@/lib/helpers";
 import { ProjectTagsEditor } from "./project-tags-editor";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
 import { AutoResizeTextarea } from "@/components/ui/auto-resize-textarea";
 import { DatePickerPopover } from "@/components/ui/overlays/date-picker-popover";
 
@@ -148,10 +148,12 @@ export function ProjectMetaSection({
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="paused">Paused</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="archived">Archived</SelectItem>
+              <SelectGroup>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="paused">Paused</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="archived">Archived</SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>

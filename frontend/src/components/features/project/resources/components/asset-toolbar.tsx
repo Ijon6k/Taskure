@@ -2,15 +2,18 @@
 
 import { useRef } from "react";
 import {
-  Upload,
+  UploadSimple,
   Plus,
-  Search,
+  MagnifyingGlass,
   CheckSquare,
-  Trash2,
-  Layers,
+  Trash,
+  Stack,
   Clipboard,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { GroupByOption } from "../types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 interface AssetToolbarProps {
   // Browsing state
@@ -64,42 +67,31 @@ export function AssetToolbar({
             {selectedCount} Selected
           </span>
 
-          <div className="flex items-center gap-1.5 border-l border-theme-subtle pl-3 text-[12px]">
-            <button
-              type="button"
-              onClick={onSelectAll}
-              className="px-2.5 py-1 bg-surface-l3 hover:bg-surface-hover border border-theme-subtle text-theme-primary font-medium rounded-md transition-colors cursor-pointer"
-            >
+          <div className="flex items-center gap-1.5 border-l border-theme-subtle pl-3">
+            <Button type="button" variant="outline" size="xs" onClick={onSelectAll}>
               Select All
-            </button>
-            <button
-              type="button"
-              onClick={onClearSelection}
-              className="px-2.5 py-1 bg-surface-l3 hover:bg-surface-hover text-theme-secondary hover:text-theme-primary font-medium rounded-md transition-colors cursor-pointer"
-            >
+            </Button>
+            <Button type="button" variant="ghost" size="xs" onClick={onClearSelection}>
               Deselect
-            </button>
+            </Button>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="destructive"
+            size="sm"
             onClick={onRequestDeleteSelected}
             disabled={selectedCount === 0}
-            className="px-3 py-1.5 bg-semantic-danger text-on-accent text-[12.5px] font-medium rounded-md hover:opacity-90 transition-opacity flex items-center gap-1.5 disabled:opacity-30 cursor-pointer shadow-2xs"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash className="w-3.5 h-3.5" />
             <span>Delete Selected ({selectedCount})</span>
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            onClick={onToggleSelecting}
-            className="px-3 py-1.5 bg-surface-l3 hover:bg-surface-hover border border-theme-subtle text-theme-primary text-[12.5px] font-medium rounded-md transition-colors cursor-pointer"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={onToggleSelecting}>
             <span>Done</span>
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -111,45 +103,34 @@ export function AssetToolbar({
       {/* Left: Search & Group By */}
       <div className="flex items-center gap-3">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-theme-tertiary absolute left-2.5 top-1/2 -translate-y-1/2" />
-          <input
+          <MagnifyingGlass className="w-3.5 h-3.5 text-theme-tertiary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search assets..."
-            className="pl-8 pr-3 py-1.5 bg-surface-l1 border border-theme-subtle rounded-md text-[13px] text-theme-primary placeholder-theme-tertiary outline-none focus:border-brand-accent w-48 sm:w-60 transition-colors"
+            className="pl-8 h-8 w-48 sm:w-60"
           />
         </div>
 
         {/* Group By Selector */}
-        <div className="flex items-center border border-theme-subtle rounded-md bg-surface-l1 p-0.5 text-[12px] font-medium">
-          <button
-            type="button"
-            onClick={() => onGroupByChange("source")}
-            className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
-              groupBy === "source"
-                ? "bg-surface-l3 text-theme-primary"
-                : "text-theme-tertiary hover:text-theme-primary"
-            }`}
-            title="Group by Source / Ownership"
-          >
-            <Layers className="w-3 h-3 text-brand-accent" />
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={groupBy}
+          onValueChange={(val) => {
+            if (val === "source" || val === "kind") onGroupByChange(val);
+          }}
+        >
+          <ToggleGroupItem value="source" title="Group by Source / Ownership">
+            <Stack className="w-3.5 h-3.5 text-brand-accent" />
             <span>By Source</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onGroupByChange("kind")}
-            className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-              groupBy === "kind"
-                ? "bg-surface-l3 text-theme-primary"
-                : "text-theme-tertiary hover:text-theme-primary"
-            }`}
-            title="Group by Asset Type"
-          >
+          </ToggleGroupItem>
+          <ToggleGroupItem value="kind" title="Group by Asset Type">
             <span>By Type</span>
-          </button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </div>
 
       {/* Right: Low-chroma Actions & Clipboard Hint */}
@@ -173,33 +154,36 @@ export function AssetToolbar({
           className="hidden"
         />
 
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={() => fileInputRef.current?.click()}
           disabled={isUploading}
-          className="px-3 py-1.5 bg-surface-l2 hover:bg-surface-hover border border-theme-subtle text-theme-primary text-[13px] font-medium rounded-md transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
-          <Upload className="w-3.5 h-3.5 text-brand-accent" />
+          <UploadSimple className="w-3.5 h-3.5 text-brand-accent" />
           <span>{isUploading ? "Uploading..." : "Upload File"}</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={onToggleAddLink}
-          className="px-3 py-1.5 bg-surface-l2 hover:bg-surface-hover border border-theme-subtle text-theme-primary text-[13px] font-medium rounded-md transition-colors flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add Link</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="primary"
+          size="sm"
           onClick={onToggleSelecting}
-          className="px-3 py-1.5 bg-brand-accent hover:opacity-90 text-on-accent text-[13px] font-medium rounded-md transition-opacity flex items-center gap-1.5 cursor-pointer shadow-xs"
         >
           <CheckSquare className="w-3.5 h-3.5" />
           <span>Select</span>
-        </button>
+        </Button>
       </div>
     </div>
   );

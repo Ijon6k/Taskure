@@ -3,7 +3,9 @@
 import { memo, useState, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { getSafeHref } from "@/lib/utils";
 
 interface CodeBlockProps {
   language?: string | undefined;
@@ -23,9 +25,12 @@ const CodeBlock = memo(function CodeBlock({ language, code }: CodeBlockProps) {
     <div className="my-3 rounded-xl border border-theme-subtle bg-surface-l1 overflow-hidden group shadow-xs">
       <div className="flex items-center justify-between px-3.5 py-1.5 bg-surface-l2/70 border-b border-theme-subtle text-[11px] text-theme-secondary font-mono">
         <span className="uppercase tracking-wider font-medium">{language || "text"}</span>
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
           onClick={handleCopy}
-          className="flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-surface-l3 hover:text-theme-primary text-theme-tertiary transition-colors cursor-pointer"
+          className="h-6 px-2 text-theme-tertiary hover:text-theme-primary"
           title="Copy code"
           aria-label="Copy code"
         >
@@ -40,7 +45,7 @@ const CodeBlock = memo(function CodeBlock({ language, code }: CodeBlockProps) {
               <span className="text-[11px]">Copy</span>
             </>
           )}
-        </button>
+        </Button>
       </div>
       <pre className="p-3.5 overflow-x-auto text-[13px] font-mono leading-relaxed text-theme-primary">
         <code>{code}</code>
@@ -87,7 +92,7 @@ export const Markdown = memo(function Markdown({ content }: { content: string })
           a({ href, children }) {
             return (
               <a
-                href={href}
+                href={getSafeHref(href)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-brand-accent hover:underline underline-offset-2 font-medium"

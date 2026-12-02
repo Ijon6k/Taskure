@@ -2,23 +2,35 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  X,
   FileCode,
-  Upload,
+  UploadSimple,
   Clipboard,
-  Sparkles,
-  Trash2,
+  Sparkle,
+  Trash,
   ArrowLeft,
   ArrowRight,
   Check,
   Copy,
-  RotateCcw,
-  Wand2,
+  ArrowCounterClockwise,
+  MagicWand,
   Eye,
-  Layers,
-  LayoutGrid,
-} from "lucide-react";
-import { ModalContainer } from "@/components/ui/modal-container";
+  Stack,
+  SquaresFour,
+} from "@phosphor-icons/react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
+import { FieldLabel } from "@/components/ui/field";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { applyImportCreate, parseImportJSON, ParsedImport } from "@/lib/workspace-backup";
@@ -38,7 +50,14 @@ interface ImportJsonModalProps {
   onSuccess?: (project: ProjectData) => void;
 }
 
-export function ImportJsonModal({ isOpen, onClose, mode, project, onReady, onSuccess }: ImportJsonModalProps) {
+export function ImportJsonModal({
+  isOpen,
+  onClose,
+  mode,
+  project,
+  onReady,
+  onSuccess,
+}: ImportJsonModalProps) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<InputTab>("paste");
   const [jsonText, setJsonText] = useState("");
@@ -50,8 +69,6 @@ export function ImportJsonModal({ isOpen, onClose, mode, project, onReady, onSuc
   const [copiedFlag, setCopiedFlag] = useState<CopiedFlag>(null);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Reset transient state every time the modal opens; keep the pasted text so
-  // "Edit JSON" from the board preview restores it.
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
@@ -184,51 +201,40 @@ export function ImportJsonModal({ isOpen, onClose, mode, project, onReady, onSuc
   );
 
   return (
-    <ModalContainer isOpen={isOpen} onClose={onClose} maxWidth="max-w-[560px]">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-1">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-accent-subtle flex items-center justify-center text-accent shrink-0">
-            <FileCode className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-[20px] font-semibold text-theme-primary tracking-tight leading-none">Import JSON</h2>
-            <p className="text-[12px] text-theme-secondary mt-1">
-              {mode === "replace"
-                ? `Replace the board of "${project?.name ?? "this project"}" — no new project is created`
-                : "Create a new project from JSON"}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-8 h-8 rounded-md text-theme-tertiary hover:text-theme-primary hover:bg-surface-l4 flex items-center justify-center transition-colors cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-
-      <div className="space-y-5 pt-3">
-        {step === "input" ? (
-          <>
-            {/* Input mode tabs */}
-            <div className="p-1 bg-surface-l4 rounded-md flex gap-1 text-[13px]">
-              <TabButton active={tab === "paste"} onClick={() => setTab("paste")}>
-                Paste Code
-              </TabButton>
-              <TabButton active={tab === "upload"} onClick={() => setTab("upload")}>
-                Upload File
-              </TabButton>
-              <TabButton active={tab === "template"} onClick={() => setTab("template")}>
-                <Wand2 className="w-3.5 h-3.5" />
-                Template AI
-              </TabButton>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[560px] bg-surface-l5 border-border-strong">
+        <DialogHeader>
+          <div className="flex items-center gap-3 pr-6">
+            <div className="size-8 rounded-md bg-brand-accent-subtle flex items-center justify-center text-primary shrink-0">
+              <FileCode className="size-4" />
             </div>
+            <div className="flex flex-col gap-0.5 text-left">
+              <DialogTitle className="text-[17px]">Import JSON</DialogTitle>
+              <DialogDescription className="text-[12px]">
+                {mode === "replace"
+                  ? `Replace the board of "${project?.name ?? "this project"}" — no new project is created`
+                  : "Create a new project from JSON"}
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        {step === "input" ? (
+          <div className="flex flex-col gap-4">
+            <Tabs value={tab} onValueChange={(v) => setTab(v as InputTab)}>
+              <TabsList className="w-full grid grid-cols-3 bg-surface-l3 border border-border">
+                <TabsTrigger value="paste" className="text-[12.5px]">Paste Code</TabsTrigger>
+                <TabsTrigger value="upload" className="text-[12.5px]">Upload File</TabsTrigger>
+                <TabsTrigger value="template" className="text-[12.5px]">
+                  <MagicWand />
+                  <span>Template AI</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
             {tab === "paste" && (
-              <div className="space-y-1.5">
-                <textarea
+              <div className="flex flex-col gap-1.5">
+                <Textarea
                   rows={8}
                   value={jsonText}
                   onChange={(e) => {
@@ -236,10 +242,10 @@ export function ImportJsonModal({ isOpen, onClose, mode, project, onReady, onSuc
                     setError(null);
                   }}
                   placeholder={`{\n  "name": "My Project",\n  "description": "JSON spec from ChatGPT / Claude",\n  "columns": [\n    { "name": "Todo", "tasks": ["First task"] }\n  ]\n}`}
-                  className="w-full font-mono text-[12px] bg-surface-l4 focus:bg-surface-l4 border border-theme-subtle focus:border-accent rounded-md p-4 text-theme-primary text-input-placeholder outline-none transition-all resize-none leading-relaxed"
+                  className="font-mono text-[12px] bg-surface-l3 resize-none leading-relaxed"
                 />
                 {jsonText && (
-                  <div className="text-[11px] font-mono text-theme-tertiary text-right pr-1">
+                  <div className="text-[11px] font-mono text-muted-foreground text-right pr-1">
                     {lineCount} lines · {byteSize} KB
                   </div>
                 )}
@@ -247,13 +253,20 @@ export function ImportJsonModal({ isOpen, onClose, mode, project, onReady, onSuc
             )}
 
             {tab === "upload" && (
-              <div className="p-8 rounded-md text-center bg-surface-l4/60 hover:bg-surface-l4 transition-colors cursor-pointer relative group">
-                <input type="file" accept=".json,application/json" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
-                <Upload className="w-7 h-7 text-theme-tertiary group-hover:text-accent transition-colors mx-auto mb-2" />
-                <div className="text-[14px] font-semibold text-theme-primary">
+              <div className="p-8 rounded-md border border-dashed border-border hover:border-border-strong text-center bg-surface-l3/50 hover:bg-surface-l3 transition-colors cursor-pointer relative group">
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleFileUpload}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                />
+                <UploadSimple className="size-7 text-muted-foreground group-hover:text-primary transition-colors mx-auto mb-2" />
+                <div className="text-[14px] font-medium text-foreground">
                   {jsonText ? "File loaded into editor" : "Click to select a .json file"}
                 </div>
-                <div className="text-[12px] text-theme-secondary mt-1">Project or board JSON files</div>
+                <div className="text-[12px] text-muted-foreground mt-1">
+                  Project or board JSON files
+                </div>
               </div>
             )}
 
@@ -267,137 +280,93 @@ export function ImportJsonModal({ isOpen, onClose, mode, project, onReady, onSuc
             )}
 
             {tab !== "template" && (
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[12px]">
-                  <button
-                    type="button"
-                    onClick={handlePasteClipboard}
-                    className="px-2.5 py-1 rounded-md bg-accent-subtle hover:opacity-80 text-accent font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Clipboard className="w-3.5 h-3.5" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Button type="button" variant="secondary" size="xs" onClick={handlePasteClipboard} className="text-primary">
+                    <Clipboard />
                     <span>Paste Clipboard</span>
-                  </button>
-
+                  </Button>
                   {jsonText && (
                     <>
-                      <button
-                        type="button"
-                        onClick={handleFormatJson}
-                        className="px-2.5 py-1 rounded-md bg-surface-l4 hover:bg-surface-hover text-theme-secondary hover:text-theme-primary flex items-center gap-1 transition-colors cursor-pointer"
-                        title="Prettify JSON"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
+                      <Button type="button" variant="secondary" size="xs" onClick={handleFormatJson} title="Prettify JSON">
+                        <Sparkle />
                         <span>Format</span>
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => {
                           setJsonText("");
                           setError(null);
                         }}
-                        className="p-1.5 rounded-md text-theme-tertiary hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                        className="text-muted-foreground hover:text-destructive"
                         title="Clear text"
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        <Trash />
+                      </Button>
                     </>
                   )}
                 </div>
 
                 {mode === "replace" && jsonText && (
-                  <span className="text-[11px] text-theme-tertiary">
-                    Preview will show exactly what changes on the board
+                  <span className="text-[11px] text-muted-foreground">
+                    Preview will show changes on the board
                   </span>
                 )}
               </div>
             )}
 
             {error && (
-              <div className="text-[13px] text-semantic-danger bg-semantic-danger-subtle p-3 rounded-md font-medium">
-                {error}
-              </div>
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
 
-            {/* Footer */}
-            <div className="pt-2 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded-md text-[14px] font-medium text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
-              >
+            <DialogFooter className="pt-2 border-t border-border">
+              <Button type="button" variant="ghost" size="sm" onClick={onClose}>
                 Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handlePreview}
-                disabled={!jsonText.trim()}
-                className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accent-hover text-on-accent text-[14px] font-semibold rounded-md transition-all shadow-sm active:scale-[0.98] flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-              >
+              </Button>
+              <Button type="button" size="sm" onClick={handlePreview} disabled={!jsonText.trim()}>
                 {mode === "replace" ? (
                   <>
-                    <Eye className="w-4 h-4" />
+                    <Eye data-icon="inline-start" />
                     <span>Preview on board</span>
                   </>
                 ) : (
                   <>
                     <span>Preview</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight data-icon="inline-end" />
                   </>
                 )}
-              </button>
-            </div>
-          </>
-        ) : (
-          parsed && <CreateSummary parsed={parsed} />
-        )}
-      </div>
-
-      {step === "preview" && parsed && (
-        <div className="pt-2 flex items-center justify-between gap-3">
-          {error && (
-            <div className="flex-1 text-[12.5px] text-semantic-danger bg-semantic-danger-subtle p-2.5 rounded-md font-medium">
-              {error}
-            </div>
-          )}
-          <div className="flex items-center gap-3 ml-auto">
-            <button
-              type="button"
-              onClick={() => setStep("input")}
-              className="px-4 py-2 rounded-md text-[14px] font-medium text-theme-secondary hover:text-theme-primary flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </button>
-            <button
-              type="button"
-              onClick={handleCreate}
-              disabled={isImporting}
-              className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accent-hover text-on-accent text-[14px] font-semibold rounded-md transition-all shadow-sm active:scale-[0.98] flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-            >
-              <span>{isImporting ? "Creating…" : "Create project"}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+              </Button>
+            </DialogFooter>
           </div>
-        </div>
-      )}
-    </ModalContainer>
-  );
-}
-
-// ─── Sub-components ─────────────────────────────────────────────────────────
-
-function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex-1 py-1.5 rounded-md font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer",
-        active ? "bg-surface-l2 text-theme-primary shadow-xs" : "text-theme-secondary hover:text-theme-primary"
-      )}
-    >
-      {children}
-    </button>
+        ) : (
+          parsed && (
+            <div className="flex flex-col gap-4">
+              <CreateSummary parsed={parsed} />
+              {error && (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              <DialogFooter className="pt-2 border-t border-border">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setStep("input")}>
+                  <ArrowLeft data-icon="inline-start" />
+                  <span>Back</span>
+                </Button>
+                <Button type="button" size="sm" onClick={handleCreate} disabled={isImporting}>
+                  {isImporting ? <Spinner data-icon="inline-start" /> : null}
+                  <span>{isImporting ? "Creating…" : "Create project"}</span>
+                  {!isImporting && <ArrowRight data-icon="inline-end" />}
+                </Button>
+              </DialogFooter>
+            </div>
+          )
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -413,22 +382,23 @@ function TemplatePanel({
   onCopy: (text: string, flag: CopiedFlag) => void;
 }) {
   return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-[11px] font-mono text-theme-tertiary uppercase tracking-wide">
+          <FieldLabel className="text-[11px] font-mono text-muted-foreground uppercase tracking-wide">
             AI prompt · editable
-          </label>
+          </FieldLabel>
           <div className="flex items-center gap-1.5">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => onPromptChange(IMPORT_AI_PROMPT)}
-              className="px-2 py-1 rounded-md text-[11.5px] font-medium bg-surface-l4 hover:bg-surface-hover text-theme-tertiary hover:text-theme-primary flex items-center gap-1 transition-colors cursor-pointer"
               title="Reset prompt to default"
             >
-              <RotateCcw className="w-3 h-3" />
-              Reset
-            </button>
+              <ArrowCounterClockwise />
+              <span>Reset</span>
+            </Button>
             <SmallCopyButton
               label={copiedFlag === "prompt" ? "Copied" : "Copy"}
               copied={copiedFlag === "prompt"}
@@ -436,40 +406,37 @@ function TemplatePanel({
             />
           </div>
         </div>
-        <textarea
-          rows={7}
+        <Textarea
+          rows={6}
           value={promptText}
           onChange={(e) => onPromptChange(e.target.value)}
-          className="w-full font-mono text-[11.5px] bg-surface-l4 focus:bg-surface-l4 border border-theme-subtle focus:border-accent rounded-md p-3.5 text-theme-primary text-input-placeholder outline-none transition-all resize-none leading-relaxed"
+          className="font-mono text-[11.5px] bg-surface-l3 resize-none leading-relaxed"
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-[11px] font-mono text-theme-tertiary uppercase tracking-wide">
+          <FieldLabel className="text-[11px] font-mono text-muted-foreground uppercase tracking-wide">
             Example JSON
-          </label>
+          </FieldLabel>
           <SmallCopyButton
             label={copiedFlag === "example" ? "Copied" : "Copy"}
             copied={copiedFlag === "example"}
             onClick={() => onCopy(IMPORT_AI_EXAMPLE, "example")}
           />
         </div>
-        <pre className="p-3.5 bg-surface-l4 rounded-md max-h-[180px] overflow-y-auto font-mono text-[11px] whitespace-pre leading-relaxed text-theme-primary selection:bg-accent">
+        <pre className="p-3.5 bg-surface-l3 border border-border rounded-md max-h-[160px] overflow-y-auto font-mono text-[11px] whitespace-pre leading-relaxed text-foreground selection:bg-primary/30">
           {IMPORT_AI_EXAMPLE}
         </pre>
       </div>
 
-      <button
-        type="button"
-        onClick={() => onCopy(buildAiPromptWithExample(), "both")}
-        className="w-full py-2.5 rounded-md bg-brand-accent hover:bg-brand-accent-hover text-on-accent text-[13px] font-semibold flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.99] cursor-pointer"
-      >
-        {copiedFlag === "both" ? <Check className="w-4 h-4" /> : <Wand2 className="w-4 h-4" />}
+      <Button type="button" onClick={() => onCopy(buildAiPromptWithExample(), "both")} className="w-full">
+        {copiedFlag === "both" ? <Check data-icon="inline-start" /> : <MagicWand data-icon="inline-start" />}
         <span>{copiedFlag === "both" ? "Copied — paste it into your AI" : "Copy prompt + example"}</span>
-      </button>
-      <p className="text-[11.5px] text-theme-tertiary leading-relaxed">
-        Paste this into an AI assistant, get JSON back, then switch to <span className="text-theme-secondary font-medium">Paste Code</span> to import it.
+      </Button>
+      <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+        Paste this into an AI assistant, get JSON back, then switch to{" "}
+        <span className="text-foreground font-medium">Paste Code</span> to import it.
       </p>
     </div>
   );
@@ -485,19 +452,16 @@ function SmallCopyButton({
   onClick: () => void;
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="secondary"
+      size="xs"
       onClick={onClick}
-      className={cn(
-        "px-2 py-1 rounded-md text-[11.5px] font-medium flex items-center gap-1 transition-colors cursor-pointer",
-        copied
-          ? "bg-semantic-success-subtle text-semantic-success"
-          : "bg-surface-l3 hover:bg-surface-l4 border border-theme-subtle text-theme-secondary hover:text-theme-primary"
-      )}
+      className={cn(copied && "text-semantic-success border-semantic-success/30")}
     >
-      {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-      {label}
-    </button>
+      {copied ? <Check /> : <Copy />}
+      <span>{label}</span>
+    </Button>
   );
 }
 
@@ -505,22 +469,17 @@ function CreateSummary({ parsed }: { parsed: ParsedImport }) {
   const totalTasks = parsed.columns.reduce((sum, column) => sum + column.tasks.length, 0);
 
   return (
-    <div className="space-y-4">
-      <div className="p-4 rounded-md border border-accent bg-accent-subtle space-y-3">
+    <div className="flex flex-col gap-3">
+      <div className="p-4 rounded-md border border-primary/40 bg-brand-accent-subtle flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
-          <div
-            className={cn(
-              "w-8 h-8 rounded-md flex items-center justify-center shrink-0",
-              parsed.kind === "project" ? "bg-accent-subtle text-accent" : "bg-surface-l3 text-theme-secondary"
-            )}
-          >
-            {parsed.kind === "project" ? <Layers className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
+          <div className="size-8 rounded-md bg-brand-accent-subtle text-primary flex items-center justify-center shrink-0">
+            {parsed.kind === "project" ? <Stack className="size-4" /> : <SquaresFour className="size-4" />}
           </div>
           <div className="min-w-0">
-            <div className="text-[14px] font-semibold text-theme-primary truncate">
+            <div className="text-[14px] font-semibold text-foreground truncate">
               {parsed.kind === "project" ? parsed.name ?? "Untitled project" : "Board only (no metadata)"}
             </div>
-            <div className="text-[11.5px] text-theme-tertiary font-mono uppercase tracking-wide">
+            <div className="text-[11.5px] text-muted-foreground font-mono uppercase tracking-wide">
               {parsed.kind} · {parsed.columns.length} column{parsed.columns.length === 1 ? "" : "s"} · {totalTasks} task
               {totalTasks === 1 ? "" : "s"}
             </div>
@@ -528,10 +487,10 @@ function CreateSummary({ parsed }: { parsed: ParsedImport }) {
         </div>
 
         {parsed.kind === "project" && (parsed.description || parsed.color || parsed.icon) && (
-          <div className="text-[12px] text-theme-secondary leading-relaxed">
+          <div className="text-[12px] text-muted-foreground leading-relaxed">
             {parsed.description ? <p>{parsed.description}</p> : null}
             {(parsed.color || parsed.icon) && (
-              <p className="text-[11px] font-mono text-theme-tertiary mt-1">
+              <p className="text-[11px] font-mono mt-1">
                 {parsed.icon ? `${parsed.icon} ` : ""}
                 {parsed.color ? `#${parsed.color.replace("#", "")}` : ""}
               </p>
@@ -540,18 +499,18 @@ function CreateSummary({ parsed }: { parsed: ParsedImport }) {
         )}
 
         {parsed.columns.length > 0 && (
-          <div className="max-h-[180px] overflow-y-auto space-y-1 pr-1">
+          <div className="max-h-[180px] overflow-y-auto flex flex-col gap-1 pr-1">
             {parsed.columns.map((column, index) => (
               <div
                 key={`${column.name}-${index}`}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-surface-l2 border border-theme-subtle"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-surface-l2 border border-border"
               >
                 <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: column.color || "#6B7280" }}
+                  className="size-2 rounded-full shrink-0"
+                  style={{ backgroundColor: column.color || "#5e6ad2" }}
                 />
-                <span className="text-[12.5px] font-medium text-theme-primary truncate flex-1">{column.name}</span>
-                <span className="text-[11px] font-mono text-theme-tertiary shrink-0">
+                <span className="text-[12.5px] font-medium text-foreground truncate flex-1">{column.name}</span>
+                <span className="text-[11px] font-mono text-muted-foreground shrink-0">
                   {column.tasks.length} task{column.tasks.length === 1 ? "" : "s"}
                 </span>
               </div>
@@ -560,7 +519,7 @@ function CreateSummary({ parsed }: { parsed: ParsedImport }) {
         )}
       </div>
 
-      <p className="text-[12px] text-theme-tertiary leading-relaxed">
+      <p className="text-[12px] text-muted-foreground leading-relaxed">
         A new project will be created. All ids are generated by the backend — nothing from the JSON is reused.
       </p>
     </div>

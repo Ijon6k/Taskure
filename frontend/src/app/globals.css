@@ -1,14 +1,44 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="graphite"] *, [data-theme="dark"] *, [data-theme="dim"] *, [data-theme="neutral"] *, [data-theme="oled"] *));
+
 /* Syntax highlighting uses our own token theme defined in the NOTEBOOK
    section below — token colors adapt to dark/light via CSS variables, so we
    don't import highlight.js's static (dark-only) stylesheet. */
 
-@theme {
+@theme inline {
   --font-mono: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+  /* Standard shadcn/ui semantic color tokens */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Linear / Taskure surface & brand tokens */
   --color-brand-accent: var(--brand-accent);
   --color-brand-accent-hover: var(--brand-accent-hover);
+  --color-brand-accent-pressed: var(--brand-accent-pressed);
   --color-brand-accent-subtle: var(--brand-accent-subtle);
   --color-brand-accent-glow: var(--brand-accent-glow);
   --color-brand-accent-text: var(--brand-accent-text);
@@ -57,347 +87,187 @@
   font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
+/* ============================================================
+   ROOT & THEME TOKENS (Top-level for Tailwind v4)
+   Harmonized with Linear.app DESIGN.md
+   ============================================================ */
+:root {
+  --radius: 0.5rem;
+
+  /* Focus Ring Tokens (Restrained Linear focus-visible ring) */
+  --focus-ring-width: 2px;
+  --focus-ring-color: color-mix(in srgb, var(--brand-accent) 45%, transparent);
+  --focus-ring-offset: 2px;
+  --focus-ring: 0 0 0 2px var(--focus-ring-color);
+  --focus-ring-inset: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+
+  /* Semantic Status Colors */
+  --semantic-success: #27a644;
+  --semantic-success-subtle: rgba(39, 166, 68, 0.14);
+  --semantic-warning: #f59e0b;
+  --semantic-warning-subtle: rgba(245, 158, 11, 0.14);
+  --semantic-danger: #e5484d;
+  --semantic-danger-subtle: rgba(229, 72, 77, 0.14);
+  --semantic-info: #3b82f6;
+  --semantic-info-subtle: rgba(59, 130, 246, 0.14);
+
+  /* Scrollbar Named Tokens */
+  --scrollbar-width: 6px;
+  --scrollbar-thumb-color: var(--border-default);
+  --scrollbar-thumb-hover: var(--text-tertiary);
+
+  /* Selection Styling */
+  --selection-bg: rgba(94, 106, 210, 0.25);
+  --selection-text: inherit;
+
+  /* Text on Accent */
+  --text-on-accent: #ffffff;
+
+  /* Overlay Backdrop Token */
+  --overlay-bg: rgba(0, 0, 0, 0.65);
+
+  /* LINEAR DARK SURFACE LADDER (Graphite Default) */
+  --surface-l0: #08090a;
+  --surface-l1: #0f1011;
+  --surface-l2: #141516;
+  --surface-l3: #18191a;
+  --surface-l4: #191a1b;
+  --surface-l5: #222326;
+
+  --surface-hover: rgba(255, 255, 255, 0.045);
+  --surface-active: rgba(255, 255, 255, 0.08);
+
+  --bg-main: var(--surface-l0);
+  --bg-surface: var(--surface-l1);
+  --bg-elevated: var(--surface-l3);
+  --bg-hover: var(--surface-hover);
+
+  /* Linear Hairlines */
+  --border-subtle: #1d1f24;
+  --border-default: #23252a;
+  --border-strong: #34343a;
+
+  /* Linear Ink Scale */
+  --text-primary: #f7f8f8;
+  --text-secondary: #8a8f98;
+  --text-tertiary: #62666d;
+  --text-disabled: #46484e;
+
+  /* Linear Primary Indigo-Lavender */
+  --brand-accent: #5e6ad2;
+  --brand-accent-hover: #707ce3;
+  --brand-accent-pressed: #535ec4;
+  --brand-accent-subtle: rgba(94, 106, 210, 0.15);
+  --brand-accent-glow: rgba(94, 106, 210, 0.25);
+  --brand-accent-text: #ffffff;
+
+  /* Standard shadcn CSS variables mapped to Linear surfaces */
+  --background: var(--surface-l0);
+  --foreground: var(--text-primary);
+  --card: var(--surface-l3);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-l4);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--brand-accent);
+  --primary-foreground: #ffffff;
+  --secondary: var(--surface-l2);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-l2);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--surface-hover);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--semantic-danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--border-default);
+  --input: var(--border-strong);
+  --ring: var(--brand-accent);
+
+  --input-bg: #0f1011;
+  --input-bg-focus: #141516;
+  --input-bg-disabled: rgba(15, 16, 17, 0.5);
+  --input-border: var(--border-default);
+  --input-border-focus: var(--brand-accent);
+  --input-text: var(--text-primary);
+  --input-placeholder: var(--text-tertiary);
+}
+
+[data-theme="graphite"],
+[data-theme="dim"] {
+  --surface-l0: #08090a;
+  --surface-l1: #0f1011;
+  --surface-l2: #141516;
+  --surface-l3: #18191a;
+  --surface-l4: #191a1b;
+  --surface-l5: #222326;
+  --surface-hover: rgba(255, 255, 255, 0.045);
+  --surface-active: rgba(255, 255, 255, 0.08);
+  --border-subtle: #1d1f24;
+  --border-default: #23252a;
+  --border-strong: #34343a;
+  --text-primary: #f7f8f8;
+  --text-secondary: #8a8f98;
+  --text-tertiary: #62666d;
+  --text-disabled: #46484e;
+}
+
+[data-theme="dark"],
+[data-theme="oled"] {
+  --surface-l0: #010102;
+  --surface-l1: #090a0b;
+  --surface-l2: #101113;
+  --surface-l3: #151618;
+  --surface-l4: #191a1c;
+  --surface-l5: #212226;
+  --surface-hover: rgba(255, 255, 255, 0.045);
+  --surface-active: rgba(255, 255, 255, 0.08);
+  --border-subtle: #18191d;
+  --border-default: #23252a;
+  --border-strong: #34343a;
+  --text-primary: #f7f8f8;
+  --text-secondary: #8a8f98;
+  --text-tertiary: #62666d;
+  --text-disabled: #46484e;
+}
+
+[data-theme="light"] {
+  --surface-l0: #f5f5f6;
+  --surface-l1: #ededf0;
+  --surface-l2: #e6e6eb;
+  --surface-l3: #ffffff;
+  --surface-l4: #ffffff;
+  --surface-l5: #ffffff;
+
+  --surface-hover: rgba(0, 0, 0, 0.04);
+  --surface-active: rgba(0, 0, 0, 0.07);
+
+  --border-subtle: rgba(0, 0, 0, 0.05);
+  --border-default: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+
+  --text-primary: #09090b;
+  --text-secondary: #475569;
+  --text-tertiary: #64748b;
+  --text-disabled: #94a3b8;
+
+  --semantic-danger: #dc2626;
+  --semantic-danger-subtle: rgba(220, 38, 38, 0.1);
+  --semantic-success: #16a34a;
+  --semantic-success-subtle: rgba(22, 163, 74, 0.1);
+
+  --input-bg: #ffffff;
+  --input-bg-focus: #ffffff;
+  --input-bg-disabled: rgba(255, 255, 255, 0.6);
+  --input-border: rgba(0, 0, 0, 0.1);
+}
+
 @layer base {
-
-  /* ============================================================
-     MARKDOWN RENDERING (AI chat responses)
-     ============================================================ */
-  .markdown-body > :first-child {
-    margin-top: 0;
-  }
-  .markdown-body > :last-child {
-    margin-bottom: 0;
-  }
-  .markdown-body p {
-    margin: 0.4em 0;
-  }
-  .markdown-body ul,
-  .markdown-body ol {
-    margin: 0.4em 0;
-    padding-left: 1.4em;
-  }
-  .markdown-body ul {
-    list-style: disc;
-  }
-  .markdown-body ol {
-    list-style: decimal;
-  }
-  .markdown-body blockquote {
-    margin: 0.5em 0;
-    padding-left: 0.8em;
-    border-left: 3px solid var(--border-default);
-    color: var(--text-secondary);
-  }
-  .markdown-body hr {
-    margin: 0.8em 0;
-    border: 0;
-    border-top: 1px solid var(--border-default);
-  }
-  .markdown-body strong {
-    font-weight: 600;
-  }
-  .markdown-body code {
-    font-family: var(--font-mono, ui-monospace, monospace);
-  }
-
-  /* ============================================================
-     GLOBAL / ROOT SHARED DESIGN TOKENS
-     ============================================================ */
-  :root {
-    /* Focus Ring Tokens */
-    --focus-ring-width: 2px;
-    --focus-ring-color: var(--brand-accent);
-    --focus-ring-offset: 2px;
-    --focus-ring: 0 0 0 var(--focus-ring-offset) var(--focus-ring-color);
-    --focus-ring-inset: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
-
-    /* Semantic Status Colors — Intent-based (consistent across themes) */
-    --semantic-success: #22C55E;
-    --semantic-success-subtle: rgba(34, 197, 94, 0.12);
-    --semantic-warning: #F59E0B;
-    --semantic-warning-subtle: rgba(245, 158, 11, 0.12);
-    --semantic-danger: #EF4444;
-    --semantic-danger-subtle: rgba(239, 68, 68, 0.12);
-    --semantic-info: #3B82F6;
-    --semantic-info-subtle: rgba(59, 130, 246, 0.12);
-
-    /* Scrollbar Named Tokens */
-    --scrollbar-width: 6px;
-    --scrollbar-thumb-color: var(--border-default);
-    --scrollbar-thumb-hover: var(--text-tertiary);
-
-    /* Selection Styling */
-    --selection-bg: rgba(99, 102, 241, 0.25);
-    --selection-text: inherit;
-
-    /* Text on Accent */
-    --text-on-accent: #ffffff;
-
-    /* Radius Tokens (Linear Density System) */
-    --radius-sm: 4px;
-    --radius-md: 6px;
-    --radius-lg: 8px;
-    --radius-xl: 10px;
-    --radius-full: 9999px;
-
-    /* Typography Scale (Linear Density) */
-    --font-size-page-heading: 32px;
-    --font-size-hero-title: 24px;
-    --font-size-section-heading: 16px;
-    --font-size-task-title: 13px;
-    --font-size-body: 13px;
-    --font-size-metadata: 11px;
-
-    /* Overlay Backdrop Token */
-    --overlay-bg: rgba(0, 0, 0, 0.6);
-
-    /* LINEAR DARK SURFACE LADDER (Standard Dark) */
-    --surface-l0: #08090a;
-    /* Level 0: Linear Application Canvas */
-    --surface-l1: #0f1011;
-    /* Level 1: Sidebar, Header, Navigation Chrome */
-    --surface-l2: #141516;
-    /* Level 2: Kanban Columns & Sub-containers */
-    --surface-l3: #18191a;
-    /* Level 3: Cards & Interactive Surfaces */
-    --surface-l4: #1b1c1e;
-    /* Level 4: Dropdowns, Popovers & Menus */
-    --surface-l5: #222326;
-    /* Level 5: Modal Dialogs & Command Palette */
-
-    --surface-hover: rgba(255, 255, 255, 0.04);
-    --surface-active: rgba(255, 255, 255, 0.08);
-
-    --bg-main: var(--surface-l0);
-    --bg-surface: var(--surface-l1);
-    --bg-elevated: var(--surface-l3);
-    --bg-hover: var(--surface-hover);
-
-    --border-subtle: #1c1d22;
-    --border-default: #23252a;
-    --border-strong: #2e3036;
-
-    --text-primary: #f4f4f6;
-    --text-secondary: #8a8f98;
-    --text-tertiary: #62666d;
-    --text-disabled: #46484e;
-
-    --brand-accent: #5e6ad2;
-    --brand-accent-hover: #6875e5;
-    --brand-accent-subtle: rgba(94, 106, 210, 0.15);
-    --brand-accent-glow: rgba(94, 106, 210, 0.25);
-    --brand-accent-text: #ffffff;
-
-    --input-bg: #0f1011;
-    --input-bg-focus: #141516;
-    --input-bg-disabled: rgba(15, 16, 17, 0.5);
-    --input-border: var(--border-default);
-    --input-border-focus: var(--brand-accent);
-    --input-text: var(--text-primary);
-    --input-placeholder: var(--text-tertiary);
-    --input-radius: var(--radius-md);
-
-    --expressive-ambient-opacity: 0;
-    --expressive-border: transparent;
-    --expressive-glow: none;
-  }
-
-  /* Interface Style Mode Rules */
-  [data-interface="minimal"] {
-    --expressive-ambient-opacity: 0;
-    --expressive-border: transparent;
-    --expressive-glow: none;
-  }
-
-  [data-interface="expressive"] {
-    --expressive-ambient-opacity: 0.18;
-    --expressive-border: rgba(var(--accent-rgb, 127, 156, 245), 0.22);
-    --expressive-glow: 0 0 16px -4px rgba(var(--accent-rgb, 127, 156, 245), 0.25);
-  }
-
-  /* GRAPHITE THEME SELECTOR */
-  [data-theme="graphite"],
-  [data-theme="dim"] {
-    --surface-l0: #08090a;
-    --surface-l1: #0f1011;
-    --surface-l2: #141516;
-    --surface-l3: #18191a;
-    --surface-l4: #1b1c1e;
-    --surface-l5: #222326;
-
-    --surface-hover: rgba(255, 255, 255, 0.04);
-    --surface-active: rgba(255, 255, 255, 0.08);
-
-    --bg-main: var(--surface-l0);
-    --bg-surface: var(--surface-l1);
-    --bg-elevated: var(--surface-l3);
-    --bg-hover: var(--surface-hover);
-
-    --border-subtle: #1c1d22;
-    --border-default: #23252a;
-    --border-strong: #2e3036;
-
-    --text-primary: #f4f4f6;
-    --text-secondary: #8a8f98;
-    --text-tertiary: #62666d;
-    --text-disabled: #46484e;
-
-    --brand-accent: #5e6ad2;
-    --brand-accent-hover: #6875e5;
-    --brand-accent-subtle: rgba(94, 106, 210, 0.15);
-
-    --input-bg: #0f1011;
-    --input-bg-focus: #141516;
-    --input-bg-disabled: rgba(15, 16, 17, 0.5);
-    --input-border: var(--border-default);
-    --input-border-focus: var(--brand-accent);
-    --input-text: var(--text-primary);
-    --input-placeholder: var(--text-tertiary);
-  }
-
-  /* NEUTRAL GRAY THEME */
-  [data-theme="neutral"] {
-    --surface-l0: #0a0b0d;
-    --surface-l1: #111215;
-    --surface-l2: #16181b;
-    --surface-l3: #1b1d22;
-    --surface-l4: #212329;
-    --surface-l5: #282a32;
-
-    --surface-hover: rgba(255, 255, 255, 0.04);
-    --surface-active: rgba(255, 255, 255, 0.08);
-
-    --bg-main: var(--surface-l0);
-    --bg-surface: var(--surface-l1);
-    --bg-elevated: var(--surface-l3);
-    --bg-hover: var(--surface-hover);
-
-    --border-subtle: #1c1f24;
-    --border-default: #252830;
-    --border-strong: #30343f;
-
-    --text-primary: #f4f4f6;
-    --text-secondary: #8a8f98;
-    --text-tertiary: #62666d;
-    --text-disabled: #46484e;
-
-    --brand-accent: #5e6ad2;
-    --brand-accent-hover: #6875e5;
-    --brand-accent-subtle: rgba(94, 106, 210, 0.15);
-
-    --input-bg: #111215;
-    --input-bg-focus: #16181b;
-    --input-bg-disabled: rgba(17, 18, 21, 0.5);
-    --input-border: var(--border-default);
-    --input-border-focus: var(--brand-accent);
-    --input-text: var(--text-primary);
-    --input-placeholder: var(--text-tertiary);
-  }
-
-  /* OLED BLACK / DARK THEME */
-  [data-theme="dark"],
-  [data-theme="oled"] {
-    --surface-l0: #000000;
-    --surface-l1: #08090a;
-    --surface-l2: #101113;
-    --surface-l3: #161719;
-    --surface-l4: #1c1d20;
-    --surface-l5: #23252a;
-
-    --surface-hover: rgba(255, 255, 255, 0.04);
-    --surface-active: rgba(255, 255, 255, 0.08);
-
-    --bg-main: var(--surface-l0);
-    --bg-surface: var(--surface-l1);
-    --bg-elevated: var(--surface-l3);
-    --bg-hover: var(--surface-hover);
-
-    --border-subtle: #18191d;
-    --border-default: #23252a;
-    --border-strong: #2e3036;
-
-    --text-primary: #f4f4f6;
-    --text-secondary: #8a8f98;
-    --text-tertiary: #62666d;
-    --text-disabled: #46484e;
-
-    --brand-accent: #5e6ad2;
-    --brand-accent-hover: #6875e5;
-    --brand-accent-subtle: rgba(94, 106, 210, 0.15);
-    --brand-accent-glow: rgba(94, 106, 210, 0.25);
-    --brand-accent-text: #ffffff;
-    --text-on-accent: #ffffff;
-
-    --input-bg: #08090a;
-    --input-bg-focus: #101113;
-    --input-bg-disabled: rgba(8, 9, 10, 0.5);
-    --input-border: var(--border-default);
-    --input-border-focus: var(--brand-accent);
-    --input-text: var(--text-primary);
-    --input-placeholder: var(--text-tertiary);
-  }
-
-  /* LIGHT THEME (Warm Paper Atmosphere — Notion / Linear / Apple HIG Quality) */
-  [data-theme="light"] {
-    --surface-l0: #f5f5f6;
-    /* Level 0: Warm Paper Application Canvas */
-    --surface-l1: #ededf0;
-    /* Level 1: Sidebar, Toolbar, Top Header */
-    --surface-l2: #e6e6eb;
-    /* Level 2: Kanban Columns & Section Containers */
-    --surface-l3: #ffffff;
-    /* Level 3: Floating Cards & Interactive Surfaces (BRIGHTEST) */
-    --surface-l4: #ffffff;
-    /* Level 4: Floating Dropdowns, Popovers & Context Menus */
-    --surface-l5: #ffffff;
-    /* Level 5: Floating Modal Dialogs */
-
-    --surface-hover: rgba(0, 0, 0, 0.035);
-    --surface-active: rgba(0, 0, 0, 0.06);
-
-    --bg-main: var(--surface-l0);
-    --bg-surface: var(--surface-l1);
-    --bg-elevated: var(--surface-l3);
-    --bg-hover: var(--surface-hover);
-
-    /* Barely Perceptible Soft Borders (3% to 6% Opacity) */
-    --border-subtle: rgba(0, 0, 0, 0.03);
-    --border-default: rgba(0, 0, 0, 0.05);
-    --border-strong: rgba(0, 0, 0, 0.09);
-
-    /* High Legibility Editorial Typography Contrast */
-    --text-primary: #09090b;
-    /* Rich Neutral Pitch Black */
-    --text-secondary: #334155;
-    /* Slate 700 — Clear Body Text */
-    --text-tertiary: #64748b;
-    /* Slate 500 — Legible Muted Metadata */
-    --text-disabled: #94a3b8;
-    /* Slate 400 — Disabled State */
-
-    /* Accent System for Light Theme */
-    --brand-accent: #4f46e5;
-    /* Indigo 600 */
-    --brand-accent-hover: #4338ca;
-    /* Indigo 700 */
-    --brand-accent-subtle: rgba(79, 70, 229, 0.08);
-    --brand-accent-glow: rgba(79, 70, 229, 0.14);
-    --brand-accent-text: #ffffff;
-    --text-on-accent: #ffffff;
-
-    /* Input Controls (Pure Crisp Floating White Input) */
-    --input-bg: #ffffff;
-    --input-bg-focus: #ffffff;
-    --input-bg-disabled: rgba(255, 255, 255, 0.5);
-    --input-border: rgba(0, 0, 0, 0.07);
-    --input-border-focus: var(--brand-accent);
-    --input-text: var(--text-primary);
-    --input-placeholder: var(--text-tertiary);
+  * {
+    border-color: var(--border);
   }
 
   body {
-    background-color: var(--surface-l0);
-    color: var(--text-primary);
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -405,7 +275,14 @@
     overflow-x: hidden;
   }
 
-  /* Global Interactive Cursor, Transition & Tactile Feedback Rules */
+  /* Prevent jarring UA outlines on pointer click/press while keeping keyboard focus-visible intact */
+  button:focus:not(:focus-visible),
+  [role="button"]:focus:not(:focus-visible),
+  a:focus:not(:focus-visible),
+  select:focus:not(:focus-visible) {
+    outline: none;
+  }
+
   button,
   [role="button"],
   a,
@@ -416,32 +293,60 @@
   label[for],
   select {
     cursor: pointer;
-    transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  button:active:not(:disabled),
-  [role="button"]:active:not([aria-disabled="true"]),
-  input[type="submit"]:active:not(:disabled),
-  input[type="button"]:active:not(:disabled) {
-    transform: scale(0.98);
   }
 
   button:disabled,
   [role="button"][aria-disabled="true"],
   input:disabled {
     cursor: not-allowed;
-    opacity: 0.6;
+    opacity: 0.5;
   }
 
-  /* Selection */
   ::selection {
     background-color: var(--selection-bg);
     color: var(--selection-text);
   }
+}
+
+/* ============================================================
+   MARKDOWN RENDERING (AI chat responses)
+   ============================================================ */
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+.markdown-body > :last-child {
+  margin-bottom: 0;
+}
+.markdown-body p {
+  margin: 0.4em 0;
+}
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0.4em 0;
+  padding-left: 1.4em;
+}
+.markdown-body ul {
+  list-style: disc;
+}
+.markdown-body ol {
+  list-style: decimal;
+}
+.markdown-body blockquote {
+  margin: 0.5em 0;
+  padding-left: 0.8em;
+  border-left: 3px solid var(--border-default);
+  color: var(--text-secondary);
+}
+.markdown-body hr {
+  margin: 0.8em 0;
+  border: 0;
+  border-top: 1px solid var(--border-default);
+}
+.markdown-body strong {
+  font-weight: 600;
+}
+.markdown-body code {
+  font-family: var(--font-mono, ui-monospace, monospace);
 }
 
 /* Elevation Surface Utility Classes */
@@ -551,34 +456,7 @@
   border-color: var(--brand-accent);
 }
 
-/* Input System Utilities */
-.bg-input {
-  background-color: var(--input-bg);
-}
-
-.bg-input-focus {
-  background-color: var(--input-bg-focus);
-}
-
-.bg-input-disabled {
-  background-color: var(--input-bg-disabled);
-}
-
-.border-input {
-  border-color: var(--input-border);
-}
-
-.border-input-focus {
-  border-color: var(--input-border-focus);
-}
-
-.text-input {
-  color: var(--input-text);
-}
-
-.text-input-placeholder {
-  color: var(--input-placeholder);
-}
+/* Text on Accent Utility */
 
 /* Semantic Status Color Utilities */
 .text-semantic-success {

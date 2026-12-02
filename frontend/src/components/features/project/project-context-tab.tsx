@@ -1,7 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { FileCode, Plus, Sparkles, BookOpen, Database, Code, Trash2, CheckCircle2 } from "lucide-react";
+import {
+  FileCode,
+  Plus,
+  Sparkle,
+  BookOpen,
+  Database,
+  Code,
+  Trash,
+  CheckCircle,
+} from "@phosphor-icons/react";
 import { ProjectContextData } from "@/lib/api";
 import { PageContainer } from "@/components/ui/page-container";
 import {
@@ -9,8 +18,16 @@ import {
   SelectTrigger,
   SelectValue,
   SelectContent,
+  SelectGroup,
   SelectItem,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
 
 interface ProjectContextTabProps {
   projectId: string;
@@ -98,142 +115,131 @@ export function ProjectContextTab({
   return (
     <div className="flex-1 overflow-y-auto flex flex-col items-center">
       <PageContainer variant="default">
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-md bg-brand-accent-subtle flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-brand-accent" />
+            <div className="size-8 rounded-md bg-brand-accent-subtle flex items-center justify-center">
+              <Sparkle className="size-4 text-primary" />
             </div>
             <div>
-              <h2 className="text-base font-medium text-theme-primary">AI Knowledge Context</h2>
-              <p className="text-xs text-theme-tertiary">
-                Documents indexed into PgVector for AI assistant context.
+              <h2 className="text-base font-medium text-foreground">AI Context</h2>
+              <p className="text-xs text-muted-foreground">
+                Reference docs and specs available to the AI assistant.
               </p>
             </div>
           </div>
 
-          <button
-            onClick={() => setIsAdding(!isAdding)}
-            className="px-3 py-1.5 bg-brand-accent text-on-accent text-[13px] font-medium rounded-md hover:opacity-90 transition-opacity flex items-center gap-1.5"
-          >
-            <Plus className="w-4 h-4" />
+          <Button type="button" size="sm" onClick={() => setIsAdding(!isAdding)}>
+            <Plus data-icon="inline-start" />
             <span>Add Context</span>
-          </button>
+          </Button>
         </div>
 
         {indexedSuccess && (
-          <div className="p-3 bg-semantic-success-subtle border border-semantic-success/30 rounded-md text-[13px] text-semantic-success flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Document successfully indexed into the PgVector AI RAG pipeline!</span>
-          </div>
+          <Alert className="border-semantic-success/30 bg-semantic-success-subtle text-semantic-success">
+            <CheckCircle />
+            <AlertDescription className="text-semantic-success">
+              Document saved to AI context.
+            </AlertDescription>
+          </Alert>
         )}
 
-        {/* Add Context Form */}
         {isAdding && (
-          <form onSubmit={handleCreateDoc} className="p-4 bg-surface-l3 border border-theme-subtle rounded-md space-y-4">
-            <div className="flex items-center gap-2">
-              <FileCode className="w-4 h-4 text-brand-accent" />
-              <span className="text-sm font-medium text-theme-primary">Add knowledge context document</span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2">
-                <input
-                  type="text"
-                  value={docTitle}
-                  onChange={(e) => setDocTitle(e.target.value)}
-                  placeholder="Document title..."
-                  className="document-input text-sm"
-                  required
-                />
+          <Card className="p-4 bg-surface-l3 border-border gap-4 shadow-none">
+            <form onSubmit={handleCreateDoc} className="flex flex-col gap-4">
+              <div className="flex items-center gap-2">
+                <FileCode className="size-4 text-primary" />
+                <span className="text-sm font-medium text-foreground">Add knowledge context document</span>
               </div>
-              <div>
-                <Select value={docType} onValueChange={(val) => setDocType(val)}>
-                  <SelectTrigger className="h-9 bg-surface-l3 border-theme-subtle text-sm">
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="api_spec">API Specification</SelectItem>
-                    <SelectItem value="database_schema">Database Schema</SelectItem>
-                    <SelectItem value="architecture">Architecture Note</SelectItem>
-                    <SelectItem value="requirement">Requirements</SelectItem>
-                  </SelectContent>
-                </Select>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <Input
+                    type="text"
+                    value={docTitle}
+                    onChange={(e) => setDocTitle(e.target.value)}
+                    placeholder="Document title..."
+                    required
+                  />
+                </div>
+                <div>
+                  <Select value={docType} onValueChange={setDocType}>
+                    <SelectTrigger className="w-full h-9">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="api_spec">API Specification</SelectItem>
+                        <SelectItem value="database_schema">Database Schema</SelectItem>
+                        <SelectItem value="architecture">Architecture Note</SelectItem>
+                        <SelectItem value="requirement">Requirements</SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-            </div>
 
-            <textarea
-              rows={5}
-              value={docContent}
-              onChange={(e) => setDocContent(e.target.value)}
-              placeholder="Write the document content here..."
-              className="document-textarea font-mono text-[13px]"
-              required
-            />
+              <Textarea
+                rows={5}
+                value={docContent}
+                onChange={(e) => setDocContent(e.target.value)}
+                placeholder="Write the document content here..."
+                className="font-mono text-[13px]"
+                required
+              />
 
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsAdding(false)}
-                className="px-3 py-1.5 text-[13px] text-theme-secondary hover:text-theme-primary rounded"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isIndexing || !docTitle.trim() || !docContent.trim()}
-                className="px-4 py-1.5 bg-brand-accent text-on-accent text-[13px] font-medium rounded-md disabled:opacity-40 flex items-center gap-2"
-              >
-                {isIndexing ? (
-                  <span>Indexing...</span>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4" />
-                    <span>Index to AI RAG</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+              <div className="flex items-center justify-end gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setIsAdding(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isIndexing || !docTitle.trim() || !docContent.trim()}
+                >
+                  <Sparkle data-icon="inline-start" />
+                  <span>{isIndexing ? "Saving..." : "Save Context"}</span>
+                </Button>
+              </div>
+            </form>
+          </Card>
         )}
 
-        <hr className="section-divider" />
+        <Separator />
 
-        {/* Documents List */}
-        <div className="space-y-2">
-          <p className="section-title">
-            Indexed documents ({docList.length})
-          </p>
+        <div className="flex flex-col gap-2">
+          <p className="section-title">Indexed documents ({docList.length})</p>
 
-          <div className="space-y-0">
+          <div className="flex flex-col gap-1">
             {docList.map((doc) => (
               <div
                 key={doc.id}
-                className="interactive-row px-3 py-3 group"
+                className="flex items-start justify-between gap-3 px-3 py-3 rounded-md hover:bg-surface-hover transition-colors group"
               >
-                <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                   <div className="flex items-center gap-2.5">
                     {getTypeIcon(doc.context_type)}
-                    <h4 className="text-[14px] font-medium text-theme-primary group-hover:text-brand-accent transition-colors truncate">
+                    <h4 className="text-[14px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
                       {doc.title}
                     </h4>
-                    <span className="text-[10px] text-theme-tertiary uppercase tracking-wider shrink-0">
+                    <Badge variant="secondary" className="text-[10px] uppercase tracking-wider shrink-0">
                       {doc.context_type.replace("_", " ")}
-                    </span>
+                    </Badge>
                   </div>
-                  <p className="text-[12px] text-theme-secondary leading-relaxed line-clamp-2">
+                  <p className="text-[12px] text-muted-foreground leading-relaxed line-clamp-2">
                     {doc.content}
                   </p>
                 </div>
 
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => handleDeleteDoc(doc.id)}
-                  className="p-1.5 text-theme-tertiary hover:text-semantic-danger opacity-0 group-hover:opacity-100 transition-all rounded shrink-0"
+                  className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 shrink-0"
                   title="Delete document"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                  <Trash />
+                </Button>
               </div>
             ))}
           </div>

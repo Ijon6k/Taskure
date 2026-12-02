@@ -12,6 +12,8 @@ import { NotebookBubbleMenu } from "./notebook-bubble-menu";
 import { useNotebookAutosave } from "./use-notebook-autosave";
 import { NotebookEditorHeader } from "./notebook-editor-header";
 import { NotebookEditorEmpty } from "./notebook-editor-empty";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
@@ -199,8 +201,10 @@ export function NotebookEditorClient({
 
       {/* Back to top — fixed to the viewport bottom-right so it's always
           visible regardless of how far the document is scrolled. */}
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="icon-sm"
         aria-label="Back to top"
         onClick={() =>
           scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" })
@@ -208,7 +212,7 @@ export function NotebookEditorClient({
         className="notebook-scroll-to-top"
       >
         <ArrowUp size={15} />
-      </button>
+      </Button>
     </div>
   );
 }
@@ -216,9 +220,9 @@ export function NotebookEditorClient({
 function NotebookEditorLoading() {
   return (
     <div className="flex-1 flex items-start justify-center overflow-y-auto">
-      <div className="w-full max-w-4xl px-8 py-8 space-y-4 animate-pulse">
-        <div className="h-7 w-1/3 bg-theme-elevated rounded-md" />
-        <div className="h-48 bg-theme-elevated rounded-md" />
+      <div className="w-full max-w-4xl px-8 py-8 space-y-4">
+        <Skeleton className="h-7 w-1/3 rounded-md" />
+        <Skeleton className="h-48 rounded-md" />
       </div>
     </div>
   );

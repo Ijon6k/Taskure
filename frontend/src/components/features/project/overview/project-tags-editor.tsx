@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { TagChip } from "@/components/ui/tag-chip";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface ProjectTagsEditorProps {
   isEditingInline: boolean;
@@ -29,7 +31,7 @@ export function ProjectTagsEditor({
   };
 
   return (
-    <div className={`space-y-2 pt-1 ${className}`}>
+    <div className={`flex flex-col gap-2 pt-1 ${className}`}>
       <div className="flex flex-wrap items-center gap-1.5">
         {tagsList.map((tag, index) => (
           <TagChip
@@ -41,7 +43,7 @@ export function ProjectTagsEditor({
 
         {isEditingInline && (
           <div className="flex items-center gap-1">
-            <input
+            <Input
               type="text"
               value={newTagInput}
               onChange={(e) => setNewTagInput(e.target.value)}
@@ -52,16 +54,18 @@ export function ProjectTagsEditor({
                 }
               }}
               placeholder="+ Add tag..."
-              className="bg-surface-l3 border border-theme-subtle focus:border-brand-accent rounded-md px-2.5 py-0.5 text-[12px] font-mono text-theme-primary placeholder:text-theme-tertiary outline-none transition-colors w-24 sm:w-28"
+              className="h-7 px-2.5 text-[12px] font-mono w-24 sm:w-28 bg-surface-l3"
             />
             {newTagInput.trim() && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="xs"
                 onClick={handleAdd}
-                className="px-2 py-0.5 bg-surface-l4 hover:bg-surface-elevated border border-theme-subtle rounded-md text-[11px] font-mono text-theme-primary transition-colors cursor-pointer"
+                className="font-mono"
               >
                 Add
-              </button>
+              </Button>
             )}
           </div>
         )}

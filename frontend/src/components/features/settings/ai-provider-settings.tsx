@@ -3,14 +3,13 @@
 import { useState, useCallback, useEffect } from "react";
 import {
   Plus,
-  Trash2,
-  Settings2,
-  FlaskConical,
-  KeyRound,
-  Pencil,
-  Loader2,
+  Trash,
+  SlidersHorizontal,
+  Flask,
+  Key,
+  PencilSimple,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { providersService, type ProviderConfig } from "@/lib/api/services/providers.service";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -19,8 +18,16 @@ import {
   SelectTrigger,
   SelectValue,
   SelectContent,
+  SelectGroup,
   SelectItem,
-} from "@/components/ui/inputs/select";
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Spinner } from "@/components/ui/spinner";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 
 interface ProviderEntry {
   id: string;
@@ -113,7 +120,6 @@ export function AIProviderSettings() {
       });
   }, []);
 
-  // ── Form state ──
   const [formProvider, setFormProvider] = useState<string>("OpenAI");
   const [formApiKey, setFormApiKey] = useState("");
   const [formModel, setFormModel] = useState("");
@@ -230,19 +236,18 @@ export function AIProviderSettings() {
   }, []);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-[16px] font-semibold text-theme-primary">
-            AI Providers
-          </h3>
-          <p className="text-[14px] text-theme-secondary mt-0.5">
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-4 space-y-0">
+        <div className="flex flex-col gap-1">
+          <CardTitle className="text-[15px]">AI Providers</CardTitle>
+          <CardDescription>
             Configure encrypted API keys and model settings for external AI providers.
-          </p>
+          </CardDescription>
         </div>
 
-        <button
+        <Button
           type="button"
+          size="sm"
           onClick={() => {
             if (isAdding) {
               resetForm();
@@ -252,390 +257,336 @@ export function AIProviderSettings() {
               setIsAdding(true);
             }
           }}
-          className="px-3.5 py-2 rounded-md bg-surface-l2 hover:bg-surface-l3 text-brand-accent text-[13px] font-medium flex items-center gap-2 transition-colors cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
+          <Plus data-icon="inline-start" />
           <span>Add Provider</span>
-        </button>
-      </div>
+        </Button>
+      </CardHeader>
 
-      {/* Add / Edit Provider Form */}
-      {isAdding && (
-        <div className="p-4 bg-surface-l2 rounded-md space-y-4 animate-in fade-in duration-150">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-theme-primary uppercase tracking-wider">
-              {editingId ? "Edit Provider" : "New Provider"}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                resetForm();
-                setIsAdding(false);
-              }}
-              className="p-1 rounded hover:bg-surface-l3 text-theme-tertiary hover:text-theme-primary transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+      <CardContent className="flex flex-col gap-4">
+        {isAdding && (
+          <Card className="bg-surface-l2 border-border py-4">
+            <CardHeader className="px-4 pb-2 flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-[13px] font-mono uppercase tracking-wider">
+                {editingId ? "Edit Provider" : "New Provider"}
+              </CardTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => {
+                  resetForm();
+                  setIsAdding(false);
+                }}
+              >
+                <X />
+              </Button>
+            </CardHeader>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-                Provider
-              </label>
-              <Select value={formProvider} onValueChange={(val) => setFormProvider(val)}>
-                <SelectTrigger className="w-full bg-surface-l3 border border-theme-subtle h-[38px]">
-                  <SelectValue placeholder="Select provider" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PROVIDER_OPTIONS.map((p) => (
-                    <SelectItem key={p} value={p}>
-                      {p}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <CardContent className="px-4 flex flex-col gap-4">
+              <FieldGroup className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Field>
+                  <FieldLabel>Provider</FieldLabel>
+                  <Select value={formProvider} onValueChange={setFormProvider}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select provider" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {PROVIDER_OPTIONS.map((p) => (
+                          <SelectItem key={p} value={p}>
+                            {p}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
 
-            <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-                Model
-              </label>
-              <input
-                type="text"
-                value={formModel}
-                onChange={(e) => setFormModel(e.target.value)}
-                placeholder="e.g. claude-sonnet-4-20250514"
-                className="w-full bg-surface-l3 border border-theme-subtle rounded-md px-3 py-2 text-[14px] text-theme-primary placeholder:text-theme-tertiary outline-none focus:ring-2 focus:ring-brand-accent/20"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-                API Key {editingId && <span className="text-theme-tertiary/60">(leave blank to keep)</span>}
-              </label>
-              <input
-                type="password"
-                value={formApiKey}
-                onChange={(e) => setFormApiKey(e.target.value)}
-                placeholder={editingId ? "•••••••• (unchanged)" : "sk-..."}
-                autoComplete="off"
-                className="w-full bg-surface-l3 border border-theme-subtle rounded-md px-3 py-2 text-[14px] text-theme-primary placeholder:text-theme-tertiary outline-none focus:ring-2 focus:ring-brand-accent/20"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-                Endpoint <span className="text-theme-tertiary/60">(optional)</span>
-              </label>
-              <input
-                type="text"
-                value={formEndpoint}
-                onChange={(e) => setFormEndpoint(e.target.value)}
-                placeholder="https://api.openai.com/v1"
-                className="w-full bg-surface-l3 border border-theme-subtle rounded-md px-3 py-2 text-[14px] text-theme-primary placeholder:text-theme-tertiary outline-none focus:ring-2 focus:ring-brand-accent/20"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 pt-1">
-            <label className="flex items-center gap-2 text-[13px] text-theme-secondary cursor-pointer">
-              <input
-                type="checkbox"
-                checked={formIsDefault}
-                onChange={(e) => setFormIsDefault(e.target.checked)}
-                className="rounded bg-surface-l3 border-theme-subtle text-brand-accent"
-              />
-              Set as default
-            </label>
-
-            {isAdmin && (
-              <label className="flex items-center gap-2 text-[13px] text-theme-secondary cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={formIsShared}
-                  onChange={(e) => setFormIsShared(e.target.checked)}
-                  className="rounded bg-surface-l3 border-theme-subtle text-brand-accent"
-                />
-                Share with workspace members
-              </label>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setFormAdvanced(!formAdvanced)}
-              className={`text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
-                formAdvanced ? "text-brand-accent" : "text-theme-tertiary hover:text-theme-secondary"
-              }`}
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-              Advanced
-            </button>
-          </div>
-
-          {formAdvanced && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 p-4 bg-surface-l3 rounded-md">
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-theme-tertiary uppercase">
-                  Temperature
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="2"
-                  step="0.1"
-                  value={formAdvConfig.temperature}
-                  onChange={(e) =>
-                    setFormAdvConfig((prev) => ({
-                      ...prev,
-                      temperature: parseFloat(e.target.value),
-                    }))
-                  }
-                  className="w-full accent-brand-accent"
-                />
-                <span className="text-[12px] text-theme-tertiary font-mono">
-                  {formAdvConfig.temperature.toFixed(1)}
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-theme-tertiary uppercase">
-                  Top P
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={formAdvConfig.topP}
-                  onChange={(e) =>
-                    setFormAdvConfig((prev) => ({
-                      ...prev,
-                      topP: parseFloat(e.target.value),
-                    }))
-                  }
-                  className="w-full accent-brand-accent"
-                />
-                <span className="text-[12px] text-theme-tertiary font-mono">
-                  {formAdvConfig.topP.toFixed(2)}
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-theme-tertiary uppercase">
-                  Max Tokens
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={200000}
-                  value={formAdvConfig.maxTokens}
-                  onChange={(e) =>
-                    setFormAdvConfig((prev) => ({
-                      ...prev,
-                      maxTokens: parseInt(e.target.value, 10) || 4096,
-                    }))
-                  }
-                  className="w-full bg-surface-l4 border border-theme-subtle rounded-md px-2.5 py-1.5 text-[13px] text-theme-primary outline-none focus:ring-2 focus:ring-brand-accent/20 font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-theme-tertiary uppercase">
-                  Streaming
-                </label>
-                <label className="flex items-center gap-2 pt-1 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formAdvConfig.streaming}
-                    onChange={(e) =>
-                      setFormAdvConfig((prev) => ({
-                        ...prev,
-                        streaming: e.target.checked,
-                      }))
-                    }
-                    className="rounded bg-surface-l3 border-theme-subtle text-brand-accent"
+                <Field>
+                  <FieldLabel htmlFor="provider-model">Model</FieldLabel>
+                  <Input
+                    id="provider-model"
+                    type="text"
+                    value={formModel}
+                    onChange={(e) => setFormModel(e.target.value)}
+                    placeholder="e.g. claude-sonnet-4-20250514"
                   />
-                  <span className="text-[13px] text-theme-secondary">
-                    {formAdvConfig.streaming ? "Enabled" : "Disabled"}
-                  </span>
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="provider-apikey">
+                    API Key {editingId && <span className="text-muted-foreground/70 font-normal">(leave blank to keep)</span>}
+                  </FieldLabel>
+                  <Input
+                    id="provider-apikey"
+                    type="password"
+                    value={formApiKey}
+                    onChange={(e) => setFormApiKey(e.target.value)}
+                    placeholder={editingId ? "•••••••• (unchanged)" : "sk-..."}
+                    autoComplete="off"
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="provider-endpoint">
+                    Endpoint <span className="text-muted-foreground/70 font-normal">(optional)</span>
+                  </FieldLabel>
+                  <Input
+                    id="provider-endpoint"
+                    type="text"
+                    value={formEndpoint}
+                    onChange={(e) => setFormEndpoint(e.target.value)}
+                    placeholder="https://api.openai.com/v1"
+                  />
+                </Field>
+              </FieldGroup>
+
+              <div className="flex flex-wrap items-center gap-5">
+                <label className="flex items-center gap-2 text-[13px] text-muted-foreground cursor-pointer select-none">
+                  <Checkbox
+                    checked={formIsDefault}
+                    onCheckedChange={(v) => setFormIsDefault(Boolean(v))}
+                  />
+                  <span>Set as default</span>
                 </label>
+
+                {isAdmin && (
+                  <label className="flex items-center gap-2 text-[13px] text-muted-foreground cursor-pointer select-none">
+                    <Checkbox
+                      checked={formIsShared}
+                      onCheckedChange={(v) => setFormIsShared(Boolean(v))}
+                    />
+                    <span>Share with workspace members</span>
+                  </label>
+                )}
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setFormAdvanced(!formAdvanced)}
+                  className={formAdvanced ? "text-primary" : undefined}
+                >
+                  <SlidersHorizontal />
+                  <span>Advanced</span>
+                </Button>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-theme-tertiary uppercase">
-                  Timeout (s)
-                </label>
-                <input
-                  type="number"
-                  min={5}
-                  max={600}
-                  value={formAdvConfig.timeout}
-                  onChange={(e) =>
-                    setFormAdvConfig((prev) => ({
-                      ...prev,
-                      timeout: parseInt(e.target.value, 10) || 60,
-                    }))
-                  }
-                  className="w-full bg-surface-l4 border border-theme-subtle rounded-md px-2.5 py-1.5 text-[13px] text-theme-primary outline-none focus:ring-2 focus:ring-brand-accent/20 font-mono"
-                />
-              </div>
-            </div>
-          )}
+              {formAdvanced && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 p-3.5 rounded-lg border border-border bg-surface-l3">
+                  <Field>
+                    <FieldLabel>Temperature ({formAdvConfig.temperature.toFixed(1)})</FieldLabel>
+                    <input
+                      type="range"
+                      min="0"
+                      max="2"
+                      step="0.1"
+                      value={formAdvConfig.temperature}
+                      onChange={(e) =>
+                        setFormAdvConfig((prev) => ({
+                          ...prev,
+                          temperature: parseFloat(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-brand-accent"
+                    />
+                  </Field>
 
-          <div className="flex items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!formProvider || !formModel || (!editingId && !formApiKey)}
-              className="px-4 py-2 bg-brand-accent hover:bg-brand-accent-hover text-slate-950 font-semibold text-[13px] rounded-md transition-all disabled:opacity-40 cursor-pointer"
-            >
-              {editingId ? "Update Provider" : "Save Provider"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                resetForm();
-                setIsAdding(false);
-              }}
-              className="px-4 py-2 text-[13px] font-medium text-theme-secondary hover:text-theme-primary bg-surface-l3 hover:bg-surface-l4 rounded-md transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
+                  <Field>
+                    <FieldLabel>Top P ({formAdvConfig.topP.toFixed(2)})</FieldLabel>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={formAdvConfig.topP}
+                      onChange={(e) =>
+                        setFormAdvConfig((prev) => ({
+                          ...prev,
+                          topP: parseFloat(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-brand-accent"
+                    />
+                  </Field>
 
-      {/* Provider List */}
-      {providers.length > 0 && (
-        <div className="space-y-3">
-          {providers.map((p) => (
-            <div
-              key={p.id}
-              className="p-4 bg-surface-l2 rounded-md space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[15px] font-semibold text-theme-primary">
-                        {p.provider}
-                      </span>
-                      {p.isDefault && (
-                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-brand-accent/15 text-brand-accent uppercase tracking-wider">
-                          Default
-                        </span>
-                      )}
-                      {p.isShared && (
-                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-surface-l3 text-theme-secondary uppercase tracking-wider">
-                          Shared
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[13px] text-theme-secondary font-mono">
-                      {p.model}
-                    </span>
-                  </div>
-                </div>
+                  <Field>
+                    <FieldLabel htmlFor="provider-max-tokens">Max Tokens</FieldLabel>
+                    <Input
+                      id="provider-max-tokens"
+                      type="number"
+                      min={1}
+                      max={200000}
+                      value={formAdvConfig.maxTokens}
+                      onChange={(e) =>
+                        setFormAdvConfig((prev) => ({
+                          ...prev,
+                          maxTokens: parseInt(e.target.value, 10) || 4096,
+                        }))
+                      }
+                      className="font-mono h-8"
+                    />
+                  </Field>
 
-                <span className="inline-flex items-center gap-1.5 text-[12px] text-theme-tertiary font-mono bg-surface-l3 px-2.5 py-1 rounded">
-                  <KeyRound className="w-3 h-3 text-brand-accent" />
-                  <span>Encrypted</span>
-                </span>
-              </div>
+                  <Field>
+                    <FieldLabel>Streaming</FieldLabel>
+                    <label className="flex items-center gap-2 pt-1 cursor-pointer text-[13px] text-muted-foreground">
+                      <Checkbox
+                        checked={formAdvConfig.streaming}
+                        onCheckedChange={(v) =>
+                          setFormAdvConfig((prev) => ({
+                            ...prev,
+                            streaming: Boolean(v),
+                          }))
+                        }
+                      />
+                      <span>{formAdvConfig.streaming ? "Enabled" : "Disabled"}</span>
+                    </label>
+                  </Field>
 
-              {p.advanced && (
-                <div className="flex flex-wrap items-center gap-4 text-[12px] text-theme-tertiary">
-                  <span>temp: {p.advanced.temperature}</span>
-                  <span>top_p: {p.advanced.topP}</span>
-                  <span>max_tokens: {p.advanced.maxTokens}</span>
-                  <span>streaming: {p.advanced.streaming ? "on" : "off"}</span>
-                  <span>timeout: {p.advanced.timeout}s</span>
-                </div>
-              )}
-
-              {p.endpoint && (
-                <div className="text-[12px] text-theme-tertiary font-mono truncate">
-                  {p.endpoint}
+                  <Field>
+                    <FieldLabel htmlFor="provider-timeout">Timeout (s)</FieldLabel>
+                    <Input
+                      id="provider-timeout"
+                      type="number"
+                      min={5}
+                      max={600}
+                      value={formAdvConfig.timeout}
+                      onChange={(e) =>
+                        setFormAdvConfig((prev) => ({
+                          ...prev,
+                          timeout: parseInt(e.target.value, 10) || 60,
+                        }))
+                      }
+                      className="font-mono h-8"
+                    />
+                  </Field>
                 </div>
               )}
 
               <div className="flex items-center gap-2 pt-1">
-                <button
+                <Button
                   type="button"
-                  onClick={() => handleTest(p.id)}
-                  disabled={testingId === p.id}
-                  className="px-3 py-1.5 bg-surface-l3 hover:bg-surface-l4 text-theme-secondary hover:text-theme-primary text-[12px] font-medium rounded-md flex items-center gap-1.5 transition-colors disabled:opacity-60 cursor-pointer"
+                  size="sm"
+                  onClick={handleSave}
+                  disabled={!formProvider || !formModel || (!editingId && !formApiKey)}
                 >
-                  {testingId === p.id ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <FlaskConical className="w-3 h-3" />
-                  )}
-                  <span>Test Connection</span>
-                </button>
-
-                <button
+                  {editingId ? "Update Provider" : "Save Provider"}
+                </Button>
+                <Button
                   type="button"
-                  onClick={() => startEdit(p)}
-                  className="px-3 py-1.5 bg-surface-l3 hover:bg-surface-l4 text-theme-secondary hover:text-theme-primary text-[12px] font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    resetForm();
+                    setIsAdding(false);
+                  }}
                 >
-                  <Pencil className="w-3 h-3" />
-                  <span>Edit</span>
-                </button>
-
-                {deleteConfirm === p.id ? (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[12px] text-red-400 font-medium">
-                      Confirm delete?
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(p.id)}
-                      className="px-2 py-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[12px] font-semibold rounded cursor-pointer"
-                    >
-                      Yes
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteConfirm(null)}
-                      className="px-2 py-1 bg-surface-l3 hover:bg-surface-l4 text-theme-secondary text-[12px] font-medium rounded cursor-pointer"
-                    >
-                      No
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setDeleteConfirm(p.id)}
-                    className="px-3 py-1.5 text-[12px] font-medium text-theme-tertiary hover:text-red-400 rounded-md hover:bg-red-500/5 flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>Remove</span>
-                  </button>
-                )}
+                  Cancel
+                </Button>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            </CardContent>
+          </Card>
+        )}
 
-      {isLoading && (
-        <div className="p-6 bg-surface-l2 rounded-md text-center">
-          <Loader2 className="w-4 h-4 animate-spin mx-auto text-theme-tertiary" />
-          <p className="text-[13px] text-theme-tertiary mt-2">
-            Loading providers…
-          </p>
-        </div>
-      )}
+        {providers.length > 0 && (
+          <div className="flex flex-col gap-2.5">
+            {providers.map((p) => (
+              <div
+                key={p.id}
+                className="p-4 rounded-lg border border-border bg-surface-l2 flex flex-col gap-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex flex-col gap-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[14.5px] font-medium text-foreground">{p.provider}</span>
+                      {p.isDefault && <Badge variant="accent">Default</Badge>}
+                      {p.isShared && <Badge variant="secondary">Shared</Badge>}
+                    </div>
+                    <span className="text-[12.5px] text-muted-foreground font-mono">{p.model}</span>
+                  </div>
 
-      {!isLoading && providers.length === 0 && !isAdding && (
-        <div className="p-6 bg-surface-l2 rounded-md text-center">
-          <p className="text-[13px] text-theme-tertiary italic">
-            No AI providers configured. Add one to enable the AI assistant.
-          </p>
-        </div>
-      )}
-    </div>
+                  <Badge variant="outline" className="font-mono gap-1">
+                    <Key className="size-3 text-primary" />
+                    <span>Encrypted</span>
+                  </Badge>
+                </div>
+
+                {p.advanced && (
+                  <div className="flex flex-wrap items-center gap-4 text-[12px] text-muted-foreground font-mono">
+                    <span>temp: {p.advanced.temperature}</span>
+                    <span>top_p: {p.advanced.topP}</span>
+                    <span>max_tokens: {p.advanced.maxTokens}</span>
+                    <span>streaming: {p.advanced.streaming ? "on" : "off"}</span>
+                    <span>timeout: {p.advanced.timeout}s</span>
+                  </div>
+                )}
+
+                {p.endpoint && (
+                  <div className="text-[12px] text-muted-foreground font-mono truncate">{p.endpoint}</div>
+                )}
+
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => handleTest(p.id)}
+                    disabled={testingId === p.id}
+                  >
+                    {testingId === p.id ? <Spinner /> : <Flask />}
+                    <span>Test Connection</span>
+                  </Button>
+
+                  <Button type="button" variant="secondary" size="xs" onClick={() => startEdit(p)}>
+                    <PencilSimple />
+                    <span>Edit</span>
+                  </Button>
+
+                  {deleteConfirm === p.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[12px] text-destructive font-medium">Confirm delete?</span>
+                      <Button type="button" variant="danger" size="xs" onClick={() => handleDelete(p.id)}>
+                        Yes
+                      </Button>
+                      <Button type="button" variant="ghost" size="xs" onClick={() => setDeleteConfirm(null)}>
+                        No
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => setDeleteConfirm(p.id)}
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash />
+                      <span>Remove</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {isLoading && (
+          <div className="p-6 rounded-lg border border-border bg-surface-l2 flex flex-col items-center gap-2">
+            <Spinner />
+            <p className="text-[13px] text-muted-foreground">Loading providers…</p>
+          </div>
+        )}
+
+        {!isLoading && providers.length === 0 && !isAdding && (
+          <div className="p-6 rounded-lg border border-border bg-surface-l2 text-center">
+            <p className="text-[13px] text-muted-foreground italic">
+              No AI providers configured. Add one to enable the AI assistant.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
