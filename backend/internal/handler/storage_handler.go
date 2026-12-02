@@ -80,7 +80,7 @@ func (h *StorageHandler) objectExists(ctx context.Context, objectKey string) boo
 
 // serveObject streams an object with cache headers, honoring If-None-Match.
 func (h *StorageHandler) serveObject(c *gin.Context, objectKey, contentType, etag string) {
-	c.Header("Cache-Control", "public, max-age=31536000, immutable")
+	c.Header("Cache-Control", "private, max-age=31536000, immutable")
 	if etag != "" {
 		c.Header("ETag", etag)
 		if c.GetHeader("If-None-Match") == etag {
@@ -97,9 +97,8 @@ func (h *StorageHandler) serveObject(c *gin.Context, objectKey, contentType, eta
 	defer reader.Close()
 
 	c.Header("Content-Type", contentType)
-	if _, err := io.Copy(c.Writer, reader); err != nil {
-		c.AbortWithStatus(http.StatusNotFound)
-	}
+	c.Status(http.StatusOK)
+	_, _ = io.Copy(c.Writer, reader)
 }
 
 // serveGeneratedOrOriginal serves a generated webp key (preview/thumb) directly
@@ -218,13 +217,12 @@ func (h *StorageHandler) serveOriginal(c *gin.Context, relPath string, variantRe
 	// A variant request answered with the original must not be cached long-term,
 	// otherwise the generated variant would never be picked up once ready.
 	if variantReq {
-		c.Header("Cache-Control", "public, max-age=60")
+		c.Header("Cache-Control", "private, max-age=60")
 	} else {
-		c.Header("Cache-Control", "public, max-age=31536000, immutable")
+		c.Header("Cache-Control", "private, max-age=31536000, immutable")
 	}
-	if _, err := io.Copy(c.Writer, reader); err != nil {
-		c.AbortWithStatus(http.StatusNotFound)
-	}
+	c.Status(http.StatusOK)
+	_, _ = io.Copy(c.Writer, reader)
 }
 
 // getObjectReader opens a streaming reader for a stored object.

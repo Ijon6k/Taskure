@@ -11,6 +11,7 @@ import {
   Keyboard,
   SidebarSimple,
   Gear as SettingsIcon,
+  SignOut,
   X,
 } from "@phosphor-icons/react";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -20,6 +21,7 @@ import { ShortcutsModal } from "@/components/modals/shortcuts-modal";
 import { useProjects, useSeedDemo } from "@/lib/api";
 import { useUIStore } from "@/store/use-ui-store";
 import { useTheme } from "@/components/providers/theme-provider";
+import { useAuth } from "@/components/providers/auth-provider";
 
 interface SidebarProps {
   onOpenCreateProject?: () => void;
@@ -32,6 +34,7 @@ export function Sidebar({ onOpenCreateProject }: SidebarProps) {
     theme === "light" ? "/logotaskureblack.webp" : "/logotaskurewhite.webp";
   const { data: projects = [] } = useProjects();
   const seedDemoMutation = useSeedDemo();
+  const { user, isAdmin, logout } = useAuth();
   const [isLogoHovered, setIsLogoHovered] = useState(false);
 
   const openCreateProject = useUIStore((s) => s.openCreateProject);
@@ -233,19 +236,39 @@ export function Sidebar({ onOpenCreateProject }: SidebarProps) {
           )}
         </button>
 
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={handleSeed}
+            disabled={seedDemoMutation.isPending}
+            title={!isMobileView && isSidebarCollapsed ? "Seed Demo Data" : undefined}
+            aria-label={!isMobileView && isSidebarCollapsed ? "Seed Demo Data" : undefined}
+            className={`h-[36px] rounded-md flex items-center text-[13px] font-medium text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated transition-colors disabled:opacity-50 ${
+              !isMobileView && isSidebarCollapsed ? "w-[40px] justify-center" : "w-full px-3 gap-2.5"
+            }`}
+          >
+            <Database className="w-4 h-4 text-theme-secondary shrink-0" />
+            {(isMobileView || !isSidebarCollapsed) && (
+              <span>{seedDemoMutation.isPending ? "Seeding..." : "Seed Demo Data"}</span>
+            )}
+          </button>
+        )}
+
         <button
           type="button"
-          onClick={handleSeed}
-          disabled={seedDemoMutation.isPending}
-          title={!isMobileView && isSidebarCollapsed ? "Seed Demo Data" : undefined}
-          aria-label={!isMobileView && isSidebarCollapsed ? "Seed Demo Data" : undefined}
-          className={`h-[36px] rounded-md flex items-center text-[13px] font-medium text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated transition-colors disabled:opacity-50 ${
+          onClick={() => {
+            if (isMobileView) closeMobileMenu();
+            logout();
+          }}
+          title={!isMobileView && isSidebarCollapsed ? `Sign out (${user?.name || ""})` : undefined}
+          aria-label="Sign out"
+          className={`h-[36px] rounded-md flex items-center text-[13px] font-medium text-theme-secondary hover:text-semantic-danger hover:bg-theme-elevated transition-colors cursor-pointer ${
             !isMobileView && isSidebarCollapsed ? "w-[40px] justify-center" : "w-full px-3 gap-2.5"
           }`}
         >
-          <Database className="w-4 h-4 text-theme-secondary shrink-0" />
+          <SignOut className="w-4 h-4 shrink-0" />
           {(isMobileView || !isSidebarCollapsed) && (
-            <span>{seedDemoMutation.isPending ? "Seeding..." : "Seed Demo Data"}</span>
+            <span className="truncate">Sign out ({user?.name || "User"})</span>
           )}
         </button>
       </div>

@@ -28,6 +28,12 @@ func Logger(logger zerolog.Logger) gin.HandlerFunc {
 		method := c.Request.Method
 		statusCode := c.Writer.Status()
 
+		// Suppress high-frequency idle polling / healthcheck info logs unless slow or errored.
+		if statusCode < 400 && latency < 200*time.Millisecond &&
+			(path == "/health" || path == "/api/ai/outbox/pending") {
+			return
+		}
+
 		if rawQuery != "" {
 			path = path + "?" + rawQuery
 		}

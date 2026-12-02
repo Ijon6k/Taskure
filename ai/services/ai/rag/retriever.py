@@ -50,6 +50,7 @@ class Retriever:
             payload = await self._api.rag_search(
                 query_embedding=query_embedding,
                 project_id=project_id,
+                query=query,
                 top_k=top_k,
                 similarity_threshold=similarity_threshold,
             )

@@ -12,6 +12,7 @@ type NotebookRepository interface {
 	// ListByProject returns page summaries (title + ordering) without the heavy
 	// markdown content; callers fetch the full page separately.
 	ListByProject(projectID string) ([]models.NotebookPage, error)
+	ListByProjectWithContent(projectID string, limit int) ([]models.NotebookPage, error)
 	FindByID(id string) (*models.NotebookPage, error)
 	Update(page *models.NotebookPage, updates map[string]interface{}) error
 	Delete(id string) error
@@ -49,7 +50,19 @@ func (r *notebookRepository) ListByProject(projectID string) ([]models.NotebookP
 	return pages, err
 }
 
-// FindByID loads one page by internal id or public NanoID.
+// ListByProjectWithContent loads pages including markdown content (bounded by limit) for AI context loading.
+func (r *notebookRepository) ListByProjectWithContent(projectID string, limit int) ([]models.NotebookPage, error) {
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+	var pages []models.NotebookPage
+	err := r.db.
+		Where("project_id = ?", projectID).
+		Order("is_pinned DESC, position ASC, created_at ASC").
+		Limit(limit).
+		Find(&pages).Error
+	return pages, err
+}
 func (r *notebookRepository) FindByID(id string) (*models.NotebookPage, error) {
 	var page models.NotebookPage
 	query := r.db.Model(&models.NotebookPage{})

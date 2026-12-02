@@ -2,6 +2,7 @@
 package config
 
 import (
+	"log"
 	"os"
 	"strconv"
 )
@@ -14,6 +15,8 @@ type Config struct {
 	JWTSecret    string
 	JWTExpiryHrs int
 	CORSOrigins  string
+	CookieSecure bool
+	StrictSecrets bool
 
 	PostgresHost     string
 	PostgresPort     string
@@ -28,9 +31,14 @@ type Config struct {
 	MinIOPublicURL string
 	MinIOUseSSL    bool
 
-	OpenAIKey     string
-	AnthropicKey  string
-	EncryptionKey string
+	OpenAIKey          string
+	AnthropicKey       string
+	EncryptionKey      string
+	InternalToken      string
+	AllowLocalLLMHosts bool
+
+	AdminEmail    string
+	AdminPassword string
 
 	// VariantWorkers is the number of concurrent background image-variant
 	// workers. Each holds the decoded bitmap of one image, so keep this small
@@ -40,15 +48,24 @@ type Config struct {
 	AIServiceURL string
 }
 
+var weakSecretValues = map[string]bool{
+	"":                                             true,
+	"changeme":                                     true,
+	"changeme-use-a-long-random-secret-min-32-chars": true,
+	"dev-encryption-key-32-bytes!!":                true,
+}
+
 // Load reads configuration from env vars, falling back to defaults.
 func Load() Config {
 	cfg := Config{
-		AppEnv:       getenv("APP_ENV", "development"),
-		APIHost:      getenv("API_HOST", "0.0.0.0"),
-		APIPort:      getenv("API_PORT", "4000"),
-		JWTSecret:    getenv("JWT_SECRET", "changeme-use-a-long-random-secret-min-32-chars"),
-		JWTExpiryHrs: 72,
-		CORSOrigins:  getenv("API_CORS_ORIGINS", "http://localhost:3000,http://localhost:8080"),
+		AppEnv:        getenv("APP_ENV", "development"),
+		APIHost:       getenv("API_HOST", "0.0.0.0"),
+		APIPort:       getenv("API_PORT", "4000"),
+		JWTSecret:     getenv("JWT_SECRET", "changeme-use-a-long-random-secret-min-32-chars"),
+		JWTExpiryHrs:  72,
+		CORSOrigins:   getenv("API_CORS_ORIGINS", "http://localhost:3000,http://localhost:8080,http://localhost:1106"),
+		CookieSecure:  getenv("COOKIE_SECURE", "false") == "true",
+		StrictSecrets: getenv("STRICT_SECRETS", "false") == "true",
 
 		PostgresHost:     getenv("POSTGRES_HOST", "localhost"),
 		PostgresPort:     getenv("POSTGRES_PORT", "5432"),
@@ -63,9 +80,14 @@ func Load() Config {
 		MinIOPublicURL: getenvFirst([]string{"S3_PUBLIC_URL", "MINIO_PUBLIC_URL"}, "/storage/kanban-uploads"),
 		MinIOUseSSL:    getenvFirst([]string{"S3_USE_SSL", "MINIO_USE_SSL"}, "false") == "true",
 
-		OpenAIKey:     getenv("OPENAI_API_KEY", ""),
-		AnthropicKey:  getenv("ANTHROPIC_API_KEY", ""),
-		EncryptionKey: getenv("ENCRYPTION_KEY", ""),
+		OpenAIKey:          getenv("OPENAI_API_KEY", ""),
+		AnthropicKey:       getenv("ANTHROPIC_API_KEY", ""),
+		EncryptionKey:      getenv("ENCRYPTION_KEY", ""),
+		InternalToken:      getenv("INTERNAL_SERVICE_TOKEN", "taskure-internal-dev-token"),
+		AllowLocalLLMHosts: getenv("ALLOW_LOCAL_LLM_HOSTS", "true") == "true",
+
+		AdminEmail:    getenv("ADMIN_EMAIL", ""),
+		AdminPassword: getenv("ADMIN_PASSWORD", ""),
 
 		VariantWorkers: 2,
 		AIServiceURL:   getenv("AI_SERVICE_URL", "http://ai:5000"),
@@ -75,6 +97,31 @@ func Load() Config {
 			cfg.VariantWorkers = n
 		}
 	}
+
+	if cfg.AppEnv == "production" {
+		if weakSecretValues[cfg.JWTSecret] || len(cfg.JWTSecret) < 32 {
+			msg := "SECURITY WARNING: JWT_SECRET is default or shorter than 32 chars; set a strong random JWT_SECRET in .env"
+			if cfg.StrictSecrets {
+				log.Fatal(msg)
+			}
+			log.Println(msg)
+		}
+		if weakSecretValues[cfg.EncryptionKey] {
+			msg := "SECURITY WARNING: ENCRYPTION_KEY is unset or using the development fallback; set a random 32-char ENCRYPTION_KEY in .env"
+			if cfg.StrictSecrets {
+				log.Fatal(msg)
+			}
+			log.Println(msg)
+		}
+		if cfg.InternalToken == "taskure-internal-dev-token" {
+			msg := "SECURITY WARNING: INTERNAL_SERVICE_TOKEN is using the default dev token; set a random secret in .env"
+			if cfg.StrictSecrets {
+				log.Fatal(msg)
+			}
+			log.Println(msg)
+		}
+	}
+
 	return cfg
 }
 

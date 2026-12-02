@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Ijon6k/Taskure/apps/api/internal/domain"
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"gorm.io/gorm"
 )
@@ -136,14 +137,20 @@ func (s *toolExecutionService) executeGeneratePlanTool(params map[string]interfa
 				createdColumns++
 			}
 
-			for _, t := range phase.Tasks {
+			taskBasePos := len(col.Tasks)
+			for taskIdx, t := range phase.Tasks {
+				prio := strings.ToLower(strings.TrimSpace(t.Priority))
+				if !validTaskPriorities[prio] {
+					prio = "medium"
+				}
 				task := models.Task{
 					Title:       t.Title,
 					Description: t.Description,
-					Priority:    t.Priority,
+					Priority:    prio,
 					ColumnID:    col.ID,
 					ProjectID:   projectUUID,
 					Status:      "todo",
+					Position:    taskBasePos + taskIdx,
 				}
 				if err := tx.Create(&task).Error; err != nil {
 					return err
@@ -168,7 +175,10 @@ func (s *toolExecutionService) executeGeneratePlanTool(params map[string]interfa
 				}
 			}
 		}
-		return nil
+		return domain.EmitEvent(s.db, tx, "project", projectUUID, "project.updated", map[string]string{
+			"project_id": projectUUID,
+			"summary":    fmt.Sprintf("Generated %d columns, %d tasks via AI plan", createdColumns, createdTasks),
+		})
 	})
 	if err != nil {
 		return nil, err

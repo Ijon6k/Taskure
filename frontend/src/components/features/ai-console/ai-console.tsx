@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef, memo } from "react";
+import { useCallback, useEffect, useRef, memo } from "react";
 import { useAIConsoleStore, createUserMessage, createAssistantPlaceholder } from "./store";
 import { ModeSelector } from "./mode-selector";
 import { MessageStream } from "./message-stream";
@@ -32,12 +32,13 @@ export const AIConsole = memo(function AIConsole() {
   const setError = useAIConsoleStore((s) => s.setError);
   const setContextUsage = useAIConsoleStore((s) => s.setContextUsage);
 
-  const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const conversations = useAIConsoleStore((s) => s.conversations);
+  const setConversations = useAIConsoleStore((s) => s.setConversations);
+  const prependConversation = useAIConsoleStore((s) => s.prependConversation);
+  const removeConversation = useAIConsoleStore((s) => s.removeConversation);
   const activeConvId = useAIConsoleStore((s) => s.activeConversationId);
   const setActiveConvId = useAIConsoleStore((s) => s.setActiveConversationId);
 
-  // Fetch conversations for the current project. When switching projects,
-  // reset all session state so sessions are never mixed across projects.
   const prevProjectIdRef = useRef<string>("");
 
   // Fetch conversations for the current project. Reset state ONLY when switching projects.
@@ -59,7 +60,7 @@ export const AIConsole = memo(function AIConsole() {
       .catch((e) => {
         console.warn("Failed to load conversations", e);
       });
-  }, [projectId, setActiveConvId, clearMessages, setError, setContextUsage]);
+  }, [projectId, setConversations, setActiveConvId, clearMessages, setError, setContextUsage]);
 
   const handleSelectConversation = useCallback((id: string) => {
     setActiveConvId(id);
@@ -96,20 +97,20 @@ export const AIConsole = memo(function AIConsole() {
         mode: newConv.mode,
         updatedAt: newConv.updated_at,
       };
-      setConversations((prev) => [convItem, ...prev]);
+      prependConversation(convItem);
       setActiveConvId(convItem.id);
       clearMessages();
     } catch (e) {
       toast.error("Failed to create conversation");
       console.warn("Failed to create conversation", e);
     }
-  }, [projectId, mode, clearMessages, setActiveConvId]);
+  }, [projectId, mode, clearMessages, prependConversation, setActiveConvId]);
 
   const handleDeleteConversation = useCallback(
     async (id: string) => {
       try {
         await conversationsService.delete(id);
-        setConversations((prev) => prev.filter((c) => c.id !== id));
+        removeConversation(id);
         if (activeConvId === id) {
           setActiveConvId(null);
           clearMessages();
@@ -120,7 +121,7 @@ export const AIConsole = memo(function AIConsole() {
         console.warn("Failed to delete conversation", e);
       }
     },
-    [activeConvId, clearMessages, setActiveConvId]
+    [activeConvId, clearMessages, removeConversation, setActiveConvId]
   );
 
   const isHistorySidebarOpen = useAIConsoleStore((s) => s.isHistorySidebarOpen);

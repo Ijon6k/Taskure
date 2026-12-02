@@ -14,6 +14,7 @@ import (
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"github.com/Ijon6k/Taskure/apps/api/internal/repository"
 	"github.com/Ijon6k/Taskure/apps/api/internal/storage"
+	"github.com/Ijon6k/Taskure/apps/api/internal/util"
 	"github.com/Ijon6k/Taskure/apps/api/internal/viewmodels"
 	"github.com/google/uuid"
 	"gorm.io/datatypes"
@@ -86,7 +87,7 @@ func (s *projectService) UploadResource(ctx context.Context, projectIDOrPublicID
 		"url":         uploadResult.PublicURL,
 		"preview_url": previewURL,
 		"type":        resType,
-		"size":        formatFileSize(fileSize),
+		"size":        util.FormatFileSize(fileSize),
 		"mime_type":   contentType,
 		"created_at":  time.Now().Format(time.RFC3339),
 		"object_key":  uploadResult.ObjectKey,
@@ -192,9 +193,11 @@ func (s *projectService) DeleteResource(ctx context.Context, projectIDOrPublicID
 
 	if targetObjectKey != "" && s.storage != nil {
 		_ = s.variantJobs.DeleteByObjectKeys([]string{targetObjectKey})
-		_ = s.storage.DeleteFile(context.Background(), targetObjectKey)
+		cleanCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		_ = s.storage.DeleteFile(cleanCtx, targetObjectKey)
 		for _, key := range storage.RelatedKeys(targetObjectKey) {
-			_ = s.storage.DeleteFile(context.Background(), key)
+			_ = s.storage.DeleteFile(cleanCtx, key)
 		}
 	}
 

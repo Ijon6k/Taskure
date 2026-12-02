@@ -58,6 +58,11 @@ interface AIConsoleState {
   activeConversationId: string | null;
   setActiveConversationId: (id: string | null) => void;
 
+  conversations: Array<{ id: string; title: string; mode: AIMode; updatedAt: string }>;
+  setConversations: (items: Array<{ id: string; title: string; mode: AIMode; updatedAt: string }>) => void;
+  prependConversation: (item: { id: string; title: string; mode: AIMode; updatedAt: string }) => void;
+  removeConversation: (id: string) => void;
+
   mode: AIMode;
   setMode: (mode: AIMode) => void;
 
@@ -122,6 +127,17 @@ export const useAIConsoleStore = create<AIConsoleState>((set) => ({
 
   activeConversationId: null,
   setActiveConversationId: (activeConversationId) => set({ activeConversationId }),
+
+  conversations: [],
+  setConversations: (conversations) => set({ conversations }),
+  prependConversation: (item) =>
+    set((s) => ({
+      conversations: [item, ...s.conversations.filter((c) => c.id !== item.id)],
+    })),
+  removeConversation: (id) =>
+    set((s) => ({
+      conversations: s.conversations.filter((c) => c.id !== id),
+    })),
 
   mode: "thinking",
   setMode: (mode) => set({ mode }),

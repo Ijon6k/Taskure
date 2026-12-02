@@ -46,13 +46,11 @@ func (s *toolExecutionService) executeNotebookTool(toolName string, params map[s
 			return nil, fmt.Errorf("notebook.update requires notebook_id")
 		}
 		input := UpdateNotebookPageInput{}
-		if v, ok := params["title"]; ok {
-			t := v.(string)
-			input.Title = &t
+		if v, ok := params["title"].(string); ok {
+			input.Title = &v
 		}
-		if v, ok := params["content"]; ok {
-			c := v.(string)
-			input.Content = &c
+		if v, ok := params["content"].(string); ok {
+			input.Content = &v
 		}
 		return s.notebookService.UpdatePage(notebookID, input)
 	case "notebook_delete":

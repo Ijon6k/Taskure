@@ -92,7 +92,7 @@ func (s *toolExecutionService) Execute(toolName string, params map[string]interf
 	case toolName == "kanban_generate_plan":
 		return s.executeGeneratePlanTool(params, projectID)
 	case toolName == "index":
-		return s.executeIndexTool(params)
+		return s.executeIndexTool(params, projectID)
 	default:
 		return nil, fmt.Errorf("unknown tool: %s", toolName)
 	}

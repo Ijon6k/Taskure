@@ -71,7 +71,7 @@ func TestServeGeneratedVariant(t *testing.T) {
 	if got := rec.Body.String(); got != "webp-bytes" {
 		t.Errorf("body = %q, want variant bytes", got)
 	}
-	if got := rec.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
+	if got := rec.Header().Get("Cache-Control"); got != "private, max-age=31536000, immutable" {
 		t.Errorf("cache control = %q, want immutable", got)
 	}
 	if rec.Header().Get("ETag") == "" {
@@ -107,7 +107,7 @@ func TestServeOriginalImmutable(t *testing.T) {
 	if got := rec.Body.String(); got != "original-bytes" {
 		t.Errorf("body = %q, want original bytes", got)
 	}
-	if got := rec.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
+	if got := rec.Header().Get("Cache-Control"); got != "private, max-age=31536000, immutable" {
 		t.Errorf("cache control = %q, want immutable", got)
 	}
 	if got := rec.Header().Get("Content-Type"); got != "image/png" {

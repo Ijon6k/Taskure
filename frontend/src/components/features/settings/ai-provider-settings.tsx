@@ -6,13 +6,14 @@ import {
   Trash2,
   Settings2,
   FlaskConical,
-  Eye,
-  EyeOff,
+  KeyRound,
+  Pencil,
   Loader2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { providersService, type ProviderConfig } from "@/lib/api/services/providers.service";
+import { useAuth } from "@/components/providers/auth-provider";
 import {
   Select,
   SelectTrigger,
@@ -25,9 +26,9 @@ interface ProviderEntry {
   id: string;
   provider: string;
   model: string;
-  apiKey: string;
   endpoint?: string;
   isDefault: boolean;
+  isShared: boolean;
   advanced?: {
     temperature?: number;
     topP?: number;
@@ -42,8 +43,8 @@ function fromApiConfig(cfg: ProviderConfig): ProviderEntry {
     id: cfg.id,
     provider: cfg.provider,
     model: cfg.model,
-    apiKey: "",
     isDefault: cfg.is_default,
+    isShared: Boolean(cfg.is_shared),
   };
 
   if (cfg.endpoint !== undefined && cfg.endpoint !== null && cfg.endpoint !== "") {
@@ -82,20 +83,15 @@ const EMPTY_ADVANCED = {
   timeout: 60,
 };
 
-function maskKey(key: string): string {
-  if (key.length <= 8) return "••••••••";
-  return key.slice(0, 4) + "••••" + key.slice(-4);
-}
-
 export function AIProviderSettings() {
+  const { isAdmin } = useAuth();
   const [providers, setProviders] = useState<ProviderEntry[]>([]);
   const [isAdding, setIsAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
-  const [showKeys, setShowKeys] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch providers on mount
   useEffect(() => {
     providersService
       .list()
@@ -123,6 +119,7 @@ export function AIProviderSettings() {
   const [formModel, setFormModel] = useState("");
   const [formEndpoint, setFormEndpoint] = useState("");
   const [formIsDefault, setFormIsDefault] = useState(false);
+  const [formIsShared, setFormIsShared] = useState(true);
   const [formAdvanced, setFormAdvanced] = useState(false);
   const [formAdvConfig, setFormAdvConfig] = useState({ ...EMPTY_ADVANCED });
 
@@ -132,42 +129,82 @@ export function AIProviderSettings() {
     setFormModel("");
     setFormEndpoint("");
     setFormIsDefault(false);
+    setFormIsShared(true);
     setFormAdvanced(false);
     setFormAdvConfig({ ...EMPTY_ADVANCED });
+    setEditingId(null);
   }, []);
 
-  const handleAdd = useCallback(async () => {
-    if (!formProvider || !formApiKey || !formModel) return;
+  const startEdit = useCallback((p: ProviderEntry) => {
+    setEditingId(p.id);
+    setFormProvider(p.provider);
+    setFormApiKey("");
+    setFormModel(p.model);
+    setFormEndpoint(p.endpoint || "");
+    setFormIsDefault(p.isDefault);
+    setFormIsShared(p.isShared);
+    if (p.advanced) {
+      setFormAdvanced(true);
+      setFormAdvConfig({
+        temperature: p.advanced.temperature ?? EMPTY_ADVANCED.temperature,
+        topP: p.advanced.topP ?? EMPTY_ADVANCED.topP,
+        maxTokens: p.advanced.maxTokens ?? EMPTY_ADVANCED.maxTokens,
+        streaming: p.advanced.streaming ?? EMPTY_ADVANCED.streaming,
+        timeout: p.advanced.timeout ?? EMPTY_ADVANCED.timeout,
+      });
+    } else {
+      setFormAdvanced(false);
+      setFormAdvConfig({ ...EMPTY_ADVANCED });
+    }
+    setIsAdding(true);
+  }, []);
+
+  const handleSave = useCallback(async () => {
+    if (!formProvider || !formModel) return;
+    if (!editingId && !formApiKey) return;
+
+    const advPayload = formAdvanced
+      ? {
+          temperature: formAdvConfig.temperature,
+          top_p: formAdvConfig.topP,
+          max_tokens: formAdvConfig.maxTokens,
+          streaming: formAdvConfig.streaming,
+          timeout: formAdvConfig.timeout,
+        }
+      : undefined;
 
     try {
-      await providersService.create({
-        provider: formProvider,
-        api_key: formApiKey,
-        model: formModel,
-        ...(formEndpoint ? { endpoint: formEndpoint } : {}),
-        is_default: formIsDefault,
-        ...(formAdvanced
-          ? {
-              config: {
-                temperature: formAdvConfig.temperature,
-                top_p: formAdvConfig.topP,
-                max_tokens: formAdvConfig.maxTokens,
-                streaming: formAdvConfig.streaming,
-                timeout: formAdvConfig.timeout,
-              },
-            }
-          : {}),
-      });
+      if (editingId) {
+        await providersService.update(editingId, {
+          provider: formProvider,
+          model: formModel,
+          ...(formApiKey ? { api_key: formApiKey } : {}),
+          endpoint: formEndpoint,
+          is_default: formIsDefault,
+          ...(isAdmin ? { is_shared: formIsShared } : {}),
+          ...(advPayload ? { config: advPayload } : {}),
+        });
+        toast.success(`Provider "${formProvider}" updated.`);
+      } else {
+        await providersService.create({
+          provider: formProvider,
+          api_key: formApiKey,
+          model: formModel,
+          ...(formEndpoint ? { endpoint: formEndpoint } : {}),
+          is_default: formIsDefault,
+          ...(isAdmin ? { is_shared: formIsShared } : {}),
+          ...(advPayload ? { config: advPayload } : {}),
+        });
+        toast.success(`Provider "${formProvider}" added.`);
+      }
 
       resetForm();
       setIsAdding(false);
-      toast.success(`Provider "${formProvider}" added.`);
       refreshProviders();
     } catch (e) {
-      toast.error("Failed to create provider");
-      console.warn("Failed to create provider", e);
+      toast.error((e as Error).message || "Failed to save provider");
     }
-  }, [formProvider, formApiKey, formModel, formEndpoint, formIsDefault, formAdvanced, formAdvConfig, resetForm, refreshProviders]);
+  }, [editingId, formProvider, formApiKey, formModel, formEndpoint, formIsDefault, formIsShared, formAdvanced, formAdvConfig, isAdmin, resetForm, refreshProviders]);
 
   const handleDelete = useCallback(async (id: string) => {
     try {
@@ -176,8 +213,7 @@ export function AIProviderSettings() {
       toast.success("Provider removed.");
       refreshProviders();
     } catch (e) {
-      toast.error("Failed to remove provider");
-      console.warn("Failed to remove provider", e);
+      toast.error((e as Error).message || "Failed to remove provider");
     }
   }, [refreshProviders]);
 
@@ -187,20 +223,10 @@ export function AIProviderSettings() {
       await providersService.test(id);
       toast.success("Connection test passed.");
     } catch (e) {
-      toast.error("Connection test failed");
-      console.warn("Connection test failed", e);
+      toast.error((e as Error).message || "Connection test failed");
     } finally {
       setTestingId(null);
     }
-  }, []);
-
-  const toggleShowKey = useCallback((id: string) => {
-    setShowKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   }, []);
 
   return (
@@ -211,15 +237,20 @@ export function AIProviderSettings() {
             AI Providers
           </h3>
           <p className="text-[14px] text-theme-secondary mt-0.5">
-            Configure API keys and model settings for external AI providers.
+            Configure encrypted API keys and model settings for external AI providers.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => {
-            resetForm();
-            setIsAdding(!isAdding);
+            if (isAdding) {
+              resetForm();
+              setIsAdding(false);
+            } else {
+              resetForm();
+              setIsAdding(true);
+            }
           }}
           className="px-3.5 py-2 rounded-md bg-surface-l2 hover:bg-surface-l3 text-brand-accent text-[13px] font-medium flex items-center gap-2 transition-colors cursor-pointer"
         >
@@ -228,16 +259,19 @@ export function AIProviderSettings() {
         </button>
       </div>
 
-      {/* Add Provider Form */}
+      {/* Add / Edit Provider Form */}
       {isAdding && (
         <div className="p-4 bg-surface-l2 rounded-md space-y-4 animate-in fade-in duration-150">
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-semibold text-theme-primary uppercase tracking-wider">
-              New Provider
+              {editingId ? "Edit Provider" : "New Provider"}
             </span>
             <button
               type="button"
-              onClick={() => setIsAdding(false)}
+              onClick={() => {
+                resetForm();
+                setIsAdding(false);
+              }}
               className="p-1 rounded hover:bg-surface-l3 text-theme-tertiary hover:text-theme-primary transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -245,7 +279,6 @@ export function AIProviderSettings() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {/* Provider Select */}
             <div className="space-y-1.5">
               <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
                 Provider
@@ -264,7 +297,6 @@ export function AIProviderSettings() {
               </Select>
             </div>
 
-            {/* Model */}
             <div className="space-y-1.5">
               <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
                 Model
@@ -278,22 +310,20 @@ export function AIProviderSettings() {
               />
             </div>
 
-            {/* API Key */}
             <div className="space-y-1.5">
               <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
-                API Key
+                API Key {editingId && <span className="text-theme-tertiary/60">(leave blank to keep)</span>}
               </label>
               <input
                 type="password"
                 value={formApiKey}
                 onChange={(e) => setFormApiKey(e.target.value)}
-                placeholder="sk-..."
+                placeholder={editingId ? "•••••••• (unchanged)" : "sk-..."}
                 autoComplete="off"
                 className="w-full bg-surface-l3 border border-theme-subtle rounded-md px-3 py-2 text-[14px] text-theme-primary placeholder:text-theme-tertiary outline-none focus:ring-2 focus:ring-brand-accent/20"
               />
             </div>
 
-            {/* Endpoint */}
             <div className="space-y-1.5">
               <label className="text-[12px] font-medium text-theme-tertiary uppercase tracking-wider">
                 Endpoint <span className="text-theme-tertiary/60">(optional)</span>
@@ -308,8 +338,7 @@ export function AIProviderSettings() {
             </div>
           </div>
 
-          {/* Default + Advanced toggle row */}
-          <div className="flex items-center gap-4 pt-1">
+          <div className="flex flex-wrap items-center gap-4 pt-1">
             <label className="flex items-center gap-2 text-[13px] text-theme-secondary cursor-pointer">
               <input
                 type="checkbox"
@@ -319,6 +348,18 @@ export function AIProviderSettings() {
               />
               Set as default
             </label>
+
+            {isAdmin && (
+              <label className="flex items-center gap-2 text-[13px] text-theme-secondary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formIsShared}
+                  onChange={(e) => setFormIsShared(e.target.checked)}
+                  className="rounded bg-surface-l3 border-theme-subtle text-brand-accent"
+                />
+                Share with workspace members
+              </label>
+            )}
 
             <button
               type="button"
@@ -332,7 +373,6 @@ export function AIProviderSettings() {
             </button>
           </div>
 
-          {/* Advanced config */}
           {formAdvanced && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 p-4 bg-surface-l3 rounded-md">
               <div className="space-y-1.5">
@@ -443,19 +483,21 @@ export function AIProviderSettings() {
             </div>
           )}
 
-          {/* Submit */}
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"
-              onClick={handleAdd}
-              disabled={!formProvider || !formApiKey || !formModel}
+              onClick={handleSave}
+              disabled={!formProvider || !formModel || (!editingId && !formApiKey)}
               className="px-4 py-2 bg-brand-accent hover:bg-brand-accent-hover text-slate-950 font-semibold text-[13px] rounded-md transition-all disabled:opacity-40 cursor-pointer"
             >
-              Save Provider
+              {editingId ? "Update Provider" : "Save Provider"}
             </button>
             <button
               type="button"
-              onClick={() => setIsAdding(false)}
+              onClick={() => {
+                resetForm();
+                setIsAdding(false);
+              }}
               className="px-4 py-2 text-[13px] font-medium text-theme-secondary hover:text-theme-primary bg-surface-l3 hover:bg-surface-l4 rounded-md transition-colors cursor-pointer"
             >
               Cancel
@@ -472,7 +514,7 @@ export function AIProviderSettings() {
               key={p.id}
               className="p-4 bg-surface-l2 rounded-md space-y-3"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div>
                     <div className="flex items-center gap-2">
@@ -484,6 +526,11 @@ export function AIProviderSettings() {
                           Default
                         </span>
                       )}
+                      {p.isShared && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-surface-l3 text-theme-secondary uppercase tracking-wider">
+                          Shared
+                        </span>
+                      )}
                     </div>
                     <span className="text-[13px] text-theme-secondary font-mono">
                       {p.model}
@@ -491,55 +538,28 @@ export function AIProviderSettings() {
                   </div>
                 </div>
 
-                {/* Key display */}
-                <div className="flex items-center gap-2">
-                  <code className="text-[13px] text-theme-tertiary font-mono bg-surface-l3 px-2 py-1 rounded">
-                    {showKeys.has(p.id) ? p.apiKey : maskKey(p.apiKey)}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => toggleShowKey(p.id)}
-                    className="p-1 rounded hover:bg-surface-l3 text-theme-tertiary hover:text-theme-secondary transition-colors cursor-pointer"
-                    title={showKeys.has(p.id) ? "Hide key" : "Show key"}
-                  >
-                    {showKeys.has(p.id) ? (
-                      <EyeOff className="w-3.5 h-3.5" />
-                    ) : (
-                      <Eye className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
+                <span className="inline-flex items-center gap-1.5 text-[12px] text-theme-tertiary font-mono bg-surface-l3 px-2.5 py-1 rounded">
+                  <KeyRound className="w-3 h-3 text-brand-accent" />
+                  <span>Encrypted</span>
+                </span>
               </div>
 
-              {/* Advanced info */}
               {p.advanced && (
-                <div className="flex items-center gap-4 text-[12px] text-theme-tertiary">
-                  <span>
-                    temp: {p.advanced.temperature}
-                  </span>
-                  <span>
-                    top_p: {p.advanced.topP}
-                  </span>
-                  <span>
-                    max_tokens: {p.advanced.maxTokens}
-                  </span>
-                  <span>
-                    streaming: {p.advanced.streaming ? "on" : "off"}
-                  </span>
-                  <span>
-                    timeout: {p.advanced.timeout}s
-                  </span>
+                <div className="flex flex-wrap items-center gap-4 text-[12px] text-theme-tertiary">
+                  <span>temp: {p.advanced.temperature}</span>
+                  <span>top_p: {p.advanced.topP}</span>
+                  <span>max_tokens: {p.advanced.maxTokens}</span>
+                  <span>streaming: {p.advanced.streaming ? "on" : "off"}</span>
+                  <span>timeout: {p.advanced.timeout}s</span>
                 </div>
               )}
 
-              {/* Endpoint if set */}
               {p.endpoint && (
                 <div className="text-[12px] text-theme-tertiary font-mono truncate">
                   {p.endpoint}
                 </div>
               )}
 
-              {/* Actions */}
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -553,6 +573,15 @@ export function AIProviderSettings() {
                     <FlaskConical className="w-3 h-3" />
                   )}
                   <span>Test Connection</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => startEdit(p)}
+                  className="px-3 py-1.5 bg-surface-l3 hover:bg-surface-l4 text-theme-secondary hover:text-theme-primary text-[12px] font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Pencil className="w-3 h-3" />
+                  <span>Edit</span>
                 </button>
 
                 {deleteConfirm === p.id ? (

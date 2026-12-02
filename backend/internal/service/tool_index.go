@@ -8,8 +8,10 @@ import (
 	"gorm.io/datatypes"
 )
 
-func (s *toolExecutionService) executeIndexTool(params map[string]interface{}) (interface{}, error) {
-	projectID, _ := params["project_id"].(string)
+func (s *toolExecutionService) executeIndexTool(params map[string]interface{}, projectID string) (interface{}, error) {
+	if projectID == "" {
+		projectID = strParam(params, "project_id")
+	}
 	if projectID == "" {
 		return nil, fmt.Errorf("index requires project_id")
 	}
@@ -19,6 +21,9 @@ func (s *toolExecutionService) executeIndexTool(params map[string]interface{}) (
 	}
 
 	sourceType, _ := params["source_type"].(string)
+	if sourceType == "" {
+		sourceType = "document"
+	}
 	sourceID, _ := params["source_id"].(string)
 	rawChunks, ok := params["chunks"].([]interface{})
 	if !ok {

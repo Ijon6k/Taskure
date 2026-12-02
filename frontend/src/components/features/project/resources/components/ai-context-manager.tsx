@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus, Code, Database, BookOpen, Trash2, CheckCircle2, FileText } from "lucide-react";
 import { ProjectContextData } from "@/lib/api";
+import { apiClient } from "@/lib/api/client";
 import { toast } from "sonner";
 import {
   Select,
@@ -12,9 +13,33 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 
+interface ApiContextRecord {
+  id: string;
+  content: string;
+  context_type: string;
+  project_id: string;
+  metadata?: { title?: string; doc_type?: string };
+  created_at: string;
+}
+
 interface AiContextManagerProps {
   projectId: string;
   contexts?: ProjectContextData[] | undefined;
+}
+
+function toDisplayDoc(rec: ApiContextRecord, fallbackProjectId: string): ProjectContextData {
+  const titleFromMeta = rec.metadata?.title;
+  const idx = rec.content.indexOf(": ");
+  const derivedTitle = titleFromMeta || (idx > 0 ? rec.content.slice(0, idx) : "Project Document");
+  const derivedBody = !titleFromMeta && idx > 0 ? rec.content.slice(idx + 2) : rec.content;
+  return {
+    id: rec.id,
+    title: derivedTitle,
+    content: derivedBody,
+    context_type: rec.metadata?.doc_type || rec.context_type || "document",
+    project_id: rec.project_id || fallbackProjectId,
+    created_at: rec.created_at,
+  };
 }
 
 export function AiContextManager({
@@ -27,91 +52,57 @@ export function AiContextManager({
   const [docContent, setDocContent] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [docList, setDocList] = useState<ProjectContextData[]>(contexts);
 
-  const storageKey = `kanban_ai_context_${projectId}`;
-
-  const [docList, setDocList] = useState<ProjectContextData[]>(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch {
-          // ignore parsing error
-        }
-      }
+  const loadDocs = useCallback(async () => {
+    if (!projectId) return;
+    try {
+      const res = await apiClient.get<ApiContextRecord[]>(`/projects/${projectId}/contexts`);
+      setDocList((res.data || []).map((r) => toDisplayDoc(r, projectId)));
+    } catch {
+      // Keep fallback contexts if request fails
     }
-    return contexts.length > 0 ? contexts : [];
-  });
+  }, [projectId]);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        try {
-          setDocList(JSON.parse(saved));
-          return;
-        } catch {
-          // ignore parsing error
-        }
-      }
-    }
-    setDocList(contexts.length > 0 ? contexts : []);
-  }, [projectId, storageKey]);
-
-  const saveToLocal = (docs: ProjectContextData[]) => {
-    setDocList(docs);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(storageKey, JSON.stringify(docs));
-    }
-  };
+    loadDocs();
+  }, [loadDocs]);
 
   const handleCreateDoc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!docTitle.trim() || !docContent.trim()) return;
 
     setIsSaving(true);
-    const newDoc: ProjectContextData = {
-      id: "ctx-" + Date.now(),
-      title: docTitle.trim(),
-      content: docContent.trim(),
-      context_type: docType,
-      project_id: projectId,
-      created_at: new Date().toISOString(),
-    };
-
     try {
-      await fetch("/api/ai/rag/context", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: `${docTitle.trim()}: ${docContent.trim()}`,
-          project_id: projectId,
-          context_type: "project",
-          metadata: { title: docTitle.trim(), doc_type: docType },
-        }),
-      }).catch(() => {
-        // AI service optional
+      const res = await apiClient.post<ApiContextRecord>(`/projects/${projectId}/contexts`, {
+        title: docTitle.trim(),
+        content: docContent.trim(),
+        context_type: docType,
+        metadata: { title: docTitle.trim(), doc_type: docType },
       });
-    } catch {
-      // offline fallback
+      const created = toDisplayDoc(res.data, projectId);
+      setDocList((prev) => [created, ...prev]);
+      setDocTitle("");
+      setDocContent("");
+      setIsAdding(false);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+      toast.success("Document indexed to AI knowledge base!");
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to save AI context document");
+    } finally {
+      setIsSaving(false);
     }
-
-    const updated = [newDoc, ...docList];
-    saveToLocal(updated);
-    setDocTitle("");
-    setDocContent("");
-    setIsAdding(false);
-    setIsSaving(false);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
-    toast.success("Document added to AI context!");
   };
 
-  const handleDeleteDoc = (id: string) => {
-    const updated = docList.filter((d) => d.id !== id);
-    saveToLocal(updated);
-    toast.success("Document removed");
+  const handleDeleteDoc = async (id: string) => {
+    try {
+      await apiClient.delete(`/projects/${projectId}/contexts/${id}`);
+      setDocList((prev) => prev.filter((d) => d.id !== id));
+      toast.success("Document removed");
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to delete document");
+    }
   };
 
   return (
@@ -120,7 +111,7 @@ export function AiContextManager({
         <div>
           <h3 className="section-title !mb-0">Project Documentation &amp; Specs</h3>
           <p className="text-[12px] text-theme-tertiary pt-0.5">
-            Technical documentations, specifications, and schema notes for this project.
+            Technical documentations, specifications, and schema notes indexed for AI RAG.
           </p>
         </div>
 
@@ -137,7 +128,7 @@ export function AiContextManager({
       {saveSuccess && (
         <div className="p-3 bg-semantic-success-subtle border border-semantic-success/30 rounded-md text-[13px] text-semantic-success flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
-          <span>Document successfully saved to project resources!</span>
+          <span>Document indexed and stored in project knowledge base!</span>
         </div>
       )}
 
@@ -202,11 +193,7 @@ export function AiContextManager({
               disabled={isSaving || !docTitle.trim() || !docContent.trim()}
               className="px-4 py-1.5 bg-brand-accent text-on-accent text-[13px] font-medium rounded-md disabled:opacity-40 flex items-center gap-2 cursor-pointer"
             >
-              {isSaving ? (
-                <span>Saving...</span>
-              ) : (
-                <span>Save Document</span>
-              )}
+              {isSaving ? <span>Saving...</span> : <span>Save Document</span>}
             </button>
           </div>
         </form>

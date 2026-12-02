@@ -65,9 +65,10 @@ class ContextOptimizer:
         deduped: list[str] = []
         for line in lines:
             stripped = line.strip()
-            if stripped and stripped in seen:
+            # Never strip short structural Markdown lines (e.g. ``` fences, --- dividers, empty lines)
+            if len(stripped) > 24 and stripped in seen:
                 continue
-            if stripped:
+            if len(stripped) > 24:
                 seen.add(stripped)
             deduped.append(line)
         return ContextSource(
@@ -106,6 +107,23 @@ class ContextOptimizer:
         for src in sorted(sources, key=lambda s: s.priority):
             parts.append(f"[{src.name}]\n{src.content}")
         return "\n\n".join(parts)
+
+    def budget_messages(self, messages: list[dict], max_history_tokens: int) -> list[dict]:
+        """Keep the newest conversation turns within max_history_tokens, always keeping the latest user message."""
+        if not messages or max_history_tokens <= 0:
+            return messages
+        kept: list[dict] = []
+        used = 0
+        for msg in reversed(messages):
+            content = msg.get("content")
+            text = content if isinstance(content, str) else str(content or "")
+            toks = self.count_tokens(text) + 4
+            if kept and used + toks > max_history_tokens:
+                break
+            kept.append(msg)
+            used += toks
+        kept.reverse()
+        return kept
 
     def optimize(self, sources: list[ContextSource]) -> tuple[str, BudgetReport]:
         deduped = self.deduplicate(sources)

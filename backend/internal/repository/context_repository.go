@@ -6,10 +6,18 @@ import (
 	"gorm.io/gorm"
 )
 
+// ContextChunkResult extends ProjectContext with the SQL-computed hybrid fusion score.
+type ContextChunkResult struct {
+	models.ProjectContext
+	FusionScore float64 `gorm:"column:fusion_score" json:"fusion_score"`
+}
+
 type ContextRepository interface {
 	BatchCreate(chunks []models.ProjectContext) error
 	FindByID(id string) (*models.ProjectContext, error)
-	HybridSearch(projectID string, query string, embedding datatypes.JSON, topK int, threshold float64) ([]models.ProjectContext, error)
+	ListByProject(projectID string, limit int) ([]models.ProjectContext, error)
+	DeleteByID(projectID string, id string) error
+	HybridSearch(projectID string, query string, embedding datatypes.JSON, topK int, threshold float64) ([]ContextChunkResult, error)
 }
 
 type contextRepository struct {
@@ -24,7 +32,26 @@ func (r *contextRepository) BatchCreate(chunks []models.ProjectContext) error {
 	if len(chunks) == 0 {
 		return nil
 	}
-	return r.db.CreateInBatches(chunks, len(chunks)).Error
+	var withVec []models.ProjectContext
+	var withoutVec []models.ProjectContext
+	for _, ch := range chunks {
+		if len(ch.Embedding) > 0 && string(ch.Embedding) != "null" {
+			withVec = append(withVec, ch)
+		} else {
+			withoutVec = append(withoutVec, ch)
+		}
+	}
+	if len(withVec) > 0 {
+		if err := r.db.CreateInBatches(withVec, len(withVec)).Error; err != nil {
+			return err
+		}
+	}
+	if len(withoutVec) > 0 {
+		if err := r.db.Omit("embedding").CreateInBatches(withoutVec, len(withoutVec)).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *contextRepository) FindByID(id string) (*models.ProjectContext, error) {
@@ -35,16 +62,39 @@ func (r *contextRepository) FindByID(id string) (*models.ProjectContext, error) 
 	return &chunk, nil
 }
 
-// HybridSearch runs the same fused vector + FTS query the AI service used to
-// run directly against Postgres. Now the DB access lives in Go; callers pass the
-// query embedding (produced by the AI service's provider SDK).
+func (r *contextRepository) ListByProject(projectID string, limit int) ([]models.ProjectContext, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 100
+	}
+	var chunks []models.ProjectContext
+	err := r.db.Select("id, public_id, created_at, updated_at, content, chunk_index, total_chunks, context_type, project_id, metadata").
+		Where("project_id = ?", projectID).
+		Order("created_at desc").
+		Limit(limit).
+		Find(&chunks).Error
+	return chunks, err
+}
+
+func (r *contextRepository) DeleteByID(projectID string, id string) error {
+	res := r.db.Where("project_id = ? AND (id = ? OR public_id = ?)", projectID, id, id).
+		Delete(&models.ProjectContext{})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
+// HybridSearch runs the fused vector + FTS query against pgvector.
 func (r *contextRepository) HybridSearch(
 	projectID string,
 	query string,
 	embedding datatypes.JSON,
 	topK int,
 	threshold float64,
-) ([]models.ProjectContext, error) {
+) ([]ContextChunkResult, error) {
 	if topK <= 0 {
 		topK = 5
 	}
@@ -52,23 +102,22 @@ func (r *contextRepository) HybridSearch(
 		threshold = 0.45
 	}
 
-	var chunks []models.ProjectContext
-	// Vector (0.7) + Keyword FTS (0.3) Hybrid Fusion with soft vector boundary
-	// and explicit keyword fallback to maximize high-precision recall.
+	var chunks []ContextChunkResult
 	err := r.db.Raw(`
 		SELECT * FROM (
-			SELECT pc.*,
+			SELECT pc.id, pc.created_at, pc.updated_at, pc.deleted_at, pc.public_id,
+			       pc.content, pc.chunk_index, pc.total_chunks, pc.context_type, pc.project_id, pc.metadata,
 				(0.7 * GREATEST(0.0, 1 - (pc.embedding <=> ?::vector)) +
 				 0.3 * COALESCE(ts_rank(to_tsvector('english', pc.content),
 				                        plainto_tsquery('english', ?)), 0)) AS fusion_score
 			FROM project_contexts pc
 			WHERE pc.project_id = ? AND pc.deleted_at IS NULL
-			  AND ((1 - (pc.embedding <=> ?::vector)) >= ? OR to_tsvector('english', pc.content) @@ plainto_tsquery('english', ?))
+			  AND ((1 - (pc.embedding <=> ?::vector)) >= ? OR (NULLIF(?, '') IS NOT NULL AND to_tsvector('english', pc.content) @@ plainto_tsquery('english', ?)))
 		) fused
 		WHERE fusion_score > 0
 		ORDER BY fusion_score DESC
 		LIMIT ?`,
-		embedding, query, projectID, embedding, threshold, query, topK,
+		embedding, query, projectID, embedding, threshold, query, query, topK,
 	).Scan(&chunks).Error
 	if err != nil {
 		return nil, err

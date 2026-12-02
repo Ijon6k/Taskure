@@ -1,3 +1,4 @@
+import hmac
 from contextlib import asynccontextmanager
 
 import structlog
@@ -6,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .config import settings
 from .routers import ai_modes, chat, embedding, health, providers, rag
 
 load_dotenv()
@@ -22,25 +24,41 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Kanban AI Service",
-    description="LLM Gateway with OpenAI + Anthropic dual provider, RAG pipeline with pgvector",
+    description="Internal LLM Gateway with OpenAI + Anthropic dual provider, RAG pipeline",
     version="0.1.0",
     lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url=None,
+    redoc_url=None,
 )
 
+# AI service is internal-only (called by Go API over the private container network).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Internal-Token"],
 )
+
+
+@app.middleware("http")
+async def verify_internal_token(request: Request, call_next):
+    if request.url.path == "/health":
+        return await call_next(request)
+    expected = settings.internal_service_token
+    if expected:
+        provided = request.headers.get("X-Internal-Token", "")
+        if not hmac.compare_digest(provided, expected):
+            return JSONResponse(
+                status_code=401,
+                content={"error": {"code": "UNAUTHORIZED", "message": "Invalid internal service token"}},
+            )
+    return await call_next(request)
 
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    log.error("unhandled_exception", path=request.url.path)
+    log.error("unhandled_exception", path=request.url.path, error=str(exc))
     return JSONResponse(
         status_code=500,
         content={"error": {"code": "INTERNAL_ERROR", "message": "Internal server error"}},

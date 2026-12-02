@@ -8,6 +8,7 @@ import (
 	"log"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Ijon6k/Taskure/apps/api/internal/domain"
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
@@ -175,7 +176,7 @@ func (s *projectService) CreateProject(input CreateProjectInput) (*models.Projec
 	}
 
 	err = s.db.Transaction(func(tx *gorm.DB) error {
-		if err := s.projectRepo.CreateProject(&project); err != nil {
+		if err := tx.Create(&project).Error; err != nil {
 			return err
 		}
 
@@ -187,8 +188,8 @@ func (s *projectService) CreateProject(input CreateProjectInput) (*models.Projec
 				{Name: "Done", Behavior: models.ColumnBehaviorCompleted, Position: 2, ProjectID: project.ID, Color: "#22C55E"},
 			}
 
-			for _, col := range defaultColumns {
-				if err := s.columnRepo.CreateColumn(&col); err != nil {
+			for i := range defaultColumns {
+				if err := tx.Create(&defaultColumns[i]).Error; err != nil {
 					return err
 				}
 			}
@@ -354,7 +355,16 @@ func (s *projectService) DeleteProject(idOrPublicID string) error {
 	}
 
 	err = s.db.Transaction(func(tx *gorm.DB) error {
-		if err := s.projectRepo.DeleteProject(project); err != nil {
+		if err := tx.Where("project_id = ?", project.ID).Delete(&models.Task{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("project_id = ?", project.ID).Delete(&models.Column{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("project_id = ?", project.ID).Delete(&models.NotebookPage{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Delete(project).Error; err != nil {
 			return err
 		}
 		return domain.EmitEvent(s.db, tx, "project", project.ID, "project.deleted", map[string]string{"name": project.Name})
@@ -366,7 +376,9 @@ func (s *projectService) DeleteProject(idOrPublicID string) error {
 	// Best-effort cleanup of orphaned objects and pending variant jobs after
 	// the DB delete succeeds.
 	_ = s.variantJobs.DeleteByObjectKeys(keys)
-	deleteObjects(context.Background(), s.storage, keys)
+	cleanCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	deleteObjects(cleanCtx, s.storage, keys)
 	return nil
 }
 

@@ -194,6 +194,7 @@ class AnthropicProvider(BaseProvider):
             wait=wait_exponential_jitter(initial=1, max=60, jitter=2),
             stop=stop_after_attempt(5),
             retry=retry_if_exception(_is_retryable),
+            reraise=True,
         ):
             with attempt:
                 stream_cm = self._client.messages.stream(**create_kwargs)  # type: ignore[arg-type]
@@ -220,3 +221,6 @@ class AnthropicProvider(BaseProvider):
             max_tokens=1,
             messages=[{"role": "user", "content": "ping"}],
         )
+
+    async def close(self) -> None:
+        await self._client.close()

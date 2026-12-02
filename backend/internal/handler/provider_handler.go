@@ -1,8 +1,13 @@
 package handler
 
 import (
+	"errors"
+	"net/http"
+
+	"github.com/Ijon6k/Taskure/apps/api/internal/middleware"
 	"github.com/Ijon6k/Taskure/apps/api/internal/response"
 	"github.com/Ijon6k/Taskure/apps/api/internal/service"
+	"github.com/Ijon6k/Taskure/apps/api/internal/util"
 	"github.com/gin-gonic/gin"
 )
 
@@ -15,7 +20,9 @@ func NewProviderHandler(service service.ProviderService) *ProviderHandler {
 }
 
 func (h *ProviderHandler) ListProviders(c *gin.Context) {
-	configs, err := h.service.List()
+	userID := middleware.GetUserID(c)
+	isAdmin := middleware.GetUserRole(c) == "admin"
+	configs, err := h.service.ListForUser(userID, isAdmin)
 	if err != nil {
 		response.SafeError(c, 500, err)
 		return
@@ -29,9 +36,20 @@ func (h *ProviderHandler) CreateProvider(c *gin.Context) {
 		response.BadRequest(c, err)
 		return
 	}
+	userID := middleware.GetUserID(c)
+	if userID != "" {
+		req.UserID = &userID
+	}
+	if middleware.GetUserRole(c) != "admin" {
+		req.IsShared = false
+	}
 
 	cfg, err := h.service.Create(req)
 	if err != nil {
+		if errors.Is(err, util.ErrInvalidEndpoint) || errors.Is(err, util.ErrBlockedEndpoint) {
+			response.Error(c, http.StatusBadRequest, err.Error())
+			return
+		}
 		response.SafeError(c, 500, err)
 		return
 	}
@@ -46,11 +64,18 @@ func (h *ProviderHandler) UpdateProvider(c *gin.Context) {
 		return
 	}
 
-	cfg, err := h.service.Update(c.Param("id"), req)
+	userID := middleware.GetUserID(c)
+	isAdmin := middleware.GetUserRole(c) == "admin"
+	cfg, err := h.service.UpdateForUser(c.Param("id"), userID, isAdmin, req)
 	if err != nil {
-		if response.IsNotFound(err) {
+		switch {
+		case errors.Is(err, service.ErrProviderForbidden):
+			response.Error(c, http.StatusForbidden, err.Error())
+		case errors.Is(err, util.ErrInvalidEndpoint), errors.Is(err, util.ErrBlockedEndpoint):
+			response.Error(c, http.StatusBadRequest, err.Error())
+		case response.IsNotFound(err):
 			response.NotFound(c, "Provider configuration not found")
-		} else {
+		default:
 			response.SafeError(c, 500, err)
 		}
 		return
@@ -60,8 +85,12 @@ func (h *ProviderHandler) UpdateProvider(c *gin.Context) {
 }
 
 func (h *ProviderHandler) DeleteProvider(c *gin.Context) {
-	if err := h.service.Delete(c.Param("id")); err != nil {
-		if response.IsNotFound(err) {
+	userID := middleware.GetUserID(c)
+	isAdmin := middleware.GetUserRole(c) == "admin"
+	if err := h.service.DeleteForUser(c.Param("id"), userID, isAdmin); err != nil {
+		if errors.Is(err, service.ErrProviderForbidden) {
+			response.Error(c, http.StatusForbidden, err.Error())
+		} else if response.IsNotFound(err) {
 			response.NotFound(c, "Provider configuration not found")
 		} else {
 			response.SafeError(c, 500, err)
@@ -75,17 +104,19 @@ func (h *ProviderHandler) DeleteProvider(c *gin.Context) {
 func (h *ProviderHandler) TestProvider(c *gin.Context) {
 	var req service.TestProviderRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		// No body (frontend sends POST /providers/:id/test with no payload) →
-		// look up the stored provider by ID and test with the decrypted key.
 		id := c.Param("id")
 		if id == "" {
 			response.BadRequest(c, err)
 			return
 		}
 
-		provider, apiKey, endpoint, model, lookupErr := h.service.GetDecrypted(id)
+		userID := middleware.GetUserID(c)
+		isAdmin := middleware.GetUserRole(c) == "admin"
+		full, lookupErr := h.service.GetDecryptedForUser(id, userID, isAdmin)
 		if lookupErr != nil {
-			if response.IsNotFound(lookupErr) {
+			if errors.Is(lookupErr, service.ErrProviderForbidden) {
+				response.Error(c, http.StatusForbidden, lookupErr.Error())
+			} else if response.IsNotFound(lookupErr) {
 				response.NotFound(c, "Provider configuration not found")
 			} else {
 				response.InternalServerError(c, lookupErr)
@@ -93,10 +124,10 @@ func (h *ProviderHandler) TestProvider(c *gin.Context) {
 			return
 		}
 
-		req.Provider = provider
-		req.APIKey = apiKey
-		req.Endpoint = endpoint
-		req.Model = model
+		req.Provider = full.Provider
+		req.APIKey = full.APIKey
+		req.Endpoint = full.Endpoint
+		req.Model = full.Model
 	}
 
 	if err := h.service.Test(req); err != nil {

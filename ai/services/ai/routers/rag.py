@@ -1,15 +1,17 @@
 from typing import Literal
 
+import structlog
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..config import settings
-from ..providers.base import ProviderConfig
+from ..providers.base import ProviderConfig, validate_endpoint_url
 from ..providers.openai import OpenAIProvider
 from ..services.api_client import GoAPIClient
 from ..services.chunker import chunk_text, hash_chunk
 
 router = APIRouter()
+logger = structlog.get_logger(__name__)
 
 
 class RAGRequest(BaseModel):
@@ -44,20 +46,24 @@ def _build_provider(api_key: str | None, endpoint: str | None) -> OpenAIProvider
     if not key:
         raise HTTPException(400, "OpenAI API key required for embeddings")
 
+    ep = endpoint or settings.openai_endpoint or None
+    if ep:
+        try:
+            validate_endpoint_url(ep)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     config = ProviderConfig(
         api_key=key,
-        endpoint=endpoint or settings.openai_endpoint or None,
+        endpoint=ep,
+        provider="openai",
     )
     return OpenAIProvider(config)
 
 
 @router.post("/context")
 async def upsert_context(req: RAGContextRequest):
-    """Chunk + embed in the AI service, then persist via the Go backend.
-
-    The AI service never writes to the database — storage goes through Go's
-    /api/ai/index tool so the "all mutations via Go" invariant holds.
-    """
+    """Chunk + embed in the AI service, then persist via the Go backend."""
     provider = _build_provider(req.api_key, req.endpoint)
     api = GoAPIClient()
     try:
@@ -66,18 +72,20 @@ async def upsert_context(req: RAGContextRequest):
             chunk_size=req.chunk_size,
             overlap=req.chunk_overlap,
         )
-        payload_chunks = []
-        for chunk in chunks:
-            embedding = await provider.embed(chunk.content)
-            payload_chunks.append({
+        texts = [c.content for c in chunks]
+        emb_vectors = await provider.embed_batch(texts) if texts else []
+        payload_chunks = [
+            {
                 "content": chunk.content,
-                "embedding": embedding,
+                "embedding": emb,
                 "metadata": {
                     "hash": hash_chunk(chunk.content),
                     "chunk_index": chunk.index,
                     "total_chunks": chunk.total,
                 },
-            })
+            }
+            for chunk, emb in zip(chunks, emb_vectors)
+        ]
 
         result = await api.index_chunks(
             source_type=req.context_type,
@@ -89,14 +97,16 @@ async def upsert_context(req: RAGContextRequest):
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(500, f"Indexing failed: {exc}") from exc
+        logger.error("rag_upsert_failed", project_id=req.project_id, error=str(exc))
+        raise HTTPException(500, "Indexing failed") from exc
     finally:
+        await provider.close()
         await api.close()
 
 
 @router.post("/search")
 async def search_context(req: RAGRequest):
-    """Embed the query, then delegate vector search to the Go backend."""
+    """Embed the query, then delegate hybrid vector+FTS search to the Go backend."""
     provider = _build_provider(req.api_key, req.endpoint)
     api = GoAPIClient()
     try:
@@ -104,6 +114,7 @@ async def search_context(req: RAGRequest):
         payload = await api.rag_search(
             query_embedding=query_embedding,
             project_id=req.project_id,
+            query=req.query,
             top_k=req.top_k,
             similarity_threshold=req.similarity_threshold,
         )
@@ -114,7 +125,7 @@ async def search_context(req: RAGRequest):
                     content=r.get("content", ""),
                     context_type=r.get("context_type", ""),
                     chunk_index=r.get("chunk_index", 0),
-                    similarity=r.get("similarity", 0.0),
+                    similarity=float(r.get("similarity", 0.0)),
                 )
                 for r in payload.get("results", [])
             ],
@@ -123,6 +134,8 @@ async def search_context(req: RAGRequest):
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(500, f"Search failed: {exc}") from exc
+        logger.error("rag_search_failed", project_id=req.project_id, error=str(exc))
+        raise HTTPException(500, "Search failed") from exc
     finally:
+        await provider.close()
         await api.close()

@@ -82,6 +82,12 @@ services:
       - S3_PUBLIC_URL=/storage/kanban-uploads
       - JWT_SECRET=${JWT_SECRET:-changeme}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:-dev-encryption-key-32-bytes!!}
+      - INTERNAL_SERVICE_TOKEN=${INTERNAL_SERVICE_TOKEN:-taskure-internal-dev-token}
+      - ALLOW_LOCAL_LLM_HOSTS=${ALLOW_LOCAL_LLM_HOSTS:-true}
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}
+      - STRICT_SECRETS=${STRICT_SECRETS:-false}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - GOMEMLIMIT=384MiB
@@ -98,7 +104,7 @@ services:
       resources:
         limits:
           cpus: '2.0'
-          memory: 512M
+          memory: 768M
     profiles:
       - full
       - services
@@ -129,6 +135,8 @@ services:
       - OPENAI_EMBEDDING_MODEL=${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
       - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-sonnet-4-20250514}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:-dev-encryption-key-32-bytes!!}
+      - INTERNAL_SERVICE_TOKEN=${INTERNAL_SERVICE_TOKEN:-taskure-internal-dev-token}
+      - ALLOW_LOCAL_LLM_HOSTS=${ALLOW_LOCAL_LLM_HOSTS:-true}
       - FAST_MAX_TOKENS=${FAST_MAX_TOKENS:-500}
       - THINKING_MAX_TOKENS=${THINKING_MAX_TOKENS:-4000}
       - PLANNING_MAX_TOKENS=${PLANNING_MAX_TOKENS:-8000}
@@ -153,7 +161,7 @@ services:
       resources:
         limits:
           cpus: '2.0'
-          memory: 512M
+          memory: 768M
     profiles:
       - full
       - services

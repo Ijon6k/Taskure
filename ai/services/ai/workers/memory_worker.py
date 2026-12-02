@@ -1,19 +1,15 @@
 """Memory worker — accumulates events and triggers memory synthesis when threshold is reached."""
 
-
 import structlog
 
-from ..config import settings
-from ..providers.base import ProviderConfig
-from ..providers.openai import OpenAIProvider
 from ..services.api_client import GoAPIClient
 from ..services.memory_synthesizer import MemorySynthesizer
+from .journal_worker import _resolve_worker_provider
 from .outbox_poller import OutboxEvent, OutboxPoller
 
 logger = structlog.get_logger(__name__)
 
 EVENT_THRESHOLD = 50
-
 
 _api = GoAPIClient()
 
@@ -34,43 +30,44 @@ async def _handle_event_accumulate(event: OutboxEvent):
 
 
 async def _synthesize_memory(project_id: str):
-    try:
-        current_memory = await _api.get_project_memory(project_id)
-    except Exception:
-        current_memory = {
-            "summary": "",
-            "goals": [],
-            "decisions": [],
-            "blockers": [],
-            "pinned_fields": [],
-        }
+    provider = await _resolve_worker_provider(_api)
+    if provider is None:
+        return
 
     try:
-        recent_entries = await _api.get_recent_journal(project_id, limit=100)
-    except Exception:
-        recent_entries = []
+        try:
+            current_memory = await _api.get_project_memory(project_id)
+        except Exception:
+            current_memory = {
+                "summary": "",
+                "goals": [],
+                "decisions": [],
+                "blockers": [],
+                "pinned_fields": [],
+            }
 
-    provider_config = ProviderConfig(
-        api_key=settings.openai_api_key,
-        endpoint=settings.openai_endpoint or None,
-    )
-    provider = OpenAIProvider(provider_config)
-    synthesizer = MemorySynthesizer(provider)
+        try:
+            recent_entries = await _api.get_recent_journal(project_id, limit=100)
+        except Exception:
+            recent_entries = []
 
-    updated = await synthesizer.synthesize(current_memory, recent_entries)
+        synthesizer = MemorySynthesizer(provider)
+        updated = await synthesizer.synthesize(current_memory, recent_entries)
 
-    await _api.execute_tool("memory_update", {
-        "summary": updated.get("summary", ""),
-        "goals": updated.get("goals", []),
-        "decisions": updated.get("decisions", []),
-        "blockers": updated.get("blockers", []),
-        "pinned_fields": updated.get("pinned_fields", []),
-    }, project_id)
+        await _api.execute_tool("memory_update", {
+            "summary": updated.get("summary", ""),
+            "goals": updated.get("goals", []),
+            "decisions": updated.get("decisions", []),
+            "blockers": updated.get("blockers", []),
+            "pinned_fields": updated.get("pinned_fields", []),
+        }, project_id)
 
-    await _api.execute_tool("memory_save_history", {
-        "snapshot": updated,
-        "trigger_event": "memory_synthesis",
-    }, project_id)
+        await _api.execute_tool("memory_save_history", {
+            "snapshot": updated,
+            "trigger_event": "memory_synthesis",
+        }, project_id)
+    finally:
+        await provider.close()
 
 
 def register(poller: OutboxPoller):

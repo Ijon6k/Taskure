@@ -152,6 +152,7 @@ class Orchestrator:
         api_client: GoAPIClient | None = None,
     ):
         self._provider: BaseProvider | None = provider
+        self._owned_provider: BaseProvider | None = None
         self._registry: PromptRegistry = prompt_registry or PromptRegistry()
         self._retriever: Retriever | None = retriever
         self._api_client: GoAPIClient | None = api_client
@@ -161,6 +162,14 @@ class Orchestrator:
         self._hitl = HITLGate()
         self._cache = PlanningCache()
         self.reflection_engine: ReflectionEngine | None = None
+
+    async def close(self) -> None:
+        if self._owned_provider is not None:
+            await self._owned_provider.close()
+            self._owned_provider = None
+        if self._api_client is not None:
+            await self._api_client.close()
+            self._api_client = None
 
     async def run(
         self,
@@ -176,21 +185,29 @@ class Orchestrator:
         mconfig = MODE_CONFIGS[mode]
 
         try:
-            provider = self._provider or self._build_provider(provider_config)
+            if self._provider is not None:
+                provider = self._provider
+            else:
+                provider = self._build_provider(provider_config)
+                self._owned_provider = provider
         except Exception as exc:
             yield self._sse("error", {"message": f"Provider error: {_safe_error_message(exc)}"})
             return
 
         if self._retriever is None:
-            embed_provider = provider
-            if not hasattr(embed_provider, "embed") or isinstance(embed_provider, AnthropicProvider):
+            embed_provider: BaseProvider | None = provider
+            if isinstance(embed_provider, AnthropicProvider):
                 if settings.openai_api_key:
                     embed_provider = OpenAIProvider(ProviderConfig(
                         api_key=settings.openai_api_key,
                         endpoint=settings.openai_endpoint or None,
                         model=settings.openai_embedding_model,
+                        provider="openai",
                     ))
-            self._retriever = Retriever(provider=embed_provider, api_client=self._get_api())
+                else:
+                    embed_provider = None
+            if embed_provider is not None:
+                self._retriever = Retriever(provider=embed_provider, api_client=self._get_api())
 
         optimizer = ContextOptimizer(
             model=provider.config.model, max_tokens=int(mconfig["token_budget"])
@@ -223,7 +240,8 @@ class Orchestrator:
             yield self._sse("error", {"message": f"Context loading failed: {_safe_error_message(exc)}"})
             return
 
-        assembled_messages = self._assemble_messages(messages, ctx_prompt, mode)
+        budgeted_messages = optimizer.budget_messages(messages, max_history_tokens=int(mconfig["token_budget"]))
+        assembled_messages = self._assemble_messages(budgeted_messages, ctx_prompt, mode)
 
         if self.reflection_engine is None:
             self.reflection_engine = ReflectionEngine(provider=provider, prompt_registry=self._registry)
@@ -332,7 +350,9 @@ class Orchestrator:
         )
 
     async def _fetch_rag(self, messages: Messages, project_id: str) -> str:
-        user_query = self._extract_goal(messages)
+        user_query = self._extract_goal(messages).strip()
+        if len(user_query) < 4:
+            return ""
         retriever = self._retriever
         if retriever is None:
             return ""
@@ -472,12 +492,15 @@ class Orchestrator:
                 ],
             })
 
-            # Append tool responses for each call
+            # Append tool responses for each call (capped to keep multi-round context bounded)
             for tc, outcome, _ in exec_results:
+                serialized = json.dumps(outcome, default=str)
+                if len(serialized) > 6000:
+                    serialized = serialized[:6000] + "… [truncated]"
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tc.id,
-                    "content": json.dumps(outcome, default=str),
+                    "content": serialized,
                 })
 
         # Max tool rounds reached or finished all tool executions → stream final summary

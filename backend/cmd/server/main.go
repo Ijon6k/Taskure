@@ -51,6 +51,7 @@ func main() {
 	}
 
 	// Instantiating Clean Architecture Layers
+	authRepo := repository.NewAuthRepository(conn)
 	workspaceRepo := repository.NewWorkspaceRepository(conn)
 	projectRepo := repository.NewProjectRepository(conn)
 	columnRepo := repository.NewColumnRepository(conn)
@@ -74,6 +75,7 @@ func main() {
 		variantWorker.Start(workerCtx)
 	}
 
+	authService := service.NewAuthService(authRepo, workspaceRepo, cfg.JWTSecret, cfg.JWTExpiryHrs)
 	workspaceService := service.NewWorkspaceService(conn, workspaceRepo)
 	taskService := service.NewTaskService(conn, taskRepo, projectRepo, columnRepo, variantJobRepo, storageSvc)
 	projectService := service.NewProjectService(conn, projectRepo, workspaceRepo, columnRepo, taskRepo, variantJobRepo, storageSvc)
@@ -81,11 +83,11 @@ func main() {
 	importService := service.NewImportService(workspaceRepo, projectRepo, importRepo)
 	seedService := service.NewSeedService(workspaceRepo, projectRepo, columnRepo, taskRepo)
 	notebookService := service.NewNotebookService(conn, notebookRepo, projectRepo)
-	providerService, err := service.NewProviderServiceWithAI(providerRepo, cfg.EncryptionKey, cfg.AIServiceURL)
+	providerService, err := service.NewProviderServiceWithConfig(providerRepo, cfg.EncryptionKey, cfg.AIServiceURL, cfg.InternalToken, cfg.AllowLocalLLMHosts)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("failed to initialize provider service")
 	}
-	aiSvc := service.NewAIService(cfg.AIServiceURL)
+	aiSvc := service.NewAIService(cfg.AIServiceURL, cfg.InternalToken)
 	conversationService := service.NewConversationService(conversationRepo, projectRepo)
 	memoryService := service.NewMemoryService(conn, memoryRepo)
 	journalService := service.NewJournalService(journalRepo)
@@ -99,8 +101,13 @@ func main() {
 		logger.Info().Str("workspace_id", ws.ID).Str("public_id", ws.PublicID).Msg("default workspace initialized")
 	}
 
+	// Optional headless admin bootstrap from ADMIN_EMAIL / ADMIN_PASSWORD env vars
+	if err := authService.BootstrapFromEnv(cfg.AdminEmail, cfg.AdminPassword); err != nil {
+		logger.Warn().Err(err).Msg("failed to bootstrap admin from env")
+	}
+
 	// HTTP Handler Container
-	container := handler.NewContainer(workspaceService, projectService, columnService, taskService, importService, seedService, storageSvc, notebookService, providerService, aiSvc, conversationService, toolService, memoryService, journalService, contextRepo, outboxRepo)
+	container := handler.NewContainer(conn, cfg, authService, workspaceService, projectService, columnService, taskService, importService, seedService, storageSvc, notebookService, providerService, aiSvc, conversationService, toolService, memoryService, journalService, contextRepo, outboxRepo)
 
 	if cfg.AppEnv == "production" {
 		gin.SetMode(gin.ReleaseMode)
@@ -122,7 +129,7 @@ func main() {
 		})
 	})
 
-	router.GET("/storage/*filepath", container.StorageHandler.ServeStorageFile)
+	router.GET("/storage/*filepath", container.AuthMiddleware, container.StorageHandler.ServeStorageFile)
 
 	apiGroup := router.Group("/api")
 	container.RegisterRoutes(apiGroup)
@@ -132,7 +139,7 @@ func main() {
 		Handler:           router,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       60 * time.Second,
-		WriteTimeout:      300 * time.Second,
+		WriteTimeout:      0, // Disabled so long-running AI SSE streams are not terminated by net/http WriteTimeout
 		IdleTimeout:       120 * time.Second,
 	}
 

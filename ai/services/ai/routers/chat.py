@@ -62,12 +62,15 @@ def _resolve_provider_config(req: ChatRequest) -> ProviderConfig:
     )
 
 
-def _build_sse_stream(stream_generator):
+def _build_sse_stream(stream_generator, provider):
     async def event_generator():
-        async for chunk in stream_generator:
-            if chunk:
-                yield {"event": "message", "data": chunk}
-        yield {"event": "done", "data": "[DONE]"}
+        try:
+            async for chunk in stream_generator:
+                if chunk:
+                    yield {"event": "message", "data": chunk}
+            yield {"event": "done", "data": "[DONE]"}
+        finally:
+            await provider.close()
 
     return EventSourceResponse(event_generator())
 
@@ -81,16 +84,19 @@ async def chat(req: ChatRequest):
 
     if req.stream:
         stream_gen = provider.stream(messages)
-        return _build_sse_stream(stream_gen)
+        return _build_sse_stream(stream_gen, provider)
 
-    result = await provider.complete(messages)
-    return ChatResponse(
-        content=result.content,
-        provider=req.provider or settings.ai_default_provider,
-        model=config.model,
-        prompt_tokens=result.prompt_tokens,
-        completion_tokens=result.completion_tokens,
-    )
+    try:
+        result = await provider.complete(messages)
+        return ChatResponse(
+            content=result.content,
+            provider=req.provider or settings.ai_default_provider,
+            model=config.model,
+            prompt_tokens=result.prompt_tokens,
+            completion_tokens=result.completion_tokens,
+        )
+    finally:
+        await provider.close()
 
 
 @router.get("/providers")

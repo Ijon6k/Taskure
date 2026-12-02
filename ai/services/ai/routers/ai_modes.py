@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -60,14 +60,17 @@ async def _run_mode(mode: str, req: ModeRequest):
     messages = [{"role": m.role, "content": m.content} for m in req.messages]
 
     async def event_generator():
-        async for event in orchestrator.run(
-            mode=mode,
-            messages=messages,
-            project_id=req.project_id,
-            provider_config=config,
-        ):
-            yield event
-        yield {"event": "done", "data": "[DONE]"}
+        try:
+            async for event in orchestrator.run(
+                mode=mode,
+                messages=messages,
+                project_id=req.project_id,
+                provider_config=config,
+            ):
+                yield event
+            yield {"event": "done", "data": "[DONE]"}
+        finally:
+            await orchestrator.close()
 
     return EventSourceResponse(event_generator())
 

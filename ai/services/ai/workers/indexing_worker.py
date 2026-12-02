@@ -8,41 +8,54 @@ from ..services.chunker import chunk_text, hash_chunk
 from .outbox_poller import OutboxEvent, OutboxPoller
 
 
-def _build_provider() -> OpenAIProvider:
-    config = ProviderConfig(
-        api_key=settings.openai_api_key,
-        endpoint=settings.openai_endpoint or None,
-    )
-    return OpenAIProvider(config)
+async def _resolve_embedding_provider(api: GoAPIClient) -> OpenAIProvider | None:
+    if settings.openai_api_key:
+        return OpenAIProvider(ProviderConfig(
+            api_key=settings.openai_api_key,
+            endpoint=settings.openai_endpoint or None,
+            provider="openai",
+        ))
+    default_cfg = await api.get_internal_default_provider()
+    if default_cfg and default_cfg.get("provider") == "openai" and default_cfg.get("api_key"):
+        return OpenAIProvider(ProviderConfig(
+            api_key=default_cfg["api_key"],
+            endpoint=default_cfg.get("endpoint") or None,
+            provider="openai",
+        ))
+    return None
 
 
 async def _index_content(content: str, project_id: str, context_type: str, source_id: str):
-    if not settings.openai_api_key:
-        return
-    provider = _build_provider()
-    chunks = chunk_text(content, chunk_size=settings.rag_chunk_size, overlap=settings.rag_chunk_overlap)
-    if not chunks:
-        return
-
-    texts = [c.content for c in chunks]
-    emb_vectors = await provider.embed_batch(texts)
-
-    embeddings = []
-    for chunk, emb in zip(chunks, emb_vectors):
-        embeddings.append({
-            "content": chunk.content,
-            "embedding": emb,
-            "metadata": {
-                "hash": hash_chunk(chunk.content),
-                "chunk_index": chunk.index,
-                "total_chunks": chunk.total,
-            },
-        })
-
     api = GoAPIClient()
+    provider: OpenAIProvider | None = None
     try:
+        provider = await _resolve_embedding_provider(api)
+        if provider is None:
+            return
+        chunks = chunk_text(content, chunk_size=settings.rag_chunk_size, overlap=settings.rag_chunk_overlap)
+        if not chunks:
+            return
+
+        texts = [c.content for c in chunks]
+        emb_vectors = await provider.embed_batch(texts)
+
+        embeddings = [
+            {
+                "content": chunk.content,
+                "embedding": emb,
+                "metadata": {
+                    "hash": hash_chunk(chunk.content),
+                    "chunk_index": chunk.index,
+                    "total_chunks": chunk.total,
+                },
+            }
+            for chunk, emb in zip(chunks, emb_vectors)
+        ]
+
         await api.index_chunks(context_type, source_id, embeddings, project_id)
     finally:
+        if provider is not None:
+            await provider.close()
         await api.close()
 
 

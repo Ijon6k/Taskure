@@ -61,6 +61,7 @@ export const InputArea = memo(function InputArea() {
 
   const addActivityToMessage = useAIConsoleStore((s) => s.addActivityToMessage);
   const setActiveConversationId = useAIConsoleStore((s) => s.setActiveConversationId);
+  const prependConversation = useAIConsoleStore((s) => s.prependConversation);
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
@@ -98,6 +99,12 @@ export const InputArea = memo(function InputArea() {
         if (resp.data && resp.data.id) {
           currentConvId = resp.data.id;
           setActiveConversationId(currentConvId);
+          prependConversation({
+            id: resp.data.id,
+            title: resp.data.title || autoTitle,
+            mode: resp.data.mode || mode,
+            updatedAt: resp.data.updated_at || new Date().toISOString(),
+          });
         }
       } catch (e) {
         console.warn("Failed to auto-create conversation", e);
@@ -111,6 +118,7 @@ export const InputArea = memo(function InputArea() {
         .catch((e) => console.warn("Failed to save user message", e));
     }
 
+    let fullContent = "";
     try {
       // Add placeholder for streaming
       addMessage(assistantMsg);
@@ -119,6 +127,7 @@ export const InputArea = memo(function InputArea() {
 
       const response = await fetch("/api/ai/chat", {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -140,7 +149,6 @@ export const InputArea = memo(function InputArea() {
 
       const decoder = new TextDecoder();
       let buffer = "";
-      let fullContent = "";
 
       while (true) {
         const { done, value } = await reader.read();
@@ -247,7 +255,19 @@ export const InputArea = memo(function InputArea() {
           .catch((e) => console.warn("Failed to save assistant message", e));
       }
     } catch (err) {
-      if ((err as Error).name === "AbortError") return;
+      if ((err as Error).name === "AbortError") {
+        setExecutionState("done");
+        updateMessage(assistantMsg.id, { executionState: "done" });
+        if (currentConvId && fullContent) {
+          conversationsService
+            .addMessage(currentConvId, {
+              role: "assistant",
+              content: fullContent,
+            })
+            .catch(() => {});
+        }
+        return;
+      }
       const message = (err as Error).message || "Failed to send message";
       setError(message);
       setExecutionState("error");
@@ -259,7 +279,7 @@ export const InputArea = memo(function InputArea() {
       setAbortController(null);
       setIsStreaming(false);
     }
-  }, [input, isStreaming, projectId, mode, activeConversationId, selectedProviderId, addMessage, updateMessage, addActivityToMessage, setActiveConversationId, setInput, setExecutionState, setProgressDetail, setContextUsage, setError, setAbortController, setIsStreaming]);
+  }, [input, isStreaming, projectId, mode, activeConversationId, selectedProviderId, queryClient, addMessage, updateMessage, addActivityToMessage, setActiveConversationId, prependConversation, setInput, setExecutionState, setProgressDetail, setContextUsage, setError, setAbortController, setIsStreaming]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

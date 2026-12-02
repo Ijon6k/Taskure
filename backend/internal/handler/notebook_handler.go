@@ -1,6 +1,9 @@
 package handler
 
 import (
+	"strconv"
+
+	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"github.com/Ijon6k/Taskure/apps/api/internal/response"
 	"github.com/Ijon6k/Taskure/apps/api/internal/service"
 	"github.com/gin-gonic/gin"
@@ -15,9 +18,23 @@ func NewNotebookHandler(service service.NotebookService) *NotebookHandler {
 	return &NotebookHandler{service: service}
 }
 
-// ListPages handles GET /projects/:id/notebook — page summaries for a project.
+// ListPages handles GET /projects/:id/notebook — page summaries (or full content when include_content=true).
 func (h *NotebookHandler) ListPages(c *gin.Context) {
-	pages, err := h.service.ListPages(c.Param("id"))
+	var (
+		pages []models.NotebookPage
+		err   error
+	)
+	if c.Query("include_content") == "true" {
+		limit := 10
+		if l := c.Query("limit"); l != "" {
+			if n, parseErr := strconv.Atoi(l); parseErr == nil && n > 0 {
+				limit = n
+			}
+		}
+		pages, err = h.service.ListPagesWithContent(c.Param("id"), limit)
+	} else {
+		pages, err = h.service.ListPages(c.Param("id"))
+	}
 	if err != nil {
 		if response.IsNotFound(err) {
 			response.NotFound(c, "Project not found")

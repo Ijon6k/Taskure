@@ -27,6 +27,7 @@ type UpdateNotebookPageInput struct {
 type NotebookService interface {
 	CreatePage(projectIDOrPublicID string, input CreateNotebookPageInput) (*models.NotebookPage, error)
 	ListPages(projectIDOrPublicID string) ([]models.NotebookPage, error)
+	ListPagesWithContent(projectIDOrPublicID string, limit int) ([]models.NotebookPage, error)
 	GetPage(id string) (*models.NotebookPage, error)
 	UpdatePage(id string, input UpdateNotebookPageInput) (*models.NotebookPage, error)
 	DeletePage(id string) error
@@ -95,7 +96,14 @@ func (s *notebookService) ListPages(projectIDOrPublicID string) ([]models.Notebo
 	return s.pageRepo.ListByProject(project.ID)
 }
 
-// GetPage returns a single page with its markdown content.
+// ListPagesWithContent returns pages including markdown content (bounded by limit).
+func (s *notebookService) ListPagesWithContent(projectIDOrPublicID string, limit int) ([]models.NotebookPage, error) {
+	project, err := s.projectRepo.FindProject(projectIDOrPublicID)
+	if err != nil {
+		return nil, err
+	}
+	return s.pageRepo.ListByProjectWithContent(project.ID, limit)
+}
 func (s *notebookService) GetPage(id string) (*models.NotebookPage, error) {
 	return s.pageRepo.FindByID(id)
 }

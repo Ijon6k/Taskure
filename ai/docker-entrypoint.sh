@@ -13,7 +13,7 @@ WORKER_PID=$!
 trap 'kill -TERM $WORKER_PID 2>/dev/null || true' TERM INT
 
 echo "[entrypoint] starting uvicorn"
-uvicorn services.ai.main:app --host 0.0.0.0 --port 5000 --workers 2 --limit-max-requests 1000
+uvicorn services.ai.main:app --host 0.0.0.0 --port 5000 --workers 1 --limit-max-requests 1000
 
 # If uvicorn exits, take the worker down with it.
 kill -TERM $WORKER_PID 2>/dev/null || true

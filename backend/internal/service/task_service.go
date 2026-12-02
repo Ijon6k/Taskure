@@ -17,9 +17,11 @@ import (
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"github.com/Ijon6k/Taskure/apps/api/internal/repository"
 	"github.com/Ijon6k/Taskure/apps/api/internal/storage"
+	"github.com/Ijon6k/Taskure/apps/api/internal/util"
 	"github.com/google/uuid"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type CreateTaskInput struct {
@@ -144,7 +146,7 @@ func (s *taskService) CreateTask(projectIDOrPublicID string, input CreateTaskInp
 	}
 
 	err = s.db.Transaction(func(tx *gorm.DB) error {
-		if err := s.taskRepo.CreateTask(&task); err != nil {
+		if err := tx.Create(&task).Error; err != nil {
 			return err
 		}
 
@@ -152,11 +154,29 @@ func (s *taskService) CreateTask(projectIDOrPublicID string, input CreateTaskInp
 			return err
 		}
 
-		// Record tag usage only after the task persists, so a failed insert never
-		// pollutes the suggestion stats.
 		if len(input.Tags) > 0 {
-			if err := s.taskRepo.RecordTagUsage(project.ID, input.Tags); err != nil {
-				return err
+			now := time.Now()
+			for _, tag := range input.Tags {
+				cleanTag := strings.TrimSpace(tag)
+				if cleanTag == "" {
+					continue
+				}
+				stat := models.ProjectTagStat{
+					ProjectID:  project.ID,
+					TagName:    cleanTag,
+					UsageCount: 1,
+					LastUsedAt: now,
+				}
+				if err := tx.Clauses(clause.OnConflict{
+					Columns: []clause.Column{{Name: "project_id"}, {Name: "tag_name"}},
+					DoUpdates: clause.Assignments(map[string]interface{}{
+						"usage_count":  gorm.Expr("project_tag_stats.usage_count + 1"),
+						"last_used_at": now,
+						"updated_at":   now,
+					}),
+				}).Create(&stat).Error; err != nil {
+					return err
+				}
 			}
 		}
 		return nil
@@ -353,7 +373,13 @@ func (s *taskService) DeleteTask(idOrPublicID string) error {
 	// Collect object keys first; the task row still holds them until deletion.
 	keys := extractAttachmentKeys(task.AttachmentsJSON)
 	err = s.db.Transaction(func(tx *gorm.DB) error {
-		if err := s.taskRepo.DeleteTask(task); err != nil {
+		if err := tx.Where("task_id = ?", task.ID).Delete(&models.ChecklistItem{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("task_id = ?", task.ID).Delete(&models.TaskNote{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Delete(task).Error; err != nil {
 			return err
 		}
 		return domain.EmitEvent(s.db, tx, "task", task.ID, "task.deleted", map[string]string{"title": task.Title, "project_id": task.ProjectID})
@@ -365,7 +391,9 @@ func (s *taskService) DeleteTask(idOrPublicID string) error {
 	// Best-effort cleanup of orphaned objects and pending variant jobs after
 	// the DB delete succeeds.
 	_ = s.variantJobs.DeleteByObjectKeys(keys)
-	deleteObjects(context.Background(), s.storage, keys)
+	cleanCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	deleteObjects(cleanCtx, s.storage, keys)
 	return nil
 }
 
@@ -484,20 +512,6 @@ func (s *taskService) GetFocusOverview() (*repository.FocusOverviewResult, error
 	return s.projectRepo.GetFocusOverview()
 }
 
-// formatFileSize renders a byte count as a human-readable string.
-func formatFileSize(b int64) string {
-	const unit = 1024
-	if b < unit {
-		return fmt.Sprintf("%d B", b)
-	}
-	div, exp := int64(unit), 0
-	for n := b / unit; n >= unit; n /= unit {
-		div *= unit
-		exp++
-	}
-	return fmt.Sprintf("%.1f %cB", float64(b)/float64(div), "KMGTPE"[exp])
-}
-
 // UploadAttachment stores a file in object storage, attaches it to the task and enqueues variant generation for images.
 func (s *taskService) UploadAttachment(ctx context.Context, taskIDOrPublicID string, fileName string, reader io.Reader, fileSize int64, contentType string) (*models.Task, error) {
 	task, err := s.taskRepo.FindTask(taskIDOrPublicID)
@@ -556,7 +570,7 @@ func (s *taskService) UploadAttachment(ctx context.Context, taskIDOrPublicID str
 		Title:      fileName,
 		URL:        uploadResult.PublicURL,
 		PreviewURL: previewURL,
-		Size:       formatFileSize(fileSize),
+		Size:       util.FormatFileSize(fileSize),
 		MimeType:   contentType,
 		ObjectKey:  uploadResult.ObjectKey,
 	}
