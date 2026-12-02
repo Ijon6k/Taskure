@@ -37,7 +37,8 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { authService } from "@/lib/api/services/auth.service";
 import { useProjects } from "@/lib/api";
 import { exportFullWorkspaceJSON, deleteAllWorkspaceData } from "@/lib/workspace-backup";
-import { workspaceService } from "@/lib/api/services/workspace.service";
+import { workspaceService, type SystemVersionInfo } from "@/lib/api/services/workspace.service";
+import { ArrowsClockwise, ArrowSquareOut } from "@phosphor-icons/react";
 import { hydrateGlobalTagLibrary, type CustomTag, type TagCategory } from "@/lib/tags";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -88,6 +89,8 @@ export default function SettingsPage() {
   const [isDeleteWorkspaceModalOpen, setIsDeleteWorkspaceModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [isDownloadingZip, setIsDownloadingZip] = useState(false);
+  const [versionInfo, setVersionInfo] = useState<SystemVersionInfo | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
 
   useEffect(() => {
     workspaceService
@@ -99,7 +102,33 @@ export default function SettingsPage() {
         if (lib) hydrateGlobalTagLibrary(lib);
       })
       .catch(() => {});
+
+    workspaceService
+      .getSystemVersion(false)
+      .then(setVersionInfo)
+      .catch(() => {});
   }, []);
+
+  const handleCheckUpdates = async () => {
+    setCheckingUpdates(true);
+    try {
+      const info = await workspaceService.getSystemVersion(true, true);
+      setVersionInfo(info);
+      if (info.check_error) {
+        toast.error(`Update check failed: ${info.check_error}`);
+      } else if (info.update_available && info.latest_version) {
+        toast.info(`New version available: ${info.latest_version}`);
+      } else if (info.latest_version) {
+        toast.success(`You are on the latest version (${info.latest_version})`);
+      } else {
+        toast.info("No releases published yet on GitHub.");
+      }
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to check for updates");
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
 
   const handleConfirmDeleteWorkspace = async () => {
     try {
@@ -169,7 +198,7 @@ export default function SettingsPage() {
           </div>
 
           <Tabs defaultValue="account" className="w-full gap-6">
-            <TabsList className="w-full sm:w-fit flex-wrap h-auto p-1 bg-surface-l1 border border-border">
+            <TabsList className="w-full sm:w-fit flex-nowrap overflow-x-auto no-scrollbar justify-start h-auto p-1 bg-surface-l1 border border-border [&>button]:shrink-0">
               <TabsTrigger value="account">
                 <User />
                 <span>Account</span>
@@ -493,6 +522,69 @@ export default function SettingsPage() {
                     <UploadSimple data-icon="inline-start" className="text-primary" />
                     <span>Restore Backup (.zip / .json)</span>
                   </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-[15px]">Version &amp; Updates</CardTitle>
+                  <CardDescription>
+                    Current running build metadata and release status from{" "}
+                    <span className="font-mono text-foreground">{versionInfo?.repository || "Ijon6k/Taskure"}</span>.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border bg-surface-l2">
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[13.5px] font-medium text-foreground">Running Version</span>
+                        <Badge variant="accent" className="font-mono text-[11px]">
+                          {versionInfo?.display_version || "dev"}
+                        </Badge>
+                        {versionInfo?.checked && versionInfo.update_available && versionInfo.latest_version && (
+                          <Badge variant="secondary" className="font-mono text-[11px] text-semantic-warning">
+                            Update available: {versionInfo.latest_version}
+                          </Badge>
+                        )}
+                        {versionInfo?.checked && !versionInfo.update_available && versionInfo.latest_version && (
+                          <Badge variant="secondary" className="font-mono text-[11px] text-semantic-success">
+                            Up to date ({versionInfo.latest_version})
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-[12px] text-muted-foreground font-mono">
+                        tag: {versionInfo?.image_tag || "dev"} · commit: {versionInfo?.commit_sha || "local"}
+                        {versionInfo?.checked && !versionInfo.latest_version && !versionInfo.check_error
+                          ? " · no GitHub releases published yet"
+                          : ""}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleCheckUpdates}
+                        disabled={checkingUpdates}
+                      >
+                        {checkingUpdates ? (
+                          <Spinner data-icon="inline-start" />
+                        ) : (
+                          <ArrowsClockwise data-icon="inline-start" />
+                        )}
+                        <span>{checkingUpdates ? "Checking..." : "Check for updates"}</span>
+                      </Button>
+                      {versionInfo?.release_url && (
+                        <Button asChild type="button" variant="ghost" size="sm">
+                          <a href={versionInfo.release_url} target="_blank" rel="noopener noreferrer">
+                            <span>Releases</span>
+                            <ArrowSquareOut data-icon="inline-end" />
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 

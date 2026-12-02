@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { PWARegistrar } from "@/components/providers/pwa-registrar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,9 +22,25 @@ export const metadata: Metadata = {
     template: "%s · Taskure",
   },
   description: "Personal project workspace for managing your projects",
-  icons: {
-    icon: "/taskurelogo.webp",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Taskure",
   },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b0d12",
+  width: "device-width",
+  initialScale: 1,
 };
 
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -44,6 +61,7 @@ export default function RootLayout({
     >
       <body className="antialiased font-sans">
         <ThemeProvider>
+          <PWARegistrar />
           <QueryProvider>
             <TooltipProvider delayDuration={300}>
               {children}

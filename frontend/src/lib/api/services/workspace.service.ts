@@ -16,8 +16,29 @@ export interface WorkspaceDetails {
   settings?: Record<string, unknown>;
 }
 
+export interface SystemVersionInfo {
+  version: string;
+  image_tag: string;
+  commit_sha: string;
+  display_version: string;
+  repository: string;
+  latest_version?: string;
+  release_url?: string;
+  update_available: boolean;
+  checked: boolean;
+  check_error?: string;
+}
+
 /** Workspace and focus endpoints. */
 export const workspaceService = {
+  getSystemVersion: (check = false, refresh = false) => {
+    const params = new URLSearchParams();
+    if (check) params.set("check", "true");
+    if (refresh) params.set("refresh", "1");
+    const qs = params.toString();
+    return fetcher<SystemVersionInfo>(`/system/version${qs ? `?${qs}` : ""}`);
+  },
+
   getDefaultWorkspace: () => {
     return fetcher<WorkspaceDetails>("/workspaces/default");
   },
