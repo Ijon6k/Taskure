@@ -20,7 +20,7 @@ func (s *toolExecutionService) executeRagTool(toolName string, params map[string
 		}
 		// Embedding is produced by the AI service (provider SDK); Go owns the
 		// vector-store access — no circular proxy, no direct DB from Python.
-		embedding, err := s.aiService.ProxyEmbed(query)
+		embedding, err := s.aiService.ProxyEmbed(query, "", "")
 		if err != nil {
 			return nil, fmt.Errorf("embedding failed: %w", err)
 		}

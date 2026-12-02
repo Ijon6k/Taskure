@@ -6,16 +6,20 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
+	"github.com/Ijon6k/Taskure/apps/api/internal/middleware"
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"github.com/Ijon6k/Taskure/apps/api/internal/repository"
 	"github.com/Ijon6k/Taskure/apps/api/internal/response"
 	"github.com/Ijon6k/Taskure/apps/api/internal/service"
 	"github.com/gin-gonic/gin"
 	"gorm.io/datatypes"
+	"gorm.io/gorm"
 )
 
 type AIHandler struct {
+	db              *gorm.DB
 	aiService       service.AIService
 	convService     service.ConversationService
 	toolService     service.ToolExecutionService
@@ -29,6 +33,7 @@ type AIHandler struct {
 }
 
 func NewAIHandler(
+	db *gorm.DB,
 	aiService service.AIService,
 	convService service.ConversationService,
 	toolService service.ToolExecutionService,
@@ -41,6 +46,7 @@ func NewAIHandler(
 	outboxRepo repository.OutboxRepository,
 ) *AIHandler {
 	return &AIHandler{
+		db:              db,
 		aiService:       aiService,
 		convService:     convService,
 		toolService:     toolService,
@@ -70,16 +76,17 @@ func (h *AIHandler) Chat(c *gin.Context) {
 		req.Mode = "thinking"
 	}
 
+	userID := middleware.GetUserID(c)
+	isAdmin := middleware.GetUserRole(c) == "admin"
+
 	providerConfig := map[string]interface{}{}
 	var fullProvider *service.DecryptedProvider
 	if req.ProviderID != "" {
-		if p, err := h.providerService.GetDecryptedFull(req.ProviderID); err == nil {
+		if p, err := h.providerService.GetDecryptedForUser(req.ProviderID, userID, isAdmin); err == nil {
 			fullProvider = p
 		}
 	} else {
-		// No explicit provider → fall back to the default provider so the chat
-		// works out-of-the-box without requiring the user to select a model.
-		if p, err := h.providerService.GetDefaultFull(); err == nil {
+		if p, err := h.providerService.GetDefaultForUser(userID, isAdmin); err == nil {
 			fullProvider = p
 		}
 	}
@@ -109,7 +116,7 @@ func (h *AIHandler) Chat(c *gin.Context) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 400 {
-		body, _ := io.ReadAll(resp.Body)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		response.Error(c, resp.StatusCode, string(body))
 		return
 	}
@@ -124,7 +131,7 @@ func (h *AIHandler) Chat(c *gin.Context) {
 		buf := make([]byte, 1024)
 		n, err := resp.Body.Read(buf)
 		if n > 0 {
-			w.Write(buf[:n])
+			_, _ = w.Write(buf[:n])
 			if f, ok := w.(http.Flusher); ok {
 				f.Flush()
 			}
@@ -187,7 +194,7 @@ func (h *AIHandler) GetProjectJournal(c *gin.Context) {
 }
 
 func (h *AIHandler) GetProjectTasks(c *gin.Context) {
-	project, err := h.projectService.GetProjectBoard(c.Param("id"))
+	project, err := h.projectService.GetProjectOverview(c.Param("id"))
 	if err != nil {
 		response.OK(c, []interface{}{})
 		return
@@ -200,7 +207,7 @@ func (h *AIHandler) GetProjectTasks(c *gin.Context) {
 }
 
 func (h *AIHandler) GetProjectColumns(c *gin.Context) {
-	project, err := h.projectService.GetProjectBoard(c.Param("id"))
+	project, err := h.projectService.GetProject(c.Param("id"))
 	if err != nil {
 		response.OK(c, []interface{}{})
 		return
@@ -213,9 +220,20 @@ func (h *AIHandler) GetProjectColumns(c *gin.Context) {
 }
 
 func (h *AIHandler) GetProjectDiscussions(c *gin.Context) {
-	// Discussions are not modeled in the backend yet; return an empty list so
-	// the AI orchestrator can degrade gracefully instead of erroring.
-	response.OK(c, []interface{}{})
+	project, err := h.projectService.GetProject(c.Param("id"))
+	if err != nil {
+		response.OK(c, []interface{}{})
+		return
+	}
+	var discussions []models.Discussion
+	if err := h.db.Where("project_id = ?", project.ID).Order("created_at desc").Limit(20).Find(&discussions).Error; err != nil {
+		response.OK(c, []interface{}{})
+		return
+	}
+	if discussions == nil {
+		discussions = []models.Discussion{}
+	}
+	response.OK(c, discussions)
 }
 
 func (h *AIHandler) GetAIContext(c *gin.Context) {
@@ -226,21 +244,133 @@ func (h *AIHandler) GetAIContext(c *gin.Context) {
 	}
 	result := map[string]interface{}{}
 
-	memory, err := h.memoryService.GetProjectMemory(project.ID)
-	if err == nil && memory != nil {
+	if memory, err := h.memoryService.GetProjectMemory(project.ID); err == nil && memory != nil {
 		result["memory"] = memory
 	}
-
-	entries, err := h.journalService.GetRecentEntries(project.ID, 10)
-	if err == nil && len(entries) > 0 {
+	if entries, err := h.journalService.GetRecentEntries(project.ID, 10); err == nil && len(entries) > 0 {
 		result["journal"] = entries
 	}
-
-	if project != nil {
-		result["project"] = project
-	}
+	result["project"] = project
 
 	response.OK(c, result)
+}
+
+// ListProjectContexts returns persisted RAG/context documents for a project.
+func (h *AIHandler) ListProjectContexts(c *gin.Context) {
+	project, err := h.projectService.GetProject(c.Param("id"))
+	if err != nil {
+		response.NotFound(c, "Project not found")
+		return
+	}
+	chunks, err := h.contextRepo.ListByProject(project.ID, 100)
+	if err != nil {
+		response.SafeError(c, http.StatusInternalServerError, err)
+		return
+	}
+	if chunks == nil {
+		chunks = []models.ProjectContext{}
+	}
+	response.OK(c, chunks)
+}
+
+// CreateProjectContext stores a project documentation/spec note into pgvector
+// project_contexts (generating an embedding when an OpenAI-compatible key is available,
+// and always persisting text so Postgres FTS search still works).
+func (h *AIHandler) CreateProjectContext(c *gin.Context) {
+	project, err := h.projectService.GetProject(c.Param("id"))
+	if err != nil {
+		response.NotFound(c, "Project not found")
+		return
+	}
+
+	var req struct {
+		Title       string                 `json:"title" binding:"required"`
+		Content     string                 `json:"content" binding:"required"`
+		ContextType string                 `json:"context_type"`
+		Metadata    map[string]interface{} `json:"metadata"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, err)
+		return
+	}
+	ctxType := strings.TrimSpace(req.ContextType)
+	if ctxType == "" {
+		ctxType = "document"
+	}
+
+	fullText := fmt.Sprintf("%s: %s", strings.TrimSpace(req.Title), strings.TrimSpace(req.Content))
+	var embJSON datatypes.JSON
+	var apiKey, endpoint string
+	if p, err := h.providerService.GetDefaultForUser(middleware.GetUserID(c), middleware.GetUserRole(c) == "admin"); err == nil {
+		if service.NormalizeProviderName(p.Provider) == "openai" {
+			apiKey = p.APIKey
+			endpoint = p.Endpoint
+		}
+	}
+	if vec, err := h.aiService.ProxyEmbed(fullText, apiKey, endpoint); err == nil && len(vec) > 0 {
+		if b, mErr := json.Marshal(vec); mErr == nil {
+			embJSON = datatypes.JSON(b)
+		}
+	}
+
+	meta := req.Metadata
+	if meta == nil {
+		meta = map[string]interface{}{}
+	}
+	meta["title"] = strings.TrimSpace(req.Title)
+	meta["doc_type"] = ctxType
+	metaBytes, _ := json.Marshal(meta)
+
+	chunk := models.ProjectContext{
+		ProjectID:   project.ID,
+		Content:     fullText,
+		ContextType: ctxType,
+		ChunkIndex:  0,
+		TotalChunks: 1,
+		Metadata:    datatypes.JSON(metaBytes),
+		Embedding:   embJSON,
+	}
+	if err := h.contextRepo.BatchCreate([]models.ProjectContext{chunk}); err != nil {
+		response.SafeError(c, http.StatusInternalServerError, err)
+		return
+	}
+
+	response.Created(c, chunk)
+}
+
+// DeleteProjectContext deletes a project context document by ID or public NanoID.
+func (h *AIHandler) DeleteProjectContext(c *gin.Context) {
+	project, err := h.projectService.GetProject(c.Param("id"))
+	if err != nil {
+		response.NotFound(c, "Project not found")
+		return
+	}
+	if err := h.contextRepo.DeleteByID(project.ID, c.Param("contextId")); err != nil {
+		if response.IsNotFound(err) {
+			response.NotFound(c, "Context document not found")
+			return
+		}
+		response.SafeError(c, http.StatusInternalServerError, err)
+		return
+	}
+	response.Message(c, "Context deleted")
+}
+
+// GetInternalDefaultProvider returns the decrypted default OpenAI-compatible
+// (or default) provider for background AI workers via InternalAuth only.
+func (h *AIHandler) GetInternalDefaultProvider(c *gin.Context) {
+	full, err := h.providerService.GetDefaultFull()
+	if err != nil {
+		response.NotFound(c, "No default provider configured")
+		return
+	}
+	response.OK(c, gin.H{
+		"id":       full.ID,
+		"provider": service.NormalizeProviderName(full.Provider),
+		"api_key":  full.APIKey,
+		"endpoint": full.Endpoint,
+		"model":    full.Model,
+	})
 }
 
 func (h *AIHandler) ListPendingApprovals(c *gin.Context) {
@@ -276,17 +406,12 @@ func (h *AIHandler) AssembleContext(c *gin.Context) {
 	}
 
 	result := map[string]interface{}{}
-
-	memory, err := h.memoryService.GetProjectMemory(project.ID)
-	if err == nil && memory != nil {
+	if memory, err := h.memoryService.GetProjectMemory(project.ID); err == nil && memory != nil {
 		result["memory"] = memory
 	}
-
-	entries, err := h.journalService.GetRecentEntries(project.ID, 10)
-	if err == nil && len(entries) > 0 {
+	if entries, err := h.journalService.GetRecentEntries(project.ID, 10); err == nil && len(entries) > 0 {
 		result["journal"] = entries
 	}
-
 	result["project"] = project
 
 	if req.Query != "" {
@@ -294,7 +419,7 @@ func (h *AIHandler) AssembleContext(c *gin.Context) {
 		if err == nil {
 			defer ragResp.Body.Close()
 			var ragResult interface{}
-			json.NewDecoder(ragResp.Body).Decode(&ragResult)
+			_ = json.NewDecoder(ragResp.Body).Decode(&ragResult)
 			result["rag_results"] = ragResult
 		}
 	}
@@ -320,7 +445,6 @@ func (h *AIHandler) Index(c *gin.Context) {
 		return
 	}
 
-	// Resolve public nanoID → internal project UUID before persisting chunks.
 	project, err := h.projectService.GetProject(req.ProjectID)
 	if err != nil {
 		response.BadRequest(c, fmt.Errorf("project not found: %w", err))
@@ -350,8 +474,7 @@ func (h *AIHandler) Index(c *gin.Context) {
 	})
 }
 
-// SearchRAG runs a hybrid vector+FTS search. The query embedding is produced by
-// the AI service (provider SDK); Go owns the vector-store access.
+// SearchRAG runs a hybrid vector+FTS search and returns numeric fusion scores.
 func (h *AIHandler) SearchRAG(c *gin.Context) {
 	var req struct {
 		ProjectID string         `json:"project_id" binding:"required"`
@@ -384,7 +507,7 @@ func (h *AIHandler) SearchRAG(c *gin.Context) {
 			"content":      ch.Content,
 			"context_type": ch.ContextType,
 			"chunk_index":  ch.ChunkIndex,
-			"similarity":   ch.Embedding, // fusion score is computed in SQL; keep payload simple
+			"similarity":   ch.FusionScore,
 		})
 	}
 

@@ -30,13 +30,11 @@ func (s *toolExecutionService) executeProjectTool(toolName string, params map[st
 			return nil, fmt.Errorf("project.update requires project_id")
 		}
 		input := &UpdateProjectInput{}
-		if v, ok := params["name"]; ok {
-			name := v.(string)
-			input.Name = &name
+		if v, ok := params["name"].(string); ok {
+			input.Name = &v
 		}
-		if v, ok := params["description"]; ok {
-			desc := v.(string)
-			input.Description = &desc
+		if v, ok := params["description"].(string); ok {
+			input.Description = &v
 		}
 		return s.projectService.UpdateProject(projectID, input)
 	case "project_clear_board":

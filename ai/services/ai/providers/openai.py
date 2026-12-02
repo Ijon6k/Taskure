@@ -4,7 +4,6 @@ from typing import Any
 
 import openai
 from tenacity import (
-    AsyncRetrying,
     retry,
     retry_if_exception,
     stop_after_attempt,
@@ -142,3 +141,6 @@ class OpenAIProvider(BaseProvider):
     async def test_connection(self) -> None:
         # models.list() validates key + endpoint with an unauthenticated-safe call.
         await self._client.models.list()
+
+    async def close(self) -> None:
+        await self._client.close()

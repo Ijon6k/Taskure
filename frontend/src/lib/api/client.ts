@@ -19,6 +19,7 @@ export class ApiError extends Error {
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30_000,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -29,11 +30,21 @@ apiClient.interceptors.response.use(
   (error: AxiosError) => {
     const status = error.response?.status;
     const data = error.response?.data;
+    const url = error.config?.url || "";
     const message =
       getApiErrorMessage(data) ||
       error.response?.statusText ||
       error.message ||
       "API request failed";
+
+    if (
+      status === 401 &&
+      typeof window !== "undefined" &&
+      !url.startsWith("/auth/") &&
+      !["/login", "/setup", "/register"].includes(window.location.pathname)
+    ) {
+      window.location.href = "/login";
+    }
 
     return Promise.reject(new ApiError(message, status, data));
   }

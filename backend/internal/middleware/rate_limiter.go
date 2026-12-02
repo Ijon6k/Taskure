@@ -66,8 +66,11 @@ func (rl *RateLimiter) Middleware() gin.HandlerFunc {
 }
 
 var (
-	uploadLimiter = NewRateLimiter(60, time.Minute)
-	seedLimiter   = NewRateLimiter(10, time.Minute)
+	uploadLimiter       = NewRateLimiter(60, time.Minute)
+	seedLimiter         = NewRateLimiter(10, time.Minute)
+	authLimiter         = NewRateLimiter(20, time.Minute)
+	aiLimiter           = NewRateLimiter(30, time.Minute)
+	providerTestLimiter = NewRateLimiter(15, time.Minute)
 )
 
 // UploadRateLimiter is a stricter limiter for file upload endpoints.
@@ -78,4 +81,19 @@ func UploadRateLimiter() gin.HandlerFunc {
 // SeedRateLimiter is a stricter limiter for the demo-seed endpoint.
 func SeedRateLimiter() gin.HandlerFunc {
 	return seedLimiter.Middleware()
+}
+
+// AuthRateLimiter limits login, setup, and registration attempts per IP.
+func AuthRateLimiter() gin.HandlerFunc {
+	return authLimiter.Middleware()
+}
+
+// AIRateLimiter limits AI chat requests per IP.
+func AIRateLimiter() gin.HandlerFunc {
+	return aiLimiter.Middleware()
+}
+
+// ProviderTestRateLimiter limits provider connection tests per IP.
+func ProviderTestRateLimiter() gin.HandlerFunc {
+	return providerTestLimiter.Middleware()
 }

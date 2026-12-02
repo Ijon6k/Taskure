@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..config import settings
-from ..providers.base import ProviderConfig
+from ..providers.base import ProviderConfig, validate_endpoint_url
 from ..providers.openai import OpenAIProvider
 
 router = APIRouter()
@@ -25,18 +25,26 @@ def _build_provider(req: EmbedRequest) -> OpenAIProvider:
     if not api_key:
         raise HTTPException(400, "OpenAI API key required for embeddings")
 
+    ep = req.endpoint or settings.openai_endpoint or None
+    if ep:
+        try:
+            validate_endpoint_url(ep)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     config = ProviderConfig(
         api_key=api_key,
-        endpoint=req.endpoint or settings.openai_endpoint or None,
+        endpoint=ep,
         model=req.model or settings.openai_embedding_model,
+        provider="openai",
     )
     return OpenAIProvider(config)
 
 
 @router.post("/generate", response_model=EmbedResponse)
 async def generate_embedding(req: EmbedRequest):
+    provider = _build_provider(req)
     try:
-        provider = _build_provider(req)
         embedding = await provider.embed(req.text, model=req.model or settings.openai_embedding_model)
         return EmbedResponse(
             embedding=embedding,
@@ -46,3 +54,5 @@ async def generate_embedding(req: EmbedRequest):
         raise
     except Exception as exc:
         raise HTTPException(500, "Embedding generation failed") from exc
+    finally:
+        await provider.close()

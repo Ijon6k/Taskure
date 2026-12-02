@@ -1,6 +1,5 @@
 """Cached clients and database session management for AI service"""
 import os
-from typing import AsyncGenerator
 
 import anthropic
 import openai

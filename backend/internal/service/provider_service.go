@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -18,9 +17,12 @@ import (
 
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"github.com/Ijon6k/Taskure/apps/api/internal/repository"
+	"github.com/Ijon6k/Taskure/apps/api/internal/util"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
+
+var ErrProviderForbidden = errors.New("not authorized to access this provider")
 
 type DecryptedProvider struct {
 	ID       string         `json:"id"`
@@ -33,24 +35,31 @@ type DecryptedProvider struct {
 
 type ProviderService interface {
 	List() ([]models.ProviderConfig, error)
+	ListForUser(userID string, isAdmin bool) ([]models.ProviderConfig, error)
 	Get(id string) (*models.ProviderConfig, error)
 	GetDefault() (id string, provider string, apiKey string, endpoint string, model string, err error)
 	GetDecrypted(id string) (provider string, apiKey string, endpoint string, model string, err error)
 	GetDefaultFull() (*DecryptedProvider, error)
+	GetDefaultForUser(userID string, isAdmin bool) (*DecryptedProvider, error)
 	GetDecryptedFull(id string) (*DecryptedProvider, error)
+	GetDecryptedForUser(id string, userID string, isAdmin bool) (*DecryptedProvider, error)
 	Create(req CreateProviderRequest) (*models.ProviderConfig, error)
 	Update(id string, req UpdateProviderRequest) (*models.ProviderConfig, error)
+	UpdateForUser(id string, userID string, isAdmin bool, req UpdateProviderRequest) (*models.ProviderConfig, error)
 	Delete(id string) error
+	DeleteForUser(id string, userID string, isAdmin bool) error
 	Test(req TestProviderRequest) error
 }
 
 type CreateProviderRequest struct {
+	UserID    *string         `json:"-"`
 	Provider  string          `json:"provider" binding:"required"`
 	APIKey    string          `json:"api_key" binding:"required"`
 	Endpoint  string          `json:"endpoint,omitempty"`
 	Model     string          `json:"model" binding:"required"`
 	Config    json.RawMessage `json:"config,omitempty"`
 	IsDefault bool            `json:"is_default,omitempty"`
+	IsShared  bool            `json:"is_shared,omitempty"`
 }
 
 type UpdateProviderRequest struct {
@@ -60,6 +69,7 @@ type UpdateProviderRequest struct {
 	Model     *string         `json:"model,omitempty"`
 	Config    json.RawMessage `json:"config,omitempty"`
 	IsDefault *bool           `json:"is_default,omitempty"`
+	IsShared  *bool           `json:"is_shared,omitempty"`
 }
 
 type TestProviderRequest struct {
@@ -70,16 +80,22 @@ type TestProviderRequest struct {
 }
 
 type providerService struct {
-	repo         repository.ProviderRepository
-	key          []byte
-	aiServiceURL string
+	repo          repository.ProviderRepository
+	key           []byte
+	aiServiceURL  string
+	internalToken string
+	allowLocal    bool
 }
 
 func NewProviderService(repo repository.ProviderRepository, encryptionKey string) (ProviderService, error) {
-	return NewProviderServiceWithAI(repo, encryptionKey, "")
+	return NewProviderServiceWithConfig(repo, encryptionKey, "", "", true)
 }
 
 func NewProviderServiceWithAI(repo repository.ProviderRepository, encryptionKey, aiServiceURL string) (ProviderService, error) {
+	return NewProviderServiceWithConfig(repo, encryptionKey, aiServiceURL, "", true)
+}
+
+func NewProviderServiceWithConfig(repo repository.ProviderRepository, encryptionKey, aiServiceURL, internalToken string, allowLocal bool) (ProviderService, error) {
 	if encryptionKey == "" {
 		encryptionKey = "dev-encryption-key-32-bytes!!"
 		log.Println("WARNING: ENCRYPTION_KEY not set, using development fallback key — provider operations will not be secure")
@@ -88,7 +104,27 @@ func NewProviderServiceWithAI(repo repository.ProviderRepository, encryptionKey,
 	if aiServiceURL == "" {
 		aiServiceURL = "http://ai:5000"
 	}
-	return &providerService{repo: repo, key: hash[:], aiServiceURL: aiServiceURL}, nil
+	return &providerService{
+		repo:          repo,
+		key:           hash[:],
+		aiServiceURL:  aiServiceURL,
+		internalToken: internalToken,
+		allowLocal:    allowLocal,
+	}, nil
+}
+
+func canAccessProvider(cfg models.ProviderConfig, userID string, isAdmin bool) bool {
+	if isAdmin || cfg.IsShared || cfg.UserID == nil || *cfg.UserID == "" {
+		return true
+	}
+	return *cfg.UserID == userID
+}
+
+func canModifyProvider(cfg models.ProviderConfig, userID string, isAdmin bool) bool {
+	if isAdmin || cfg.UserID == nil || *cfg.UserID == "" {
+		return isAdmin || *cfg.UserID == userID
+	}
+	return *cfg.UserID == userID
 }
 
 func (s *providerService) List() ([]models.ProviderConfig, error) {
@@ -100,6 +136,21 @@ func (s *providerService) List() ([]models.ProviderConfig, error) {
 		configs[i].APIKeyEncrypted = ""
 	}
 	return configs, nil
+}
+
+func (s *providerService) ListForUser(userID string, isAdmin bool) ([]models.ProviderConfig, error) {
+	configs, err := s.repo.List()
+	if err != nil {
+		return nil, err
+	}
+	filtered := make([]models.ProviderConfig, 0, len(configs))
+	for _, cfg := range configs {
+		if canAccessProvider(cfg, userID, isAdmin) {
+			cfg.APIKeyEncrypted = ""
+			filtered = append(filtered, cfg)
+		}
+	}
+	return filtered, nil
 }
 
 func (s *providerService) Get(id string) (*models.ProviderConfig, error) {
@@ -122,27 +173,50 @@ func (s *providerService) GetDefault() (string, string, string, string, string, 
 }
 
 func (s *providerService) GetDefaultFull() (*DecryptedProvider, error) {
+	return s.GetDefaultForUser("", true)
+}
+
+func (s *providerService) GetDefaultForUser(userID string, isAdmin bool) (*DecryptedProvider, error) {
 	configs, err := s.repo.List()
 	if err != nil {
 		return nil, err
 	}
-	for _, cfg := range configs {
+	// Prefer user's own default first, then shared default.
+	var fallback *models.ProviderConfig
+	for i := range configs {
+		cfg := configs[i]
+		if !canAccessProvider(cfg, userID, isAdmin) {
+			continue
+		}
 		if cfg.IsDefault {
-			key, err := s.decryptAPIKey(cfg.APIKeyEncrypted)
-			if err != nil {
-				return nil, fmt.Errorf("failed to decrypt default provider key: %w", err)
+			if cfg.UserID != nil && *cfg.UserID == userID {
+				return s.decryptConfig(&cfg)
 			}
-			return &DecryptedProvider{
-				ID:       cfg.ID,
-				Provider: cfg.Provider,
-				APIKey:   key,
-				Endpoint: cfg.Endpoint,
-				Model:    cfg.Model,
-				Config:   cfg.Config,
-			}, nil
+			if fallback == nil {
+				c := cfg
+				fallback = &c
+			}
 		}
 	}
+	if fallback != nil {
+		return s.decryptConfig(fallback)
+	}
 	return nil, gorm.ErrRecordNotFound
+}
+
+func (s *providerService) decryptConfig(cfg *models.ProviderConfig) (*DecryptedProvider, error) {
+	key, err := s.decryptAPIKey(cfg.APIKeyEncrypted)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decrypt provider key: %w", err)
+	}
+	return &DecryptedProvider{
+		ID:       cfg.ID,
+		Provider: cfg.Provider,
+		APIKey:   key,
+		Endpoint: cfg.Endpoint,
+		Model:    cfg.Model,
+		Config:   cfg.Config,
+	}, nil
 }
 
 func (s *providerService) GetDecrypted(id string) (string, string, string, string, error) {
@@ -158,32 +232,38 @@ func (s *providerService) GetDecryptedFull(id string) (*DecryptedProvider, error
 	if err != nil {
 		return nil, err
 	}
-	key, err := s.decryptAPIKey(cfg.APIKeyEncrypted)
+	return s.decryptConfig(cfg)
+}
+
+func (s *providerService) GetDecryptedForUser(id string, userID string, isAdmin bool) (*DecryptedProvider, error) {
+	cfg, err := s.repo.FindByID(id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to decrypt API key: %w", err)
+		return nil, err
 	}
-	return &DecryptedProvider{
-		ID:       cfg.ID,
-		Provider: cfg.Provider,
-		APIKey:   key,
-		Endpoint: cfg.Endpoint,
-		Model:    cfg.Model,
-		Config:   cfg.Config,
-	}, nil
+	if !canAccessProvider(*cfg, userID, isAdmin) {
+		return nil, ErrProviderForbidden
+	}
+	return s.decryptConfig(cfg)
 }
 
 func (s *providerService) Create(req CreateProviderRequest) (*models.ProviderConfig, error) {
+	if err := util.ValidateEndpointURL(req.Endpoint, s.allowLocal); err != nil {
+		return nil, err
+	}
+
 	encrypted, err := s.encryptAPIKey(req.APIKey)
 	if err != nil {
 		return nil, fmt.Errorf("failed to encrypt API key: %w", err)
 	}
 
 	cfg := models.ProviderConfig{
+		UserID:          req.UserID,
 		Provider:        req.Provider,
 		APIKeyEncrypted: encrypted,
-		Endpoint:        req.Endpoint,
+		Endpoint:        strings.TrimSpace(req.Endpoint),
 		Model:           req.Model,
 		IsDefault:       req.IsDefault,
+		IsShared:        req.IsShared,
 	}
 	if req.Config != nil {
 		cfg.Config = datatypes.JSON(req.Config)
@@ -197,16 +277,23 @@ func (s *providerService) Create(req CreateProviderRequest) (*models.ProviderCon
 }
 
 func (s *providerService) Update(id string, req UpdateProviderRequest) (*models.ProviderConfig, error) {
+	return s.UpdateForUser(id, "", true, req)
+}
+
+func (s *providerService) UpdateForUser(id string, userID string, isAdmin bool, req UpdateProviderRequest) (*models.ProviderConfig, error) {
 	cfg, err := s.repo.FindByID(id)
 	if err != nil {
 		return nil, err
+	}
+	if !canModifyProvider(*cfg, userID, isAdmin) {
+		return nil, ErrProviderForbidden
 	}
 
 	updates := make(map[string]interface{})
 	if req.Provider != nil {
 		updates["provider"] = *req.Provider
 	}
-	if req.APIKey != nil {
+	if req.APIKey != nil && strings.TrimSpace(*req.APIKey) != "" {
 		encrypted, err := s.encryptAPIKey(*req.APIKey)
 		if err != nil {
 			return nil, fmt.Errorf("failed to encrypt API key: %w", err)
@@ -214,7 +301,10 @@ func (s *providerService) Update(id string, req UpdateProviderRequest) (*models.
 		updates["api_key_encrypted"] = encrypted
 	}
 	if req.Endpoint != nil {
-		updates["endpoint"] = *req.Endpoint
+		if err := util.ValidateEndpointURL(*req.Endpoint, s.allowLocal); err != nil {
+			return nil, err
+		}
+		updates["endpoint"] = strings.TrimSpace(*req.Endpoint)
 	}
 	if req.Model != nil {
 		updates["model"] = *req.Model
@@ -224,6 +314,9 @@ func (s *providerService) Update(id string, req UpdateProviderRequest) (*models.
 	}
 	if req.IsDefault != nil {
 		updates["is_default"] = *req.IsDefault
+	}
+	if req.IsShared != nil && isAdmin {
+		updates["is_shared"] = *req.IsShared
 	}
 
 	if len(updates) == 0 {
@@ -235,11 +328,26 @@ func (s *providerService) Update(id string, req UpdateProviderRequest) (*models.
 		return nil, err
 	}
 
-	cfg.APIKeyEncrypted = ""
-	return cfg, nil
+	updated, err := s.repo.FindByID(id)
+	if err != nil {
+		return nil, err
+	}
+	updated.APIKeyEncrypted = ""
+	return updated, nil
 }
 
 func (s *providerService) Delete(id string) error {
+	return s.repo.Delete(id)
+}
+
+func (s *providerService) DeleteForUser(id string, userID string, isAdmin bool) error {
+	cfg, err := s.repo.FindByID(id)
+	if err != nil {
+		return err
+	}
+	if !canModifyProvider(*cfg, userID, isAdmin) {
+		return ErrProviderForbidden
+	}
 	return s.repo.Delete(id)
 }
 
@@ -256,17 +364,18 @@ func NormalizeProviderName(provider string) string {
 }
 
 func (s *providerService) Test(req TestProviderRequest) error {
-	// Delegate the connection test to the AI service — it owns the provider
-	// SDKs (OpenAI models.list, Anthropic 1-token completion) and knows how to
-	// speak to custom/OpenAI-compatible endpoints.
+	if err := util.ValidateEndpointURL(req.Endpoint, s.allowLocal); err != nil {
+		return err
+	}
+
 	body, err := json.Marshal(map[string]string{
 		"provider": NormalizeProviderName(req.Provider),
 		"api_key":  req.APIKey,
-		"endpoint": req.Endpoint,
+		"endpoint": strings.TrimSpace(req.Endpoint),
 		"model":    req.Model,
 	})
 	if err != nil {
-		return fmt.Errorf("failed to encode test request: %w", err)
+		return fmt.Errorf("failed to encode test request")
 	}
 
 	client := &http.Client{Timeout: 30 * time.Second}
@@ -274,13 +383,16 @@ func (s *providerService) Test(req TestProviderRequest) error {
 		"POST", s.aiServiceURL+"/api/ai/providers/test", bytes.NewReader(body),
 	)
 	if err != nil {
-		return fmt.Errorf("invalid test request: %w", err)
+		return fmt.Errorf("invalid test request")
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	if s.internalToken != "" {
+		httpReq.Header.Set("X-Internal-Token", s.internalToken)
+	}
 
 	resp, err := client.Do(httpReq)
 	if err != nil {
-		return fmt.Errorf("AI service unreachable: %w", err)
+		return fmt.Errorf("AI service is currently unreachable")
 	}
 	defer resp.Body.Close()
 
@@ -288,8 +400,7 @@ func (s *providerService) Test(req TestProviderRequest) error {
 		return nil
 	}
 
-	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
-	return fmt.Errorf("connection test failed (status %d): %s", resp.StatusCode, string(respBody))
+	return fmt.Errorf("provider connection test failed (status %d)", resp.StatusCode)
 }
 
 func (s *providerService) encryptAPIKey(key string) (string, error) {

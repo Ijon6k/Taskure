@@ -39,8 +39,8 @@ export const conversationsService = {
       .get<ConversationMessage[]>(`/conversations/${conversationId}/messages`)
       .then((r) => r.data),
 
-  getMessageContext: (conversationId: string) =>
+  getMessageContext: (messageId: string) =>
     apiClient
-      .get<ConversationMessage[]>(`/conversations/${conversationId}/context`)
+      .get<ConversationMessage[]>(`/messages/${messageId}/context`)
       .then((r) => r.data),
 };

@@ -5,8 +5,7 @@ from typing import Any
 import structlog
 
 from ..config import settings
-from ..providers.base import ProviderConfig
-from ..providers.openai import OpenAIProvider
+from ..providers import BaseProvider, ProviderConfig, build_provider
 from ..services.api_client import GoAPIClient
 from ..services.memory_synthesizer import MemorySynthesizer
 from .outbox_poller import OutboxEvent, OutboxPoller
@@ -24,13 +23,39 @@ def _event_summary(event_type: str, aggregate_type: str, payload: dict[str, Any]
         "notebook.section_changed": f"Notebook page updated: {payload.get('page_title', 'unknown')}",
         "notebook.updated": f"Notebook page changed: {payload.get('page_title', 'unknown')}",
         "conversation.created": f"New conversation: {payload.get('title', 'untitled')}",
-        "project.updated": "Project settings updated",
+        "project.updated": payload.get("summary") or "Project settings updated",
         "resource.uploaded": f"Resource uploaded: {payload.get('filename', 'unknown')}",
     }
     return summaries.get(event_type, f"{aggregate_type} {event_type}")
 
 
 _api = GoAPIClient()
+
+
+async def _resolve_worker_provider(api: GoAPIClient) -> BaseProvider | None:
+    if settings.openai_api_key:
+        return build_provider(ProviderConfig(
+            api_key=settings.openai_api_key,
+            endpoint=settings.openai_endpoint or None,
+            model=settings.openai_model,
+            provider="openai",
+        ))
+    if settings.anthropic_api_key:
+        return build_provider(ProviderConfig(
+            api_key=settings.anthropic_api_key,
+            endpoint=settings.anthropic_endpoint or None,
+            model=settings.anthropic_model,
+            provider="anthropic",
+        ))
+    default_cfg = await api.get_internal_default_provider()
+    if default_cfg and default_cfg.get("api_key"):
+        return build_provider(ProviderConfig(
+            api_key=default_cfg["api_key"],
+            endpoint=default_cfg.get("endpoint") or None,
+            model=default_cfg.get("model") or settings.openai_model,
+            provider=default_cfg.get("provider") or "openai",
+        ))
+    return None
 
 
 async def _handle_create_entry(event: OutboxEvent):
@@ -60,30 +85,27 @@ async def _handle_create_entry(event: OutboxEvent):
 
 
 async def _synthesize_journal(project_id: str):
+    provider = await _resolve_worker_provider(_api)
+    if provider is None:
+        return
     try:
         entries = await _api.get_recent_journal(project_id, limit=200)
+        synthesizer = MemorySynthesizer(provider)
+        synthesis_text = await synthesizer.generate_journal_synthesis(entries, "recent activity")
+
+        period_start = entries[-1].get("occurred_at", "") if entries else ""
+        period_end = entries[0].get("occurred_at", "") if entries else ""
+
+        await _api.execute_tool("journal_create_synthesis", {
+            "period_start": period_start,
+            "period_end": period_end,
+            "synthesis_text": synthesis_text,
+            "key_milestones": [],
+        }, project_id)
     except Exception:
-        logger.warning("journal_fetch_entries_failed", project_id=project_id, exc_info=True)
-        return
-
-    provider_config = ProviderConfig(
-        api_key=settings.openai_api_key,
-        endpoint=settings.openai_endpoint or None,
-    )
-    provider = OpenAIProvider(provider_config)
-    synthesizer = MemorySynthesizer(provider)
-
-    synthesis_text = await synthesizer.generate_journal_synthesis(entries, "recent activity")
-
-    period_start = entries[-1].get("occurred_at", "") if entries else ""
-    period_end = entries[0].get("occurred_at", "") if entries else ""
-
-    await _api.execute_tool("journal_create_synthesis", {
-        "period_start": period_start,
-        "period_end": period_end,
-        "synthesis_text": synthesis_text,
-        "key_milestones": [],
-    }, project_id)
+        logger.warning("journal_synthesis_failed", project_id=project_id, exc_info=True)
+    finally:
+        await provider.close()
 
 
 def register(poller: OutboxPoller):

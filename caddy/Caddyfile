@@ -10,8 +10,9 @@
 	header {
 		X-Frame-Options "SAMEORIGIN"
 		X-Content-Type-Options "nosniff"
-		X-XSS-Protection "1; mode=block"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; frame-ancestors 'self';"
 		-Server
 	}
 
@@ -29,14 +30,9 @@
 		reverse_proxy api:4000
 	}
 
-	# Python AI Service & Swagger Docs (strip /ai prefix -> ai:5000/*)
-	handle_path /ai/* {
-		reverse_proxy ai:5000 {
-			flush_interval -1
-		}
-	}
-
 	# Go REST API & Real-time AI Streaming (SSE / WebSockets)
+	# Note: Python AI service (ai:5000) is intentionally NOT exposed externally;
+	# all AI requests flow through Go's authenticated /api/ai/* gateway.
 	handle /api/* {
 		reverse_proxy api:4000 {
 			# Immediate flushing for real-time SSE streaming

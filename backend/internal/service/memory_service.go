@@ -67,7 +67,10 @@ func (s *memoryService) UpsertMemory(projectID string, summary string, goals jso
 
 func mergePinnedFields(existing datatypes.JSON, incoming json.RawMessage) json.RawMessage {
 	if len(incoming) == 0 || string(incoming) == "[]" || string(incoming) == "null" {
-		return incoming
+		if len(existing) > 0 {
+			return json.RawMessage(existing)
+		}
+		return json.RawMessage("[]")
 	}
 
 	var merged []json.RawMessage

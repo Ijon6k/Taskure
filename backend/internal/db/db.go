@@ -38,6 +38,10 @@ func Connect(cfg config.Config) (*gorm.DB, error) {
 		log.Printf("warning: pgvector extension not available (%v) — embeddings will use JSON storage", err)
 	}
 
+	// Drop legacy single-column cache_key unique index on plan_caches if present
+	// before AutoMigrate creates the composite (project_id, cache_key) index.
+	_ = conn.Exec("DROP INDEX IF EXISTS idx_plan_caches_cache_key").Error
+
 	if err := conn.AutoMigrate(models.AllModels()...); err != nil {
 		return nil, err
 	}

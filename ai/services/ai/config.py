@@ -30,6 +30,11 @@ class Settings(BaseSettings):
             return f"redis://:{self.redis_password}@{self.redis_host}:{self.redis_port}/0"
         return f"redis://{self.redis_host}:{self.redis_port}/0"
 
+    # Internal service auth & security
+    go_api_url: str = "http://api:4000"
+    internal_service_token: str = "taskure-internal-dev-token"
+    allow_local_llm_hosts: bool = True
+
     # OpenAI
     openai_api_key: str = ""
     openai_endpoint: str = ""

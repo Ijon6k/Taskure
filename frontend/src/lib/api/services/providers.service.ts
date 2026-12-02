@@ -2,11 +2,13 @@ import { apiClient } from "../client";
 
 export interface ProviderConfig {
   id: string;
+  user_id?: string | null;
   provider: string;
   endpoint?: string;
   model: string;
   config?: Record<string, unknown>;
   is_default: boolean;
+  is_shared: boolean;
 }
 
 export interface CreateProviderRequest {
@@ -16,6 +18,7 @@ export interface CreateProviderRequest {
   model: string;
   config?: Record<string, unknown>;
   is_default?: boolean;
+  is_shared?: boolean;
 }
 
 export const providersService = {

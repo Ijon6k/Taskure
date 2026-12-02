@@ -1,5 +1,5 @@
 from .anthropic import AnthropicProvider
-from .base import BaseProvider, CompletionResult, ProviderConfig
+from .base import BaseProvider, CompletionResult, ProviderConfig, validate_endpoint_url
 from .openai import OpenAIProvider
 
 
@@ -29,11 +29,18 @@ def resolve_provider_config(
     if not key:
         raise ValueError(f"No API key configured for provider: {provider_name}")
 
-    return ProviderConfig(api_key=key, endpoint=ep, model=m, **extra)
+    if ep:
+        validate_endpoint_url(ep)
+
+    return ProviderConfig(api_key=key, endpoint=ep, model=m, provider=provider_name, **extra)
 
 
 def build_provider(config: ProviderConfig) -> BaseProvider:
-    if "claude" in config.model or "anthropic" in (config.endpoint or ""):
+    if config.provider == "anthropic":
+        return AnthropicProvider(config)
+    if config.provider == "openai":
+        return OpenAIProvider(config)
+    if "anthropic" in (config.endpoint or "").lower():
         return AnthropicProvider(config)
     return OpenAIProvider(config)
 
@@ -41,5 +48,5 @@ def build_provider(config: ProviderConfig) -> BaseProvider:
 __all__ = [
     "BaseProvider", "CompletionResult", "ProviderConfig",
     "OpenAIProvider", "AnthropicProvider",
-    "resolve_provider_config", "build_provider",
+    "resolve_provider_config", "build_provider", "validate_endpoint_url",
 ]

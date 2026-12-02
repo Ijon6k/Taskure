@@ -75,12 +75,16 @@ class OutboxPoller:
             # No consumer registered → nothing to do; ack so it does not pile up.
             await self._safe_ack(event.id, True, "")
             return
+        errors: list[str] = []
         for handler in handlers:
             try:
                 await handler(event)
-                await self._safe_ack(event.id, True, "")
             except Exception as e:  # noqa: BLE001
-                await self._safe_ack(event.id, False, str(e)[:500])
+                errors.append(str(e))
+        if errors:
+            await self._safe_ack(event.id, False, "; ".join(errors)[:500])
+        else:
+            await self._safe_ack(event.id, True, "")
 
     async def _safe_ack(self, event_id: str, success: bool, error: str):
         try:

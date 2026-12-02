@@ -4,7 +4,9 @@ from typing import Any, final
 import httpx
 import structlog
 
-GO_API_URL = os.getenv("GO_API_URL", "http://api:4000")
+from ..config import settings
+
+GO_API_URL = os.getenv("GO_API_URL", settings.go_api_url)
 
 logger = structlog.get_logger(__name__)
 
@@ -17,7 +19,14 @@ class GoAPIClient:
 
     async def _get_client(self) -> httpx.AsyncClient:
         if self._client is None:
-            self._client = httpx.AsyncClient(timeout=30.0, base_url=self.base_url)
+            headers: dict[str, str] = {}
+            if settings.internal_service_token:
+                headers["X-Internal-Token"] = settings.internal_service_token
+            self._client = httpx.AsyncClient(
+                timeout=30.0,
+                base_url=self.base_url,
+                headers=headers,
+            )
         return self._client
 
     async def execute_tool(self, tool: str, params: dict[str, Any], project_id: str) -> dict[str, Any]:
@@ -79,7 +88,8 @@ class GoAPIClient:
         try:
             client = await self._get_client()
             resp = await client.get(
-                f"/api/projects/{project_id}/notebook", params={"limit": limit},
+                f"/api/projects/{project_id}/notebook",
+                params={"limit": limit, "include_content": "true"},
             )
             resp.raise_for_status()
             return resp.json()
@@ -109,6 +119,17 @@ class GoAPIClient:
             logger.error("go_api_get_context_failed", project_id=project_id, error=str(exc))
             raise
 
+    async def get_internal_default_provider(self) -> dict[str, Any] | None:
+        try:
+            client = await self._get_client()
+            resp = await client.get("/api/ai/providers/internal-default")
+            if resp.status_code == 404:
+                return None
+            resp.raise_for_status()
+            return resp.json()
+        except httpx.HTTPError:
+            return None
+
     async def index_chunks(self, source_type: str, source_id: str, chunks: list[dict[str, Any]], project_id: str) -> dict[str, Any]:
         return await self.execute_tool("index", {
             "source_type": source_type,
@@ -120,16 +141,18 @@ class GoAPIClient:
         self,
         query_embedding: list[float],
         project_id: str,
+        query: str = "",
         top_k: int = 5,
         similarity_threshold: float = 0.7,
     ) -> dict[str, Any]:
-        """Vector search delegated to Go (Go owns the pgvector store)."""
+        """Vector+FTS search delegated to Go (Go owns the pgvector store)."""
         try:
             client = await self._get_client()
             resp = await client.post(
                 "/api/ai/rag/search",
                 json={
                     "project_id": project_id,
+                    "query": query,
                     "embedding": query_embedding,
                     "top_k": top_k,
                     "similarity_threshold": similarity_threshold,
