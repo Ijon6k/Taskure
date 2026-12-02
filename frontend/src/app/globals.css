@@ -904,12 +904,12 @@
 
 /* ── Go-to-top button (notebook editor) ─────────────────────── */
 .notebook-scroll-to-top {
-  /* Fixed to the viewport (not the scroll container) so it stays visible
-     no matter how far the document is scrolled. */
+  /* Positioned cleanly above the bottom-right AI FAB (bottom-6 right-6, 48px)
+     so the two buttons never overlap on desktop or mobile. */
   position: fixed;
-  bottom: 16px;
-  right: 16px;
-  z-index: 50;
+  bottom: 84px;
+  right: 33px;
+  z-index: 35;
   width: 30px;
   height: 30px;
   border-radius: 9999px;

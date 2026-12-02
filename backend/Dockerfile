@@ -33,6 +33,12 @@ CMD ["air", "-c", ".air.toml"]
 
 # Stage 3: Minimal Production Runtime
 FROM alpine:3.21 AS runner
+ARG APP_VERSION=dev
+ARG APP_COMMIT_SHA=local
+ARG APP_IMAGE_TAG=dev
+ENV APP_VERSION=$APP_VERSION \
+    APP_COMMIT_SHA=$APP_COMMIT_SHA \
+    APP_IMAGE_TAG=$APP_IMAGE_TAG
 RUN sed -i 's/https/http/' /etc/apk/repositories && apk add --no-cache ca-certificates tzdata libwebp
 
 RUN addgroup -S appgroup -g 10001 && \

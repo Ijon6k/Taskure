@@ -19,8 +19,12 @@ RUN bun run build
 
 # Stage 4: Lightweight Production Runner using Bun Runtime
 FROM docker.io/oven/bun:1.2-alpine AS runner
+ARG APP_VERSION=dev
+ARG APP_COMMIT_SHA=local
+ARG APP_IMAGE_TAG=dev
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME="0.0.0.0"
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME="0.0.0.0" \
+    APP_VERSION=$APP_VERSION APP_COMMIT_SHA=$APP_COMMIT_SHA APP_IMAGE_TAG=$APP_IMAGE_TAG
 
 # Create non-root system user for Bun
 RUN addgroup --system --gid 1001 bungroup && \

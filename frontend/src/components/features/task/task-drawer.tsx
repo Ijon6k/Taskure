@@ -23,6 +23,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 
 interface TaskDrawerProps {
   taskId: string | null;
@@ -31,6 +32,7 @@ interface TaskDrawerProps {
 
 /** Slide-over drawer for one task: edit fields, subtasks, attachments, labels and focus pickup. */
 export function TaskDrawer({ taskId, onClose }: TaskDrawerProps) {
+  const isMobile = useIsMobile();
   const {
     task,
     loading,
@@ -65,14 +67,24 @@ export function TaskDrawer({ taskId, onClose }: TaskDrawerProps) {
     <>
       <Sheet open={Boolean(taskId)} onOpenChange={(open) => !open && onClose()}>
         <SheetContent
-          side="right"
+          side={isMobile ? "bottom" : "right"}
           showCloseButton={false}
           aria-describedby={undefined}
-          className="w-full sm:max-w-[540px] p-0 bg-surface-l2 border-l border-border text-foreground flex flex-col gap-0 select-none"
+          className={
+            isMobile
+              ? "h-[88dvh] w-full rounded-t-2xl border-t border-border bg-surface-l2 p-0 text-foreground flex flex-col gap-0 select-none"
+              : "w-full sm:max-w-[540px] p-0 bg-surface-l2 border-l border-border text-foreground flex flex-col gap-0 select-none"
+          }
         >
           <SheetTitle className="sr-only">
             {task ? task.title : "Task Details"}
           </SheetTitle>
+
+          {isMobile && (
+            <div className="flex justify-center pt-2.5 pb-1 shrink-0 bg-surface-l2 rounded-t-2xl">
+              <div className="w-10 h-1 rounded-full bg-border-strong" />
+            </div>
+          )}
 
           {/* Header */}
           <div className="px-4 md:px-6 py-2.5 md:py-3 border-b border-border flex items-center justify-between bg-surface-l2 shrink-0">

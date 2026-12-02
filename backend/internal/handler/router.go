@@ -22,6 +22,7 @@ type Container struct {
 	FocusHandler        *FocusHandler
 	ImportHandler       *ImportHandler
 	BackupHandler       *BackupHandler
+	SystemHandler       *SystemHandler
 	StorageHandler      *StorageHandler
 	NotebookHandler     *NotebookHandler
 	ProviderHandler     *ProviderHandler
@@ -69,6 +70,7 @@ func NewContainer(
 		FocusHandler:        NewFocusHandler(taskService),
 		ImportHandler:       NewImportHandler(importService),
 		BackupHandler:       NewBackupHandler(backupService),
+		SystemHandler:       NewSystemHandler(),
 		StorageHandler:      NewStorageHandler(storageSvc),
 		NotebookHandler:     NewNotebookHandler(notebookService),
 		ProviderHandler:     NewProviderHandler(providerService),
@@ -86,6 +88,9 @@ func NewContainer(
 // RegisterRoutes registers all /api endpoints onto the Gin RouterGroup.
 func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 	jsonBodyLimit := middleware.MaxBodySize(10 * 1024 * 1024)
+
+	// ── System Metadata (Version & Update Check) ─────────────────────────────
+	r.GET("/system/version", c.SystemHandler.GetVersion)
 
 	// ── Public Auth Routes (Rate-Limited) ────────────────────────────────────
 	authPublic := r.Group("/auth")
