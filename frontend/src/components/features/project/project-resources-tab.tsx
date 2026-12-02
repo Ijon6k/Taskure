@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { FolderOpen, LinkSimple, X, Image as ImageIcon } from "@phosphor-icons/react";
-import { ProjectData } from "@/lib/api";
+import { ProjectData, projectsService } from "@/lib/api";
+import { toast } from "sonner";
 import { PageContainer } from "@/components/ui/page-container";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,6 +33,7 @@ export function ProjectResourcesTab({
   onOpenTask,
 }: ProjectResourcesTabProps) {
   const { setSelectedTaskId } = useUIStore();
+  const [isDownloadingArchive, setIsDownloadingArchive] = useState(false);
 
   const {
     searchQuery,
@@ -165,6 +167,20 @@ export function ProjectResourcesTab({
               onSelectAll={selectAll}
               onClearSelection={clearSelection}
               onRequestDeleteSelected={handleRequestDeleteBulk}
+              hasDownloadableAssets={allAssets.some((a) => a.kind !== "link")}
+              isDownloadingArchive={isDownloadingArchive}
+              onDownloadArchive={async () => {
+                if (!project) return;
+                setIsDownloadingArchive(true);
+                try {
+                  await projectsService.downloadProjectResourcesZip(project.id);
+                  toast.success("Downloaded resources archive (.zip)");
+                } catch (err) {
+                  toast.error((err as Error).message || "Failed to download archive");
+                } finally {
+                  setIsDownloadingArchive(false);
+                }
+              }}
             />
 
             {/* Inline Add Link Form */}

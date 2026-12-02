@@ -12,8 +12,19 @@ type ContextChunkResult struct {
 	FusionScore float64 `gorm:"column:fusion_score" json:"fusion_score"`
 }
 
+type ContextSourceStatus struct {
+	SourceID     string `json:"source_id"`
+	ContextType  string `json:"context_type"`
+	Chunks       int    `json:"chunks"`
+	HasEmbedding bool   `json:"has_embedding"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
 type ContextRepository interface {
 	BatchCreate(chunks []models.ProjectContext) error
+	ReplaceBySource(projectID string, sourceID string, chunks []models.ProjectContext) error
+	DeleteBySource(projectID string, sourceID string) error
+	GetStatusByProject(projectID string) ([]ContextSourceStatus, error)
 	FindByID(id string) (*models.ProjectContext, error)
 	ListByProject(projectID string, limit int) ([]models.ProjectContext, error)
 	DeleteByID(projectID string, id string) error
@@ -52,6 +63,67 @@ func (r *contextRepository) BatchCreate(chunks []models.ProjectContext) error {
 		}
 	}
 	return nil
+}
+
+// DeleteBySource removes all indexed chunks for a specific source_id inside a project.
+func (r *contextRepository) DeleteBySource(projectID string, sourceID string) error {
+	if projectID == "" || sourceID == "" {
+		return nil
+	}
+	return r.db.Where("project_id = ? AND metadata->>'source_id' = ?", projectID, sourceID).
+		Delete(&models.ProjectContext{}).Error
+}
+
+// ReplaceBySource atomically replaces all chunks for a source_id inside a project.
+func (r *contextRepository) ReplaceBySource(projectID string, sourceID string, chunks []models.ProjectContext) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if sourceID != "" {
+			if err := tx.Where("project_id = ? AND metadata->>'source_id' = ?", projectID, sourceID).
+				Delete(&models.ProjectContext{}).Error; err != nil {
+				return err
+			}
+		}
+		if len(chunks) == 0 {
+			return nil
+		}
+		var withVec []models.ProjectContext
+		var withoutVec []models.ProjectContext
+		for _, ch := range chunks {
+			if len(ch.Embedding) > 0 && string(ch.Embedding) != "null" {
+				withVec = append(withVec, ch)
+			} else {
+				withoutVec = append(withoutVec, ch)
+			}
+		}
+		if len(withVec) > 0 {
+			if err := tx.CreateInBatches(withVec, len(withVec)).Error; err != nil {
+				return err
+			}
+		}
+		if len(withoutVec) > 0 {
+			if err := tx.Omit("embedding").CreateInBatches(withoutVec, len(withoutVec)).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// GetStatusByProject aggregates indexed chunk counts and embedding presence per source_id.
+func (r *contextRepository) GetStatusByProject(projectID string) ([]ContextSourceStatus, error) {
+	var rows []ContextSourceStatus
+	err := r.db.Raw(`
+		SELECT
+			metadata->>'source_id' AS source_id,
+			MAX(context_type) AS context_type,
+			COUNT(*)::int AS chunks,
+			BOOL_OR(embedding IS NOT NULL) AS has_embedding,
+			TO_CHAR(MAX(updated_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS updated_at
+		FROM project_contexts
+		WHERE project_id = ? AND COALESCE(metadata->>'source_id', '') <> ''
+		GROUP BY metadata->>'source_id'
+	`, projectID).Scan(&rows).Error
+	return rows, err
 }
 
 func (r *contextRepository) FindByID(id string) (*models.ProjectContext, error) {

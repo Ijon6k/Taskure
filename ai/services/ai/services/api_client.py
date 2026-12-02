@@ -130,12 +130,43 @@ class GoAPIClient:
         except httpx.HTTPError:
             return None
 
+    async def get_internal_project_provider(self, project_id: str) -> dict[str, Any] | None:
+        try:
+            client = await self._get_client()
+            resp = await client.get(f"/api/ai/providers/internal-project/{project_id}")
+            if resp.status_code == 404:
+                return None
+            resp.raise_for_status()
+            return resp.json()
+        except httpx.HTTPError:
+            return None
+
+    async def download_storage_file(self, object_key: str) -> bytes:
+        clean_key = object_key.lstrip("/")
+        client = await self._get_client()
+        resp = await client.get(f"/api/ai/storage/{clean_key}")
+        resp.raise_for_status()
+        return resp.content
+
     async def index_chunks(self, source_type: str, source_id: str, chunks: list[dict[str, Any]], project_id: str) -> dict[str, Any]:
-        return await self.execute_tool("index", {
+        client = await self._get_client()
+        resp = await client.post("/api/ai/index", json={
+            "project_id": project_id,
             "source_type": source_type,
             "source_id": source_id,
             "chunks": chunks,
-        }, project_id)
+        })
+        resp.raise_for_status()
+        return resp.json()
+
+    async def delete_index(self, source_id: str, project_id: str) -> dict[str, Any]:
+        client = await self._get_client()
+        resp = await client.post("/api/ai/index/delete", json={
+            "project_id": project_id,
+            "source_id": source_id,
+        })
+        resp.raise_for_status()
+        return resp.json()
 
     async def rag_search(
         self,

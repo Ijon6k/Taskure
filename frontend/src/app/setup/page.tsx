@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
 import { authService } from "@/lib/api/services/auth.service";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -65,15 +65,23 @@ export default function SetupPage() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
       <Card className="w-full max-w-[380px] bg-surface-l1 border-border shadow-none">
-        <CardHeader className="items-center text-center gap-3 pb-2">
-          <Image
-            src="/taskurelogo.webp"
-            alt="Taskure"
-            width={32}
-            height={32}
-            className="size-8 object-contain"
-          />
+        <CardHeader className="flex flex-col items-center text-center gap-2 pb-2">
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <Image
+              src="/taskurelogo.webp"
+              alt="Taskure"
+              width={28}
+              height={28}
+              className="size-7 rounded-md object-contain"
+            />
+            <span className="text-sm font-semibold tracking-tight text-theme-primary">
+              Taskure
+            </span>
+          </div>
           <CardTitle className="text-base font-medium tracking-tight">Create admin account</CardTitle>
+          <CardDescription className="text-xs text-theme-tertiary">
+            Set up your workspace to manage tasks, notes, and AI.
+          </CardDescription>
         </CardHeader>
 
         <CardContent>

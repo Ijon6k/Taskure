@@ -1,4 +1,9 @@
+import io
+import json
 from pathlib import Path
+
+MAX_DOC_BYTES = 5 * 1024 * 1024
+MAX_JSON_BYTES = 512 * 1024
 
 
 class DocumentParseError(Exception):
@@ -12,31 +17,41 @@ def parse_document(file_path: str) -> str:
     path = Path(file_path)
     if not path.exists():
         raise DocumentParseError(f"File not found: {file_path}", file_path)
+    return parse_bytes(path.name, path.read_bytes())
 
-    suffix = path.suffix.lower()
+
+def parse_bytes(filename: str, data: bytes) -> str:
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".json":
+        if len(data) > MAX_JSON_BYTES:
+            raise DocumentParseError(f"JSON file exceeds {MAX_JSON_BYTES} bytes limit", filename)
+    elif len(data) > MAX_DOC_BYTES:
+        raise DocumentParseError(f"Document exceeds {MAX_DOC_BYTES} bytes limit", filename)
+
     handlers = {
-        ".pdf": _parse_pdf,
-        ".docx": _parse_docx,
-        ".md": _parse_plain,
-        ".txt": _parse_plain,
+        ".pdf": _parse_pdf_bytes,
+        ".docx": _parse_docx_bytes,
+        ".md": _parse_plain_bytes,
+        ".txt": _parse_plain_bytes,
+        ".json": _parse_json_bytes,
     }
 
     handler = handlers.get(suffix)
     if handler is None:
-        raise DocumentParseError(f"Unsupported file type: {suffix}", file_path)
+        raise DocumentParseError(f"Unsupported file type: {suffix}", filename)
 
     try:
-        return handler(path)
+        return handler(data)
     except DocumentParseError:
         raise
     except Exception as exc:
-        raise DocumentParseError(f"Failed to parse {suffix} document", file_path, exc) from exc
+        raise DocumentParseError(f"Failed to parse {suffix} document", filename, exc) from exc
 
 
-def _parse_pdf(path: Path) -> str:
+def _parse_pdf_bytes(data: bytes) -> str:
     from PyPDF2 import PdfReader
 
-    reader = PdfReader(str(path))
+    reader = PdfReader(io.BytesIO(data))
     parts: list[str] = []
     for page in reader.pages:
         text = page.extract_text()
@@ -45,10 +60,10 @@ def _parse_pdf(path: Path) -> str:
     return "\n\n".join(parts)
 
 
-def _parse_docx(path: Path) -> str:
+def _parse_docx_bytes(data: bytes) -> str:
     from docx import Document
 
-    doc = Document(str(path))
+    doc = Document(io.BytesIO(data))
     parts: list[str] = []
     for para in doc.paragraphs:
         if para.text:
@@ -56,5 +71,14 @@ def _parse_docx(path: Path) -> str:
     return "\n\n".join(parts)
 
 
-def _parse_plain(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
+def _parse_plain_bytes(data: bytes) -> str:
+    return data.decode("utf-8", errors="replace")
+
+
+def _parse_json_bytes(data: bytes) -> str:
+    text = data.decode("utf-8", errors="replace")
+    try:
+        parsed = json.loads(text)
+        return json.dumps(parsed, indent=2, ensure_ascii=False)
+    except json.JSONDecodeError:
+        return text

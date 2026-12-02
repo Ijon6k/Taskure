@@ -33,6 +33,8 @@ export interface NotebookEditorClientProps {
   onCreatePage: () => void;
   onDeletePage: (id: string) => void;
   loading?: boolean;
+  sidebarCollapsed?: boolean | undefined;
+  onExpandSidebar?: (() => void) | undefined;
 }
 
 export function NotebookEditorClient({
@@ -41,6 +43,8 @@ export function NotebookEditorClient({
   onCreatePage,
   onDeletePage,
   loading,
+  sidebarCollapsed,
+  onExpandSidebar,
 }: NotebookEditorClientProps) {
   const { mutateAsync: updatePage } = useUpdateNotebookPage(projectId);
   const { textSize } = useNotebookSettings();
@@ -164,6 +168,8 @@ export function NotebookEditorClient({
         page={page}
         saveStatus={saveStatus}
         textSize={textSize}
+        sidebarCollapsed={sidebarCollapsed}
+        onExpandSidebar={onExpandSidebar}
         onTogglePin={handleTogglePin}
         onExport={handleExport}
         onDelete={() => onDeletePage(page.id)}

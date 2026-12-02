@@ -113,7 +113,7 @@ export function ImportExportTagsModal({ isOpen, onClose, onSuccess }: ImportExpo
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[540px] bg-surface-l5 border-border-strong">
+      <DialogContent className="sm:max-w-[540px] bg-surface-l5 border-border-strong">
         <DialogHeader>
           <div className="flex items-center gap-2.5 pr-6">
             <div className="size-8 rounded-md bg-brand-accent-subtle flex items-center justify-center text-primary shrink-0">

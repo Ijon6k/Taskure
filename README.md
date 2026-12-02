@@ -9,49 +9,64 @@
   <a href="https://podman.io"><img src="https://img.shields.io/badge/Podman-ready-892CA0?logo=podman&logoColor=white" /></a>
   <a href="https://www.docker.com"><img src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white" /></a>
   <a href="https://github.com/Ijon6k/Taskure/pkgs/container/taskure%2Fbackend"><img src="https://img.shields.io/badge/GHCR-Images-blue?logo=github" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" /></a>
+  <a href="LICENSE"><img src="LICENSE" alt="MIT" /></a>
 </div>
 
 <div align="center">
-  <b>Taskure</b> — modern, self-hosted personal workspace for Kanban, notes, and AI-assisted workflows.
+  <b>Taskure</b> — self-hosted multi-user personal workspace for Kanban, Markdown notebooks, asset storage, and AI-assisted workflows.
 </div>
 
 ---
 
-## Deployment & Getting Started
+## Deployment & Setup
 
-### Option 1: Standalone Compose Deployment (Recommended)
+### Option 1: Production Compose (`compose.yaml` — Prebuilt Images)
 
-You do **not** need to clone the entire repository to run Taskure:
+Best for self-hosting without cloning or building from source.
 
 ```bash
-# 1. Create a dedicated taskure folder on your machine
+# 1. Create a folder for Taskure
 mkdir -p ~/taskure && cd ~/taskure
 
-# 2. Download the compose file and environment example
-curl -fsSL https://raw.githubusercontent.com/Ijon6k/Taskure/dev/compose.yaml -o compose.yaml
-curl -fsSL https://raw.githubusercontent.com/Ijon6k/Taskure/dev/.env.example -o .env.example
+# 2. Download compose.yaml and .env.example
+curl -fsSL https://raw.githubusercontent.com/Ijon6k/Taskure/main/compose.yaml -o compose.yaml
+curl -fsSL https://raw.githubusercontent.com/Ijon6k/Taskure/main/.env.example -o .env.example
 
-# 3. Copy the example environment file to .env
+# 3. Create .env and configure your secrets
 cp .env.example .env
-
-# 4. Start the stack (Docker or Podman)
-docker compose up -d
-# or using Podman:
-podman compose up -d
-
-# → Access Taskure in your browser at: http://localhost:1106
 ```
 
+Before starting, edit `.env` (especially if exposed beyond localhost):
+- `JWT_SECRET` — random string (min 32 characters)
+- `ENCRYPTION_KEY` — 32-byte key for encrypting user BYOK AI keys
+- `INTERNAL_SERVICE_TOKEN` — shared secret between Go API and Python AI
+- `STRICT_SECRETS=true` & `COOKIE_SECURE=true` — recommended when deployed behind HTTPS
+- `OPENAI_EMBEDDING_MODEL=text-embedding-3-small` — optional override for RAG embeddings
+
+```bash
+# 4. Pull and start all containers (Docker or Podman)
+docker compose up -d
+# or with Podman:
+podman compose up -d
+
+# 5. Useful lifecycle commands
+docker compose logs -f api ai     # follow API & AI worker logs
+docker compose pull && docker compose up -d   # upgrade to newer image tag
+docker compose down               # stop containers (keeps database/storage volumes)
+```
+
+Open **`http://localhost:1106`**, create the initial admin account at `/setup`, and optionally invite additional users from **Settings → Team & Access**. Each user gets an isolated personal workspace and private BYOK AI provider keys.
+
 #### Container Image Tags (`IMAGE_TAG` in `.env`)
-You can configure which image version to run by editing `IMAGE_TAG` in your `.env` file before running compose:
-* **`IMAGE_TAG=latest`** *(Default & Recommended)*: Tracks the latest official stable release.
-* **`IMAGE_TAG=dev`**: Bleeding-edge build directly from the active `dev` branch.
-* **`IMAGE_TAG=sha-<commit>`**: Pinned commit build (e.g. `sha-8a4e321`) for strictly reproducible deployments.
+* **`IMAGE_TAG=latest`** *(default)*: Latest stable release from `main`.
+* **`IMAGE_TAG=dev`**: Development builds from `dev`.
+* **`IMAGE_TAG=sha-<commit>`**: Pinned commit SHA for reproducible deployments.
 
 ---
 
-### Option 2: Clone & Build from Source (For Developers)
+### Option 2: Build from Source (`compose.dev.yaml`)
+
+Best for modifying code or running local container builds instead of pulling GHCR images. Note that `compose.dev.yaml` uses **Compose profiles** (`--profile full` starts the entire stack).
 
 ```bash
 # 1. Clone the repository
@@ -61,12 +76,47 @@ cd Taskure
 # 2. Prepare environment file
 cp .env.example .env
 
-# 3. Build and launch all services locally
+# 3. Build and start the full stack
 docker compose -f compose.dev.yaml --profile full up -d --build
-# or using Podman:
+# or with Podman:
 podman compose -f compose.dev.yaml --profile full up -d --build
+```
 
-# → Access Taskure in your browser at: http://localhost:1106
+Useful `compose.dev.yaml` commands:
+
+```bash
+# Rebuild only specific services after code edits (e.g. Go API + Next.js Web)
+podman compose -f compose.dev.yaml --profile full up -d --build api web
+
+# Start only backing stores (Postgres + SeaweedFS)
+podman compose -f compose.dev.yaml up -d postgres seaweedfs
+
+# Available profiles: full, services, caddy, web, api, ai
+podman compose -f compose.dev.yaml --profile full ps
+podman compose -f compose.dev.yaml --profile full logs -f ai api
+podman compose -f compose.dev.yaml --profile full down
+```
+
+---
+
+### Option 3: Local Development (Bare Metal)
+
+Run Postgres and SeaweedFS in containers while running Go, Python AI, and Next.js directly on your host:
+
+```bash
+# 1. Start backing stores
+podman compose -f compose.dev.yaml up -d postgres seaweedfs
+
+# 2. Terminal 1 — Go REST API (:4000)
+cd backend && go run ./cmd/server
+
+# 3. Terminal 2 — Python AI Server (:5000) & Outbox Worker
+cd ai && uv run uvicorn services.ai.main:app --host 0.0.0.0 --port 5000 --reload
+# (Optional Terminal 2b for background RAG/memory indexing)
+cd ai && uv run python -m services.ai.workers
+
+# 4. Terminal 3 — Next.js Frontend (:3000)
+cd frontend && bun install && bun dev
 ```
 
 ---
@@ -82,63 +132,40 @@ podman compose -f compose.dev.yaml --profile full up -d --build
 
 ---
 
-## Features
+## Features & Docs
 
 | Feature | Description |
-| :--- | :--- |
+|:---|:---|
 | **Kanban Board** | Drag & drop columns, tasks, multi-facet filtering, inline editing |
-| **Task Drawer** | Priority levels, tags, due date reminders, checklist sub-items |
-| **Notebook Editor** | TipTap rich markdown editor with syntax highlighting, tables, slash `/` menu |
-| **AI Assistant & Streaming Chat** | Autonomous agent, RAG pipeline with pgvector, HITL plan approval |
-| **Asset Storage** | Ultra-lightweight self-hosted **SeaweedFS** S3 (~30MB RAM footprint) |
-| **Smart Dynamic Resizing** | Native Go WebP thumbnail and image-variant generation engine |
-| **Templates & Backup** | Project creation templates with full JSON export / import |
-| **Theming Engine** | Dark (OLED), Dim (Graphite), Light (Paper) with 5 vibrant accent colors |
-| **Zero Port Exposure** | Strictly isolated behind Gateway reverse proxy on port 1106 |
+| **Today's Focus** | Priority-ranked focus feed across active projects |
+| **Notebook Editor** | TipTap Markdown editor with tables, checklists, slash `/` menu, and RAG indexing |
+| **AI Assistant & RAG** | Streaming chat (Fast, Thinking, Plan, Agent), tool calling, pgvector + FTS hybrid search |
+| **Multi-Tenant & BYOK** | Per-user personal workspace isolation, private encrypted API keys, admin invites |
+| **Asset Storage** | SeaweedFS S3 object storage with automatic WebP thumbnail variants and document RAG |
+| **Templates & Backup** | Project templates, JSON board import/export, and full workspace backup |
+| **Themes** | Graphite, Dark, and Light themes with customizable accent colors |
+
+Detailed documentation:
+- [AI Capabilities, Modes, Tools & RAG Guide](docs/AI.md)
+- [Architecture Overview](docs/ARCHITECTURE.md)
+- [API Reference](docs/API.md)
+- [Database Schema](docs/DATABASE.md)
+- [Development & Testing](docs/DEVELOPMENT.md)
 
 ---
 
 ## Services & Architecture
 
-In production, **only port 1106 is exposed to the host machine**. All internal services communicate strictly over the internal container network (`kanban-network`).
+In containerized deployments, **only port `1106` (Caddy gateway) is exposed to the host**.
 
-**Service Stack**
-
-| Service | Technology | Internal Port | Host Port | Description |
+| Service | Technology | Internal Port | Host Port | Role |
 |:---|:---|:---:|:---:|:---|
-| **Gateway** | Caddy 2 Alpine | `80` | `1106` | API Gateway & reverse proxy |
-| **Web** | Next.js 16 · Bun · React 19 · Tailwind | `3000` | — | Frontend web application |
-| **API** | Go 1.25 · Gin · GORM | `4000` | — | REST API, tool engine & dynamic images |
-| **AI** | Python 3.12 · FastAPI · pgvector | `5000` | — | RAG pipeline, agent orchestrator & workers |
-| **PostgreSQL** | Postgres 16 + pgvector | `5432` | — | Relational & vector database |
-| **SeaweedFS** | SeaweedFS (Go) | `9000` | — | Lightweight S3-compatible object storage |
-
-**Request Flow**
-
-```text
-Browser → Gateway (:1106)
-           ├── /          → Next.js Frontend (:3000)
-           ├── /api/*     → Go REST API (:4000) ──→ PostgreSQL + pgvector
-           ├── /ai/*      → FastAPI AI (:5000)   ──→ PostgreSQL + pgvector
-           └── /storage/* → Go Media Proxy      ──→ SeaweedFS S3 (:9000)
-```
-
----
-
-## Local Development (Without Containers)
-
-If you wish to run backend and frontend directly on your host machine:
-
-```bash
-# Start backing stores
-docker compose -f compose.dev.yaml up -d postgres seaweedfs
-
-# Run Go backend
-cd backend && go run ./cmd/server
-
-# Run Next.js frontend
-cd frontend && bun install && bun dev
-```
+| **Gateway** | Caddy 2 Alpine | `80` | `1106` | Reverse proxy & entry point |
+| **Web** | Next.js 16 · React 19 · shadcn/ui | `3000` | — | Frontend application |
+| **API** | Go 1.25 · Gin · GORM | `4000` | — | Auth, multi-tenant REST API, tool engine & media proxy |
+| **AI** | Python 3.12 · FastAPI · pgvector | `5000` | — | Agent orchestrator, hybrid RAG & background workers |
+| **PostgreSQL** | Postgres 16 + pgvector | `5432` | — | Relational & vector store |
+| **SeaweedFS** | SeaweedFS S3 | `9000` | — | Object storage for attachments & documents |
 
 ---
 

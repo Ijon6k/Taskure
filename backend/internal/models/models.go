@@ -422,8 +422,9 @@ type UpdateChecklistItemInput struct {
 }
 
 type UpdateWorkspaceInput struct {
-	Name        *string `json:"name,omitempty"`
-	Description *string `json:"description,omitempty"`
+	Name        *string                `json:"name,omitempty"`
+	Description *string                `json:"description,omitempty"`
+	Settings    map[string]interface{} `json:"settings,omitempty"`
 }
 
 // --- ProjectTagStat ---

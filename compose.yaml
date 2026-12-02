@@ -22,7 +22,7 @@ services:
         condition: service_started
     networks:
       - kanban-network
-    restart: unless-stopped
+    restart: always
     deploy:
       resources:
         limits:
@@ -41,7 +41,7 @@ services:
       - api
     networks:
       - kanban-network
-    restart: unless-stopped
+    restart: always
     deploy:
       resources:
         limits:
@@ -84,7 +84,7 @@ services:
         condition: service_healthy
     networks:
       - kanban-network
-    restart: unless-stopped
+    restart: always
     deploy:
       resources:
         limits:
@@ -140,7 +140,7 @@ services:
         condition: service_healthy
     networks:
       - kanban-network
-    restart: unless-stopped
+    restart: always
     deploy:
       resources:
         limits:
@@ -158,7 +158,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
     networks:
       - kanban-network
-    restart: unless-stopped
+    restart: always
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kanban} -d ${POSTGRES_DB:-kanban}"]
       interval: 5s
@@ -189,7 +189,7 @@ services:
       - seaweedfs-data:/data
     networks:
       - kanban-network
-    restart: unless-stopped
+    restart: always
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8888/ || exit 1"]
       interval: 5s

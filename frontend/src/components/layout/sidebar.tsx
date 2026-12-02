@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  Database,
   Kanban,
   House,
   Keyboard,
@@ -15,10 +14,9 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useHotkeys } from "react-hotkeys-hook";
-import { toast } from "sonner";
 
 import { ShortcutsModal } from "@/components/modals/shortcuts-modal";
-import { useProjects, useSeedDemo } from "@/lib/api";
+import { useProjects } from "@/lib/api";
 import { useUIStore } from "@/store/use-ui-store";
 import { useTheme } from "@/components/providers/theme-provider";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -38,8 +36,7 @@ export function Sidebar({ onOpenCreateProject }: SidebarProps) {
   const logoSrc =
     theme === "light" ? "/logotaskureblack.webp" : "/logotaskurewhite.webp";
   const { data: projects = [] } = useProjects();
-  const seedDemoMutation = useSeedDemo();
-  const { user, isAdmin, logout } = useAuth();
+  const { logout } = useAuth();
   const [isLogoHovered, setIsLogoHovered] = useState(false);
 
   const openCreateProject = useUIStore((s) => s.openCreateProject);
@@ -61,19 +58,6 @@ export function Sidebar({ onOpenCreateProject }: SidebarProps) {
     closeShortcuts();
     closeMobileMenu();
   });
-
-  const handleSeed = () => {
-    toast.info("Seeding demo data...");
-    seedDemoMutation.mutate(undefined, {
-      onSuccess: () => {
-        toast.success("Demo data seeded successfully!");
-        setTimeout(() => window.location.reload(), 600);
-      },
-      onError: (error) => {
-        toast.error(`Failed to seed demo data: ${(error as Error).message}`);
-      },
-    });
-  };
 
   const navItems = [
     { label: "Home", href: "/", icon: House, exact: true },
@@ -281,27 +265,6 @@ export function Sidebar({ onOpenCreateProject }: SidebarProps) {
             )}
           </Button>
 
-          {isAdmin && (
-            <Button
-              type="button"
-              variant="ghost"
-              size={collapsed ? "icon-sm" : "sm"}
-              onClick={handleSeed}
-              disabled={seedDemoMutation.isPending}
-              title={collapsed ? "Seed Demo Data" : undefined}
-              aria-label={collapsed ? "Seed Demo Data" : undefined}
-              className={cn(
-                "h-8 text-[12.5px] font-medium text-muted-foreground hover:text-foreground",
-                collapsed ? "mx-auto" : "w-full justify-start px-2.5 gap-2"
-              )}
-            >
-              <Database className="size-4 shrink-0" />
-              {!collapsed && (
-                <span>{seedDemoMutation.isPending ? "Seeding..." : "Seed Demo Data"}</span>
-              )}
-            </Button>
-          )}
-
           <Button
             type="button"
             variant="ghost"
@@ -310,17 +273,15 @@ export function Sidebar({ onOpenCreateProject }: SidebarProps) {
               if (isMobileView) closeMobileMenu();
               logout();
             }}
-            title={collapsed ? `Sign out (${user?.name || ""})` : undefined}
-            aria-label="Sign out"
+            title={collapsed ? "Logout" : undefined}
+            aria-label="Logout"
             className={cn(
               "h-8 text-[12.5px] font-medium text-muted-foreground hover:text-destructive",
               collapsed ? "mx-auto" : "w-full justify-start px-2.5 gap-2"
             )}
           >
             <SignOut className="size-4 shrink-0" />
-            {!collapsed && (
-              <span className="truncate">Sign out ({user?.name || "User"})</span>
-            )}
+            {!collapsed && <span className="truncate">Logout</span>}
           </Button>
         </div>
       </div>

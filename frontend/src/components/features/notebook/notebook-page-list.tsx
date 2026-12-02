@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Plus, PushPin, PushPinSlash } from "@phosphor-icons/react";
+import { BookOpenText, CaretDoubleLeft, FileText, Plus, PushPin, PushPinSlash } from "@phosphor-icons/react";
 import { NotebookPageData } from "@/lib/api";
 import { SearchInput } from "@/components/ui/search-input";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ interface NotebookPageListProps {
   onTogglePin: (id: string, isPinned: boolean) => void;
   isCreating: boolean;
   loading?: boolean;
+  onCollapse?: () => void;
   className?: string;
 }
 
@@ -28,6 +29,7 @@ export function NotebookPageList({
   onTogglePin,
   isCreating,
   loading,
+  onCollapse,
   className,
 }: NotebookPageListProps) {
   const [query, setQuery] = useState("");
@@ -39,34 +41,57 @@ export function NotebookPageList({
   const rest = filtered.filter((p) => !p.is_pinned);
 
   return (
-    <aside className={cn("w-60 lg:w-64 shrink-0 flex-col select-none", className)}>
+    <aside className={cn("w-60 lg:w-64 shrink-0 flex-col select-none border-r border-theme-subtle bg-surface-l0/40", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2.5 shrink-0">
-        <span className="text-[11px] font-medium text-theme-tertiary">
-          Pages
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          onClick={onCreate}
-          disabled={isCreating}
-          title="New page"
-          aria-label="New page"
-        >
-          <Plus className="w-4 h-4" />
-        </Button>
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-theme-subtle/70 shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <BookOpenText className="w-3.5 h-3.5 text-brand-accent shrink-0" />
+          <span className="text-[12px] font-medium text-theme-secondary">
+            Pages
+          </span>
+          {pages.length > 0 && (
+            <span className="text-[11px] font-mono text-theme-tertiary">
+              {pages.length}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={onCreate}
+            disabled={isCreating}
+            title="New page"
+            aria-label="New page"
+            className="text-theme-secondary hover:text-theme-primary"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </Button>
+          {onCollapse && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              onClick={onCollapse}
+              title="Collapse pages"
+              aria-label="Collapse pages"
+              className="text-theme-tertiary hover:text-theme-primary"
+            >
+              <CaretDoubleLeft className="w-3.5 h-3.5" />
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Search */}
-      <div className="px-3 pb-2.5 shrink-0">
-        <div className="border border-theme-subtle rounded-md bg-surface-l2 px-2.5 hover:border-brand-accent/40 focus-within:border-brand-accent/40 transition-colors">
-          <SearchInput
-            value={query}
-            onChange={setQuery}
-            placeholder="Search pages..."
-          />
-        </div>
+      <div className="px-3 pt-2.5 pb-2 shrink-0">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search pages..."
+          className="bg-surface-l2"
+        />
       </div>
 
       {/* List */}

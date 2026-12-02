@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Taskure is a self-hosted, single-user project workspace: a Kanban board with a "Today's Focus" engine, S3-based asset storage, and (WIP) AI RAG integration. The system is a flat multi-service monorepo with a Go API, a Next.js web app, a FastAPI AI service, and Postgres/SeaweedFS backing stores — all behind a single caddy gateway.
+Taskure is a self-hosted, multi-tenant personal workspace: a Kanban board with a "Today's Focus" engine, Markdown notebooks, S3-based asset storage, and AI RAG + tool-calling workflows. The system is a flat multi-service monorepo with a Go API, a Next.js web app, a FastAPI AI service, and Postgres/SeaweedFS backing stores — all behind a single Caddy gateway.
 
 ## 2. Service Layout
 
@@ -10,7 +10,7 @@ Taskure is a self-hosted, single-user project workspace: a Kanban board with a "
 kanban/
 ├── frontend/         # Next.js 16 (App Router), React 19, Tailwind v4, @dnd-kit, Zustand
 ├── backend/          # Go 1.25, Gin, GORM — the core API
-├── ai/               # Python FastAPI + pgvector (WIP: RAG/LLM streaming)
+├── ai/               # Python FastAPI + pgvector (Agent orchestrator, RAG & workers)
 ├── caddy/            # Reverse proxy (entry point, port 1106)
 ├── compose.yaml      # Production stack: caddy, web, api, ai, postgres, seaweedfs
 ├── compose.dev.yaml  # Dev overrides (hot reload, profiles)

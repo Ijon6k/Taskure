@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   User,
   Palette,
@@ -11,12 +11,12 @@ import {
   UploadSimple,
   Kanban,
   FileText,
+  FileZip,
   Trash,
   Sparkle,
   Users,
   Check,
   CaretRight,
-  ArrowCounterClockwise,
   Tag,
 } from "@phosphor-icons/react";
 import { CreateProjectModal } from "@/components/features/project/create-project-modal";
@@ -28,14 +28,17 @@ import { ShortcutsModal } from "@/components/modals/shortcuts-modal";
 import { GlobalTagsManager } from "@/components/features/settings/global-tags-manager";
 import { useTheme } from "@/components/providers/theme-provider";
 import { PageContainer } from "@/components/ui/page-container";
+import { Spinner } from "@/components/ui/spinner";
 import { ThemePreviewCard } from "@/components/features/settings/theme-preview-card";
 import { DeleteWorkspaceModal } from "@/components/modals/delete-workspace-modal";
 import { AIProviderSettings } from "@/components/features/settings/ai-provider-settings";
 import { TeamAccessSettings } from "@/components/features/settings/team-access-settings";
 import { useAuth } from "@/components/providers/auth-provider";
 import { authService } from "@/lib/api/services/auth.service";
-import { useProjects, useSeedDemo } from "@/lib/api";
+import { useProjects } from "@/lib/api";
 import { exportFullWorkspaceJSON, deleteAllWorkspaceData } from "@/lib/workspace-backup";
+import { workspaceService } from "@/lib/api/services/workspace.service";
+import { hydrateGlobalTagLibrary, type CustomTag, type TagCategory } from "@/lib/tags";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -45,7 +48,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Spinner } from "@/components/ui/spinner";
 
 const ACCENT_PRESETS = [
   { name: "Linear Indigo", hex: "#5e6ad2" },
@@ -68,7 +70,6 @@ export default function SettingsPage() {
   } = useTheme();
 
   const { data: projects = [] } = useProjects();
-  const seedDemoMutation = useSeedDemo();
   const { user, isAdmin, refreshUser, logout } = useAuth();
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -86,13 +87,19 @@ export default function SettingsPage() {
   const [isWorkspaceBackupModalOpen, setIsWorkspaceBackupModalOpen] = useState(false);
   const [isDeleteWorkspaceModalOpen, setIsDeleteWorkspaceModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
+  const [isDownloadingZip, setIsDownloadingZip] = useState(false);
 
-  const handleResetData = () => {
-    seedDemoMutation.mutate(undefined, {
-      onSuccess: () => toast.success("Workspace reset to demo data!"),
-      onError: (err) => toast.error("Failed to reset demo data: " + err.message),
-    });
-  };
+  useEffect(() => {
+    workspaceService
+      .getDefaultWorkspace()
+      .then((ws) => {
+        const lib = ws?.settings?.tag_library as
+          | { categories?: TagCategory[]; tags?: CustomTag[] }
+          | undefined;
+        if (lib) hydrateGlobalTagLibrary(lib);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleConfirmDeleteWorkspace = async () => {
     try {
@@ -107,9 +114,21 @@ export default function SettingsPage() {
   const handleQuickExportWorkspace = async () => {
     try {
       await exportFullWorkspaceJSON();
-      toast.success("Workspace backup downloaded!");
+      toast.success("Workspace JSON backup downloaded!");
     } catch (err: unknown) {
       toast.error("Export failed: " + (err as Error).message);
+    }
+  };
+
+  const handleDownloadWorkspaceZip = async () => {
+    setIsDownloadingZip(true);
+    try {
+      await workspaceService.downloadWorkspaceBackupZip();
+      toast.success("Full workspace ZIP backup downloaded!");
+    } catch (err: unknown) {
+      toast.error("ZIP backup failed: " + (err as Error).message);
+    } finally {
+      setIsDownloadingZip(false);
     }
   };
 
@@ -174,7 +193,7 @@ export default function SettingsPage() {
               {isAdmin && (
                 <TabsTrigger value="team">
                   <Users />
-                  <span>Team &amp; Access</span>
+                  <span>Accounts &amp; Access</span>
                 </TabsTrigger>
               )}
             </TabsList>
@@ -453,13 +472,17 @@ export default function SettingsPage() {
                 <CardHeader>
                   <CardTitle className="text-[15px]">Full Workspace Backup</CardTitle>
                   <CardDescription>
-                    Backup all projects, columns, task cards, descriptions, checklists, and global tags in a single portable JSON file.
+                    Download a complete self-hosted ZIP archive (projects, Markdown notebooks, uploaded SeaweedFS resources, and global tags) or a lightweight JSON export.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap items-center gap-2.5">
-                  <Button type="button" size="sm" onClick={handleQuickExportWorkspace}>
+                  <Button type="button" size="sm" onClick={handleDownloadWorkspaceZip} disabled={isDownloadingZip}>
+                    {isDownloadingZip ? <Spinner data-icon="inline-start" /> : <FileZip data-icon="inline-start" />}
+                    <span>{isDownloadingZip ? "Archiving..." : "Download Full Backup (.zip)"}</span>
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" onClick={handleQuickExportWorkspace}>
                     <DownloadSimple data-icon="inline-start" />
-                    <span>Export Full Workspace (JSON)</span>
+                    <span>Export JSON</span>
                   </Button>
                   <Button
                     type="button"
@@ -468,39 +491,17 @@ export default function SettingsPage() {
                     onClick={() => setIsWorkspaceBackupModalOpen(true)}
                   >
                     <UploadSimple data-icon="inline-start" className="text-primary" />
-                    <span>Restore Workspace Backup</span>
+                    <span>Restore Backup (.zip / .json)</span>
                   </Button>
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-[15px]">Advanced &amp; Danger Zone</CardTitle>
-                  <CardDescription>Reset demo fixtures or permanently erase workspace data.</CardDescription>
+                  <CardTitle className="text-[15px]">Danger Zone</CardTitle>
+                  <CardDescription>Permanently erase all data in your personal workspace.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
-                  {isAdmin && (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border bg-surface-l2">
-                      <div className="flex flex-col gap-0.5">
-                        <div className="text-[14px] font-medium text-foreground">Reset workspace to demo state</div>
-                        <p className="text-[12.5px] text-muted-foreground">
-                          Restore default demo projects, columns, tasks, and tags.
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={handleResetData}
-                        disabled={seedDemoMutation.isPending}
-                        className="shrink-0"
-                      >
-                        {seedDemoMutation.isPending ? <Spinner data-icon="inline-start" /> : <ArrowCounterClockwise data-icon="inline-start" className="text-primary" />}
-                        <span>{seedDemoMutation.isPending ? "Resetting..." : "Reset Data"}</span>
-                      </Button>
-                    </div>
-                  )}
-
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-destructive/25 bg-destructive/5">
                     <div className="flex flex-col gap-0.5">
                       <div className="text-[14px] font-medium text-destructive">Delete all workspace data</div>

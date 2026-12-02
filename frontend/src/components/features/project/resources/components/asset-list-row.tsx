@@ -1,8 +1,10 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { LinkSimple, FileText, GitBranch, ArrowSquareOut, Trash, PencilSimple, CheckSquare } from "@phosphor-icons/react";
 import { ProjectAsset } from "../types";
 import { getSafeHref } from "@/lib/utils";
+import { useProjectContextStatus } from "@/lib/api/queries/use-context-status";
 import { ThumbnailImage } from "@/components/ui/thumbnail-image";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,6 +30,16 @@ export function AssetListRow({
   isSelected = false,
   onToggleSelect,
 }: AssetListRowProps) {
+  const params = useParams<{ id?: string }>();
+  const isOverviewDoc =
+    asset.source.kind === "overview" &&
+    /\.(pdf|docx|md|txt|json)$/i.test(asset.title);
+  const { data: contextStatuses } = useProjectContextStatus(
+    isOverviewDoc ? params?.id : undefined
+  );
+  const ragStatus = isOverviewDoc
+    ? contextStatuses?.find((s) => s.source_id === asset.id)
+    : undefined;
   const isImg = asset.kind === "image";
   const taskTitleShort = asset.source.label.replace(/^Task:\s*/i, "Task • ");
 
@@ -129,6 +141,15 @@ export function AssetListRow({
 
       {/* Right Metadata & Actions */}
       <div className="flex items-center gap-2 shrink-0">
+        {ragStatus && ragStatus.chunk_count > 0 && (
+          <span
+            className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-theme-tertiary bg-surface-l2/70"
+            title={`Indexed for AI search (${ragStatus.chunk_count} chunk${ragStatus.chunk_count === 1 ? "" : "s"})`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-semantic-success" />
+            Indexed
+          </span>
+        )}
         {asset.size && (
           <span className="text-[11px] font-mono text-theme-tertiary hidden sm:inline">
             {asset.size}

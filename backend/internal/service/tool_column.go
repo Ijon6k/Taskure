@@ -35,7 +35,7 @@ func (s *toolExecutionService) executeColumnTool(toolName string, params map[str
 		if columnID == "" {
 			return nil, fmt.Errorf("column.get requires column_id")
 		}
-		return s.columnService.GetColumn(columnID)
+		return s.ensureColumnInProject(columnID, projectID)
 	case "column_create":
 		projectUUID, err := s.resolveProjectUUID(projectID)
 		if err != nil {
@@ -51,6 +51,9 @@ func (s *toolExecutionService) executeColumnTool(toolName string, params map[str
 		columnID := strParam(params, "column_id")
 		if columnID == "" {
 			return nil, fmt.Errorf("column.update requires column_id")
+		}
+		if _, err := s.ensureColumnInProject(columnID, projectID); err != nil {
+			return nil, err
 		}
 		updates := map[string]interface{}{}
 		if v, ok := params["name"]; ok && v != nil {
@@ -71,8 +74,26 @@ func (s *toolExecutionService) executeColumnTool(toolName string, params map[str
 		if columnID == "" {
 			return nil, fmt.Errorf("column.delete requires column_id")
 		}
+		if _, err := s.ensureColumnInProject(columnID, projectID); err != nil {
+			return nil, err
+		}
 		return map[string]string{"status": "deleted"}, s.columnService.DeleteColumn(columnID)
 	default:
 		return nil, fmt.Errorf("unknown column tool: %s", toolName)
 	}
+}
+
+func (s *toolExecutionService) ensureColumnInProject(columnID string, projectID string) (*models.Column, error) {
+	projectUUID, err := s.resolveProjectUUID(projectID)
+	if err != nil {
+		return nil, err
+	}
+	col, err := s.columnService.GetColumn(columnID)
+	if err != nil {
+		return nil, err
+	}
+	if col.ProjectID != projectUUID {
+		return nil, fmt.Errorf("column does not belong to project %s", projectID)
+	}
+	return col, nil
 }

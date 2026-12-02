@@ -29,8 +29,9 @@ type ImportColumnData struct {
 // ImportBoardData is the pre-validated board tree handed to the repository;
 // foreign keys and positions are wired inside the transaction.
 type ImportBoardData struct {
-	Project models.Project
-	Columns []ImportColumnData
+	Project       models.Project
+	Columns       []ImportColumnData
+	NotebookPages []models.NotebookPage
 }
 
 // ReplaceBoardData describes a replace-import against an existing board.
@@ -38,6 +39,7 @@ type ReplaceBoardData struct {
 	NewColumns      []ImportColumnData // brand-new columns (with their tasks)
 	NewTasks        []ImportTaskData   // tasks for existing columns (ColumnID pre-set)
 	ColumnPositions map[string]int     // columnID -> final position
+	ColumnBehaviors map[string]string  // columnID -> behavior ("active"|"completed")
 	TaskPositions   map[string]int     // taskID -> final position
 	DeleteTaskIDs   []string
 	DeleteColumnIDs []string
@@ -139,7 +141,17 @@ func (r *importRepository) CreateProjectBoard(data *ImportBoardData) error {
 		if err := tx.Create(&data.Project).Error; err != nil {
 			return err
 		}
-		return createColumnTree(tx, data.Project.ID, data.Columns)
+		if err := createColumnTree(tx, data.Project.ID, data.Columns); err != nil {
+			return err
+		}
+		for i := range data.NotebookPages {
+			page := &data.NotebookPages[i]
+			page.ProjectID = data.Project.ID
+			if err := tx.Create(page).Error; err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 
@@ -153,7 +165,11 @@ func (r *importRepository) ReplaceBoard(projectID string, data *ReplaceBoardData
 			return err
 		}
 		for id, pos := range data.ColumnPositions {
-			if err := tx.Model(&models.Column{}).Where("id = ?", id).Update("position", pos).Error; err != nil {
+			updates := map[string]interface{}{"position": pos}
+			if beh, ok := data.ColumnBehaviors[id]; ok && beh != "" {
+				updates["behavior"] = beh
+			}
+			if err := tx.Model(&models.Column{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 				return err
 			}
 		}

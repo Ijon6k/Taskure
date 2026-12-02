@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, DownloadSimple, Check, FileCode, Stack, SquaresFour } from "@phosphor-icons/react";
-import { ProjectData } from "@/lib/api";
+import { Copy, DownloadSimple, Check, FileCode, FileZip, Stack, SquaresFour } from "@phosphor-icons/react";
+import { ProjectData, projectsService } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,7 @@ interface ExportJsonModalProps {
 export function ExportJsonModal({ isOpen, project, onClose }: ExportJsonModalProps) {
   const [scope, setScope] = useState<ExportScope>("project");
   const [copied, setCopied] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState(false);
   const copiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -78,9 +79,26 @@ export function ExportJsonModal({ isOpen, project, onClose }: ExportJsonModalPro
     toast.success(`Downloaded ${scope === "project" ? "full project" : "board only"} JSON.`);
   };
 
+  const handleDownloadZip = async () => {
+    setDownloadingZip(true);
+    try {
+      const slug =
+        project.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "project";
+      await projectsService.downloadProjectBackupZip(project.id, slug);
+      toast.success("Downloaded full project archive (.zip).");
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to download archive.");
+    } finally {
+      setDownloadingZip(false);
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[540px] bg-surface-l5 border-border-strong">
+      <DialogContent className="sm:max-w-[540px] bg-surface-l5 border-border-strong">
         <DialogHeader>
           <div className="flex items-center gap-3 pr-6">
             <div className="size-8 rounded-md bg-brand-accent-subtle text-primary flex items-center justify-center shrink-0">
@@ -95,12 +113,12 @@ export function ExportJsonModal({ isOpen, project, onClose }: ExportJsonModalPro
           </div>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-4 min-w-0">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <FieldLabel className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
               Export scope
             </FieldLabel>
-            <div className="p-1 bg-surface-l3 border border-border rounded-md flex gap-1">
+            <div className="p-1 bg-surface-l3 border border-border rounded-md grid grid-cols-1 sm:grid-cols-2 gap-1">
               <ScopeButton
                 active={scope === "project"}
                 onClick={() => setScope("project")}
@@ -128,7 +146,7 @@ export function ExportJsonModal({ isOpen, project, onClose }: ExportJsonModalPro
             </Badge>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 min-w-0">
             <div className="flex items-center justify-between text-[12px] text-muted-foreground font-mono">
               <span>
                 PREVIEW ({lineCount} lines · {byteSize} KB)
@@ -145,30 +163,44 @@ export function ExportJsonModal({ isOpen, project, onClose }: ExportJsonModalPro
               </Button>
             </div>
 
-            <pre className="p-4 bg-surface-l3 border border-border rounded-md max-h-[240px] overflow-y-auto font-mono text-[12px] text-foreground leading-relaxed whitespace-pre selection:bg-primary/30">
+            <pre className="w-full p-4 bg-surface-l3 border border-border rounded-md max-h-[240px] overflow-x-auto overflow-y-auto font-mono text-[12px] text-foreground leading-relaxed whitespace-pre selection:bg-primary/30">
               {jsonString}
             </pre>
           </div>
         </div>
 
-        <DialogFooter className="pt-2 border-t border-border">
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            Close
-          </Button>
+        <DialogFooter className="pt-2 border-t border-border sm:justify-between gap-2">
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="sm"
-            onClick={handleCopy}
-            className={cn(copied && "text-semantic-success")}
+            onClick={handleDownloadZip}
+            disabled={downloadingZip}
+            title="Download full project archive (JSON + Markdown notebooks + uploaded resources)"
+            className="text-muted-foreground hover:text-foreground"
           >
-            {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
-            <span>{copied ? "Copied" : "Copy JSON"}</span>
+            <FileZip data-icon="inline-start" />
+            <span>{downloadingZip ? "Archiving…" : "Archive (.zip)"}</span>
           </Button>
-          <Button type="button" size="sm" onClick={handleDownload}>
-            <DownloadSimple data-icon="inline-start" />
-            <span>Download .json</span>
-          </Button>
+          <div className="flex items-center gap-2 justify-end">
+            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+              Close
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleCopy}
+              className={cn(copied && "text-semantic-success")}
+            >
+              {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
+              <span>{copied ? "Copied" : "Copy JSON"}</span>
+            </Button>
+            <Button type="button" size="sm" onClick={handleDownload}>
+              <DownloadSimple data-icon="inline-start" />
+              <span>Download .json</span>
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -193,16 +225,16 @@ function ScopeButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex-1 py-2 px-3 rounded-md text-left transition-colors flex items-center gap-2.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/35",
+        "min-w-0 py-2 px-3 rounded-md text-left transition-colors flex items-center gap-2.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/35",
         active
           ? "bg-surface-l1 text-foreground font-medium border border-border"
           : "text-muted-foreground hover:text-foreground hover:bg-surface-l2 border border-transparent"
       )}
     >
       {icon}
-      <div>
-        <div className="text-[13px] leading-snug">{title}</div>
-        <div className="text-[11px] text-muted-foreground font-normal">{description}</div>
+      <div className="min-w-0">
+        <div className="text-[13px] leading-snug truncate">{title}</div>
+        <div className="text-[11px] text-muted-foreground font-normal truncate">{description}</div>
       </div>
     </button>
   );

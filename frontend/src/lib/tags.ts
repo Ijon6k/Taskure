@@ -1,3 +1,5 @@
+import { workspaceService } from "./api/services/workspace.service";
+
 export interface TagCategory {
   id: string;
   name: string;
@@ -186,6 +188,7 @@ export function saveGlobalCategory(category: TagCategory): TagCategory[] {
     updated = [...existing, category];
   }
   setStorage(GLOBAL_CATEGORIES_KEY, updated);
+  syncGlobalTagsToWorkspace();
   return updated;
 }
 
@@ -199,6 +202,7 @@ export function deleteGlobalCategory(catId: string): TagCategory[] {
   const existingTags = getGlobalTags();
   const updatedTags = existingTags.map((t) => (t.categoryId === catId ? { ...t, categoryId: undefined } : t));
   setStorage(GLOBAL_TAGS_KEY, updatedTags);
+  syncGlobalTagsToWorkspace();
 
   return updatedCategories;
 }
@@ -220,6 +224,7 @@ export function saveGlobalTag(tag: CustomTag): CustomTag[] {
     updated = [...existing, tag];
   }
   setStorage(GLOBAL_TAGS_KEY, updated);
+  syncGlobalTagsToWorkspace();
   return updated;
 }
 
@@ -228,7 +233,31 @@ export function deleteGlobalTag(tagId: string): CustomTag[] {
   const existing = getGlobalTags();
   const updated = existing.filter((t) => t.id !== tagId);
   setStorage(GLOBAL_TAGS_KEY, updated);
+  syncGlobalTagsToWorkspace();
   return updated;
+}
+
+/** Hydrates local tag cache from workspace.settings.tag_library fetched from backend. */
+export function hydrateGlobalTagLibrary(lib?: { categories?: TagCategory[]; tags?: CustomTag[] } | null): void {
+  if (!lib || typeof window === "undefined") return;
+  if (Array.isArray(lib.categories)) {
+    setStorage(GLOBAL_CATEGORIES_KEY, lib.categories);
+  }
+  if (Array.isArray(lib.tags)) {
+    setStorage(GLOBAL_TAGS_KEY, lib.tags);
+  }
+}
+
+function syncGlobalTagsToWorkspace(): void {
+  if (typeof window === "undefined") return;
+  void workspaceService
+    .updateWorkspaceSettings({
+      tag_library: {
+        categories: getGlobalCategories(),
+        tags: getGlobalTags(),
+      },
+    })
+    .catch(() => {});
 }
 
 // ── 3. JSON IMPORT & EXPORT FOR TAG TEMPLATES (WITH AI PROMPT COLOR CODES) ──
@@ -267,6 +296,7 @@ export function importTagsJson(jsonString: string): { success: boolean; message:
 
     setStorage(GLOBAL_CATEGORIES_KEY, categories);
     setStorage(GLOBAL_TAGS_KEY, sanitizedTags);
+    syncGlobalTagsToWorkspace();
 
     return {
       success: true,

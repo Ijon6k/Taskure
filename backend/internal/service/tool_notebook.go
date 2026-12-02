@@ -7,7 +7,7 @@ import (
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 )
 
-func (s *toolExecutionService) executeNotebookTool(toolName string, params map[string]interface{}) (interface{}, error) {
+func (s *toolExecutionService) executeNotebookTool(toolName string, params map[string]interface{}, projectID string) (interface{}, error) {
 	switch toolName {
 	case "notebook_search":
 		projectID := strParam(params, "project_id")
@@ -31,7 +31,7 @@ func (s *toolExecutionService) executeNotebookTool(toolName string, params map[s
 		if notebookID == "" {
 			return nil, fmt.Errorf("notebook.get requires notebook_id")
 		}
-		return s.notebookService.GetPage(notebookID)
+		return s.ensureNotebookInProject(notebookID, projectID)
 	case "notebook_create":
 		projectID := strParam(params, "project_id")
 		title := strParam(params, "title")
@@ -44,6 +44,9 @@ func (s *toolExecutionService) executeNotebookTool(toolName string, params map[s
 		notebookID := strParam(params, "notebook_id")
 		if notebookID == "" {
 			return nil, fmt.Errorf("notebook.update requires notebook_id")
+		}
+		if _, err := s.ensureNotebookInProject(notebookID, projectID); err != nil {
+			return nil, err
 		}
 		input := UpdateNotebookPageInput{}
 		if v, ok := params["title"].(string); ok {
@@ -58,6 +61,9 @@ func (s *toolExecutionService) executeNotebookTool(toolName string, params map[s
 		if notebookID == "" {
 			return nil, fmt.Errorf("notebook.delete requires notebook_id")
 		}
+		if _, err := s.ensureNotebookInProject(notebookID, projectID); err != nil {
+			return nil, err
+		}
 		if err := s.notebookService.DeletePage(notebookID); err != nil {
 			return nil, err
 		}
@@ -65,4 +71,19 @@ func (s *toolExecutionService) executeNotebookTool(toolName string, params map[s
 	default:
 		return nil, fmt.Errorf("unknown notebook tool: %s", toolName)
 	}
+}
+
+func (s *toolExecutionService) ensureNotebookInProject(notebookID string, projectID string) (*models.NotebookPage, error) {
+	projectUUID, err := s.resolveProjectUUID(projectID)
+	if err != nil {
+		return nil, err
+	}
+	page, err := s.notebookService.GetPage(notebookID)
+	if err != nil {
+		return nil, err
+	}
+	if page.ProjectID != projectUUID {
+		return nil, fmt.Errorf("notebook page does not belong to project %s", projectID)
+	}
+	return page, nil
 }

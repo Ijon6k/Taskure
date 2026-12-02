@@ -35,7 +35,7 @@ class ToolDefinition:
 
     @property
     def is_read_only(self) -> bool:
-        return self.name.endswith(("_search", "_get", "_get_recent", "_get_synthesis", "_get_chunk", "_get_cache", "_get_board", "_get_section", "_get_summary"))
+        return self.name.endswith(("_search", "_list", "_get", "_get_recent", "_get_synthesis", "_get_chunk", "_get_cache", "_get_board", "_get_section", "_get_summary"))
 
 
 _READ_ONLY_RISK = RiskLevel.LOW
@@ -69,7 +69,7 @@ class ToolRegistry:
         self._t("task_add_subtask", "Add a checklist subtask to an existing task", ToolDomain.TASK, {"type": "object", "properties": {"task_id": {"type": "string"}, "title": {"type": "string"}}}, ["task_id", "title"], _WRITE_RISK)
         self._t("task_update_subtask", "Update a checklist subtask (title or completion status)", ToolDomain.TASK, {"type": "object", "properties": {"subtask_id": {"type": "string"}, "title": {"type": "string"}, "is_completed": {"type": "boolean"}}}, ["subtask_id"], _WRITE_RISK)
         self._t("task_delete_subtask", "Delete a checklist subtask from a task", ToolDomain.TASK, {"type": "object", "properties": {"subtask_id": {"type": "string"}}}, ["subtask_id"], _WRITE_RISK)
-        self._t("task_update", "Update an existing task", ToolDomain.TASK, {"type": "object", "properties": {"task_id": {"type": "string"}, "title": {"type": "string"}, "description": {"type": "string"}, "priority": {"type": "string"}}}, ["task_id"], _WRITE_RISK)
+        self._t("task_update", "Update an existing task", ToolDomain.TASK, {"type": "object", "properties": {"task_id": {"type": "string"}, "title": {"type": "string"}, "description": {"type": "string"}, "priority": {"type": "string"}, "due_date": {"type": "string", "description": "ISO 8601 date or RFC3339 timestamp (empty string clears due date)"}, "tags": {"type": "array", "items": {"type": "string"}}}}, ["task_id"], _WRITE_RISK)
         self._t("task_move", "Move a task to another column", ToolDomain.TASK, {"type": "object", "properties": {"task_id": {"type": "string"}, "target_column_id": {"type": "string"}}}, ["task_id", "target_column_id"], _WRITE_RISK)
         self._t("task_delete", "Delete a task", ToolDomain.TASK, {"type": "object", "properties": {"task_id": {"type": "string"}}}, ["task_id"], RiskLevel.CRITICAL)
 
@@ -99,6 +99,9 @@ class ToolRegistry:
 
         self._t("rag_search", "Search project context via RAG", ToolDomain.RAG, {"type": "object", "properties": {"project_id": {"type": "string"}, "query": {"type": "string"}, "top_k": {"type": "integer"}}}, ["project_id", "query"], _READ_ONLY_RISK)
         self._t("rag_get_chunk", "Get a specific RAG chunk", ToolDomain.RAG, {"type": "object", "properties": {"chunk_id": {"type": "string"}}}, ["chunk_id"], _READ_ONLY_RISK)
+
+        self._t("focus_get", "Get prioritized focus tasks for the project", ToolDomain.TASK, {"type": "object", "properties": {"project_id": {"type": "string"}, "limit": {"type": "integer"}}}, ["project_id"], _READ_ONLY_RISK)
+        self._t("asset_list", "List uploaded project resources, attachments, and media assets", ToolDomain.PROJECT, obj, ["project_id"], _READ_ONLY_RISK)
 
         self._t("plan_get_cache", "Get cached plan", ToolDomain.PLAN, obj, ["project_id"], _READ_ONLY_RISK)
         self._t("plan_save_cache", "Save plan to cache", ToolDomain.PLAN, {"type": "object", "properties": {"project_id": {"type": "string"}, "plan": {"type": "object"}}}, ["project_id", "plan"], _WRITE_RISK)

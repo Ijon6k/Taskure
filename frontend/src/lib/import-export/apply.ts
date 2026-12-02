@@ -52,11 +52,13 @@ export async function importFullWorkspaceJSON(
     }
 
     let restoredProjectsCount = 0;
+    let restoredTasksCount = 0;
 
     for (const proj of data.projects) {
       try {
-        await applyImportCreate(parseImportObject(proj));
+        const res = await applyImportCreate(parseImportObject(proj));
         restoredProjectsCount++;
+        restoredTasksCount += res.tasksAdded;
       } catch (err) {
         console.error("Failed to restore project:", proj.name, err);
       }
@@ -65,7 +67,7 @@ export async function importFullWorkspaceJSON(
     return {
       success: true,
       projectCount: restoredProjectsCount,
-      taskCount: 0,
+      taskCount: restoredTasksCount,
     };
   } catch (err) {
     throw new Error(err instanceof Error ? err.message : "Failed to parse or restore workspace backup JSON.");

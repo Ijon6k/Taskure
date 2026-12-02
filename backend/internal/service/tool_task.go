@@ -1,11 +1,14 @@
 package service
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"github.com/Ijon6k/Taskure/apps/api/internal/util"
+	"gorm.io/datatypes"
 )
 
 func (s *toolExecutionService) executeTaskTool(toolName string, params map[string]interface{}, projectID string) (interface{}, error) {
@@ -18,7 +21,7 @@ func (s *toolExecutionService) executeTaskTool(toolName string, params map[strin
 		if taskID == "" {
 			return nil, fmt.Errorf("task.get requires task_id")
 		}
-		return s.taskService.GetTask(taskID)
+		return s.ensureTaskInProject(taskID, projectID)
 	case "task_create":
 		projectUUID, err := s.resolveProjectUUID(projectID)
 		if err != nil {
@@ -120,6 +123,9 @@ func (s *toolExecutionService) executeTaskTool(toolName string, params map[strin
 		if taskID == "" {
 			return nil, fmt.Errorf("task.update requires task_id")
 		}
+		if _, err := s.ensureTaskInProject(taskID, projectID); err != nil {
+			return nil, err
+		}
 		updates := map[string]interface{}{}
 		if v, ok := params["title"]; ok && v != nil {
 			updates["title"] = v
@@ -129,6 +135,23 @@ func (s *toolExecutionService) executeTaskTool(toolName string, params map[strin
 		}
 		if v, ok := params["priority"]; ok && v != nil {
 			updates["priority"] = v
+		}
+		if v, ok := params["due_date"]; ok && v != nil {
+			if ds, ok := v.(string); ok {
+				ds = strings.TrimSpace(ds)
+				if ds == "" {
+					updates["due_date"] = nil
+				} else if t, err := time.Parse(time.RFC3339, ds); err == nil {
+					updates["due_date"] = t
+				} else if t, err := time.Parse("2006-01-02", ds); err == nil {
+					updates["due_date"] = t
+				}
+			}
+		}
+		if v, ok := params["tags"]; ok && v != nil {
+			if b, err := json.Marshal(v); err == nil {
+				updates["tags"] = datatypes.JSON(b)
+			}
 		}
 		if len(updates) == 0 {
 			return nil, fmt.Errorf("task.update requires at least one field to update")
@@ -140,11 +163,17 @@ func (s *toolExecutionService) executeTaskTool(toolName string, params map[strin
 		if taskID == "" || targetColumnID == "" {
 			return nil, fmt.Errorf("task.move requires task_id and target_column_id")
 		}
+		if _, err := s.ensureTaskInProject(taskID, projectID); err != nil {
+			return nil, err
+		}
 		return s.taskService.MoveTask(taskID, MoveTaskInput{ColumnID: targetColumnID})
 	case "task_delete":
 		taskID := strParam(params, "task_id")
 		if taskID == "" {
 			return nil, fmt.Errorf("task.delete requires task_id")
+		}
+		if _, err := s.ensureTaskInProject(taskID, projectID); err != nil {
+			return nil, err
 		}
 		return map[string]string{"status": "deleted"}, s.taskService.DeleteTask(taskID)
 	default:
@@ -172,4 +201,19 @@ func (s *toolExecutionService) searchTasks(projectID string, query string) ([]in
 		result[i] = tasks[i]
 	}
 	return result, nil
+}
+
+func (s *toolExecutionService) ensureTaskInProject(taskID string, projectID string) (*models.Task, error) {
+	projectUUID, err := s.resolveProjectUUID(projectID)
+	if err != nil {
+		return nil, err
+	}
+	task, err := s.taskService.GetTask(taskID)
+	if err != nil {
+		return nil, err
+	}
+	if task.ProjectID != projectUUID {
+		return nil, fmt.Errorf("task does not belong to project %s", projectID)
+	}
+	return task, nil
 }

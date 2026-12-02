@@ -20,7 +20,7 @@ Services (from `compose.yaml`):
 | caddy | `kanban-caddy` | **1106** (host) | single entry point |
 | web | `kanban-web` | 3000 (internal) | Next.js production build |
 | api | `kanban-api` | 4000 (internal) | Go API |
-| ai | `kanban-ai` | 5000 (internal) | FastAPI (WIP) |
+| ai | `kanban-ai` | 5000 (internal) | FastAPI AI + outbox workers |
 | postgres | `kanban-postgres` | 5432 (internal) | pgvector/pg16 |
 | seaweedfs | `kanban-seaweedfs` | 9000 (internal) | S3-compatible object storage |
 
@@ -82,7 +82,7 @@ Defined in `backend/internal/config/config.go`. Frontend reads `NEXT_PUBLIC_API_
 | `S3_BUCKET` | `kanban-uploads` | default bucket |
 | `S3_PUBLIC_URL` | `/storage/kanban-uploads` | public serving prefix |
 | `S3_USE_SSL` | `false` | TLS toggle |
-| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | empty | AI service (WIP) |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | empty | Optional server-wide fallback AI keys |
 | `VARIANT_WORKERS` | `2` | image worker concurrency |
 
 ## Common Commands

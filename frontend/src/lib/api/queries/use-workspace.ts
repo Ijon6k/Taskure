@@ -1,6 +1,5 @@
-import { useQuery, useMutation, useQueryClient, QueryClient } from "@tanstack/react-query";
+import { useQuery, QueryClient } from "@tanstack/react-query";
 import { workspaceService } from "../services/workspace.service";
-import { PROJECT_KEYS } from "./use-projects";
 
 /** React Query keys for workspace-scoped queries. */
 export const WORKSPACE_KEYS = {
@@ -17,17 +16,5 @@ export function useFocusTask() {
   return useQuery({
     queryKey: WORKSPACE_KEYS.focus,
     queryFn: () => workspaceService.getFocusTask(),
-  });
-}
-
-/** Seeds a demo workspace, then refreshes project + focus queries. */
-export function useSeedDemo() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => workspaceService.seedDemoData(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PROJECT_KEYS.all });
-      invalidateFocusQueries(queryClient);
-    },
   });
 }

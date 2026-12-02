@@ -81,3 +81,12 @@ func SafeError(c *gin.Context, statusCode int, err error) {
 	}
 	Error(c, statusCode, msg)
 }
+
+// HandleServiceError maps common service/repository errors to standard HTTP responses.
+func HandleServiceError(c *gin.Context, err error, notFoundMsg string) {
+	if IsNotFound(err) {
+		NotFound(c, notFoundMsg)
+		return
+	}
+	SafeError(c, http.StatusInternalServerError, err)
+}

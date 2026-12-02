@@ -1,10 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { useUIStore } from "@/store/use-ui-store";
 import { AIChatBubble } from "@/components/features/ai-console/ai-chat-bubble";
 import { AuthProvider } from "@/components/providers/auth-provider";
+import { workspaceService } from "@/lib/api/services/workspace.service";
+import { hydrateGlobalTagLibrary, type CustomTag, type TagCategory } from "@/lib/tags";
 
 export default function DashboardLayout({
   children,
@@ -12,6 +15,18 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const openCreateProject = useUIStore((s) => s.openCreateProject);
+
+  useEffect(() => {
+    workspaceService
+      .getDefaultWorkspace()
+      .then((ws) => {
+        const lib = ws?.settings?.tag_library as
+          | { categories?: TagCategory[]; tags?: CustomTag[] }
+          | undefined;
+        if (lib) hydrateGlobalTagLibrary(lib);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <AuthProvider>

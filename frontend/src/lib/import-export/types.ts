@@ -13,6 +13,7 @@ export interface ParsedTask {
   title: string;
   description?: string;
   priority?: string;
+  status?: "todo" | "done" | string;
   due_date?: string;
   tags?: string[];
   checklist?: ParsedChecklistItem[];
@@ -21,6 +22,7 @@ export interface ParsedTask {
 export interface ParsedColumn {
   name: string;
   color?: string;
+  behavior?: "active" | "completed" | string;
   tasks: ParsedTask[];
 }
 
@@ -31,6 +33,7 @@ export interface ParsedImport {
   color?: string;
   icon?: string;
   status?: string;
+  overview?: Record<string, unknown>;
   columns: ParsedColumn[];
 }
 

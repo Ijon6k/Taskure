@@ -14,6 +14,16 @@ export function buildProjectJSON(project: ProjectData, scope: ExportScope): Reco
     return { type: "board", columns };
   }
 
+  const overview: Record<string, unknown> = {};
+  if (project.settings) {
+    if (project.settings.target_goal) overview.target_goal = project.settings.target_goal;
+    if (project.settings.target_date) overview.target_date = project.settings.target_date;
+    if (project.settings.strategy_notes) overview.strategy_notes = project.settings.strategy_notes;
+    if (Array.isArray(project.settings.tags) && project.settings.tags.length > 0) {
+      overview.tags = project.settings.tags;
+    }
+  }
+
   return {
     type: "project",
     name: project.name,
@@ -21,6 +31,7 @@ export function buildProjectJSON(project: ProjectData, scope: ExportScope): Reco
     ...(project.color ? { color: project.color } : {}),
     ...(project.icon ? { icon: project.icon } : {}),
     ...(project.status ? { status: project.status } : {}),
+    ...(Object.keys(overview).length > 0 ? { overview } : {}),
     columns,
   };
 }
@@ -29,6 +40,7 @@ export function buildProjectJSON(project: ProjectData, scope: ExportScope): Reco
 function columnToExportJSON(column: ColumnData): Record<string, unknown> {
   const out: Record<string, unknown> = { name: column.name };
   if (column.color) out.color = column.color;
+  if (column.behavior === "completed") out.behavior = "completed";
   const tasks = (column.tasks ?? []).map(taskToExportJSON).filter((t): t is string | Record<string, unknown> => t !== null);
   if (tasks.length > 0) out.tasks = tasks;
   return out;
@@ -39,6 +51,7 @@ function taskToExportJSON(task: TaskData): string | Record<string, unknown> | nu
   const detail: Record<string, unknown> = { title: task.title };
   if (task.description) detail.description = task.description;
   if (task.priority && task.priority !== "medium") detail.priority = task.priority;
+  if (task.status === "done") detail.status = "done";
   if (task.due_date) detail.due_date = task.due_date;
   if (task.tags && task.tags.length > 0) detail.tags = task.tags;
 

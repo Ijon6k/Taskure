@@ -21,7 +21,7 @@ type Container struct {
 	ChecklistHandler    *ChecklistHandler
 	FocusHandler        *FocusHandler
 	ImportHandler       *ImportHandler
-	SeedHandler         *SeedHandler
+	BackupHandler       *BackupHandler
 	StorageHandler      *StorageHandler
 	NotebookHandler     *NotebookHandler
 	ProviderHandler     *ProviderHandler
@@ -45,7 +45,7 @@ func NewContainer(
 	columnService service.ColumnService,
 	taskService service.TaskService,
 	importService service.ImportService,
-	seedService service.SeedService,
+	backupService service.BackupService,
 	storageSvc storage.StorageService,
 	notebookService service.NotebookService,
 	providerService service.ProviderService,
@@ -68,7 +68,7 @@ func NewContainer(
 		ChecklistHandler:    NewChecklistHandler(taskService),
 		FocusHandler:        NewFocusHandler(taskService),
 		ImportHandler:       NewImportHandler(importService),
-		SeedHandler:         NewSeedHandler(seedService),
+		BackupHandler:       NewBackupHandler(backupService),
 		StorageHandler:      NewStorageHandler(storageSvc),
 		NotebookHandler:     NewNotebookHandler(notebookService),
 		ProviderHandler:     NewProviderHandler(providerService),
@@ -105,10 +105,13 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 		aiInternal.POST("/tools/execute", c.ToolHandler.ExecuteTool)
 		aiInternal.POST("/tools/execute-batch", c.ToolHandler.ExecuteBatch)
 		aiInternal.POST("/index", c.AIHandler.Index)
+		aiInternal.POST("/index/delete", c.AIHandler.DeleteIndexBySource)
 		aiInternal.POST("/rag/search", c.AIHandler.SearchRAG)
 		aiInternal.GET("/outbox/pending", c.AIHandler.PollOutbox)
 		aiInternal.POST("/outbox/:id/ack", c.AIHandler.AckOutbox)
 		aiInternal.GET("/providers/internal-default", c.AIHandler.GetInternalDefaultProvider)
+		aiInternal.GET("/providers/internal-project/:projectId", c.AIHandler.GetInternalProjectProvider)
+		aiInternal.GET("/storage/*filepath", c.StorageHandler.ServeStorageFile)
 	}
 
 	// ── Shared User OR Internal AI Context Read Routes ───────────────────────
@@ -153,8 +156,11 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 		workspaces.Use(jsonBodyLimit)
 		{
 			workspaces.GET("/default", c.WorkspaceHandler.GetDefaultWorkspace)
+			workspaces.GET("/default/backup.zip", c.BackupHandler.DownloadWorkspaceBackupZIP)
 			workspaces.PATCH("/default", c.WorkspaceHandler.UpdateDefaultWorkspace)
 		}
+		protected.POST("/workspaces/default/restore", middleware.UploadRateLimiter(), c.BackupHandler.RestoreWorkspaceZIP)
+		protected.POST("/projects/restore", middleware.UploadRateLimiter(), c.BackupHandler.RestoreProjectZIP)
 
 		projects := protected.Group("/projects")
 		projects.Use(jsonBodyLimit)
@@ -170,6 +176,8 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 				projectItem.GET("", c.ProjectHandler.GetProject)
 				projectItem.GET("/board", c.ProjectHandler.GetProjectBoard)
 				projectItem.GET("/assets", c.ProjectHandler.ListProjectAssets)
+				projectItem.GET("/backup.zip", c.BackupHandler.DownloadProjectBackupZIP)
+				projectItem.GET("/resources/archive.zip", c.BackupHandler.DownloadProjectResourcesZIP)
 				projectItem.GET("/overview", c.ProjectHandler.GetProjectOverview)
 				projectItem.PATCH("", c.ProjectHandler.UpdateProject)
 				projectItem.DELETE("", c.ProjectHandler.DeleteProject)
@@ -182,6 +190,7 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 
 				// Project AI Context docs (pgvector + FTS)
 				projectItem.GET("/contexts", c.AIHandler.ListProjectContexts)
+				projectItem.GET("/contexts/status", c.AIHandler.GetProjectContextStatus)
 				projectItem.POST("/contexts", c.AIHandler.CreateProjectContext)
 				projectItem.DELETE("/contexts/:contextId", c.AIHandler.DeleteProjectContext)
 
@@ -237,12 +246,6 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 
 		protected.GET("/focus", c.FocusHandler.GetFocusTask)
 		protected.GET("/focus/overview", c.FocusHandler.GetFocusOverview)
-
-		seed := protected.Group("/seed")
-		seed.Use(jsonBodyLimit, middleware.SeedRateLimiter(), c.AdminMiddleware)
-		{
-			seed.POST("", c.SeedHandler.SeedDemoData)
-		}
 
 		providers := protected.Group("/providers")
 		providers.Use(jsonBodyLimit)
