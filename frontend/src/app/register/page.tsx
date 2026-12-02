@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { UserPlus } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { authService } from "@/lib/api/services/auth.service";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,23 +73,21 @@ function RegisterForm() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-sm bg-surface-l1 border-border shadow-elevation-l4">
-        <CardHeader className="items-center text-center gap-2">
+      <Card className="w-full max-w-[360px] bg-surface-l1 border-border shadow-none">
+        <CardHeader className="items-center text-center gap-3 pb-2">
           <Image
             src="/taskurelogo.webp"
             alt="Taskure"
-            width={40}
-            height={40}
-            className="size-10 object-contain"
+            width={32}
+            height={32}
+            className="size-8 object-contain"
           />
-          <CardTitle className="text-lg tracking-tight">Join Taskure Workspace</CardTitle>
-          <CardDescription>
-            {inviteToken
-              ? "You have been invited to join this self-hosted workspace."
-              : canRegister
-                ? "Create your member account."
-                : "Public registration is disabled. Ask an admin for an invite link."}
-          </CardDescription>
+          <CardTitle className="text-base font-medium tracking-tight">Create account</CardTitle>
+          {!canRegister && (
+            <CardDescription className="text-xs">
+              Registration is disabled. Ask an admin for an invite link.
+            </CardDescription>
+          )}
         </CardHeader>
 
         <CardContent>
@@ -135,9 +132,9 @@ function RegisterForm() {
                 </Field>
               </FieldGroup>
 
-              <Button type="submit" size="lg" disabled={submitting} className="w-full">
-                {submitting ? <Spinner data-icon="inline-start" /> : <UserPlus data-icon="inline-start" />}
-                <span>{submitting ? "Creating account..." : "Create Account"}</span>
+              <Button type="submit" size="md" disabled={submitting} className="w-full mt-1">
+                {submitting && <Spinner data-icon="inline-start" />}
+                <span>{submitting ? "Creating account..." : "Create account"}</span>
               </Button>
             </form>
           ) : (

@@ -113,18 +113,15 @@ func NewProviderServiceWithConfig(repo repository.ProviderRepository, encryption
 	}, nil
 }
 
-func canAccessProvider(cfg models.ProviderConfig, userID string, isAdmin bool) bool {
-	if isAdmin || cfg.IsShared || cfg.UserID == nil || *cfg.UserID == "" {
+func canAccessProvider(cfg models.ProviderConfig, userID string, _ bool) bool {
+	if cfg.IsShared {
 		return true
 	}
-	return *cfg.UserID == userID
+	return cfg.UserID != nil && *cfg.UserID == userID
 }
 
-func canModifyProvider(cfg models.ProviderConfig, userID string, isAdmin bool) bool {
-	if isAdmin || cfg.UserID == nil || *cfg.UserID == "" {
-		return isAdmin || *cfg.UserID == userID
-	}
-	return *cfg.UserID == userID
+func canModifyProvider(cfg models.ProviderConfig, userID string, _ bool) bool {
+	return cfg.UserID != nil && *cfg.UserID == userID
 }
 
 func (s *providerService) List() ([]models.ProviderConfig, error) {

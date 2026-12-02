@@ -18,6 +18,7 @@ type TaskRepository interface {
 	UpdateTask(task *models.Task, updates map[string]interface{}) error
 	DeleteTask(task *models.Task) error
 	GetPendingTasks(projectID string, limit int) ([]models.Task, error)
+	GetPendingTasksForUser(userID string, projectID string, limit int) ([]models.Task, error)
 
 	// Tag Stats
 	RecordTagUsage(projectID string, tags []string) error
@@ -100,6 +101,42 @@ func (r *taskRepository) DeleteTask(task *models.Task) error {
 		}
 		return tx.Delete(task).Error
 	})
+}
+
+// GetPendingTasksForUser returns the oldest non-done tasks belonging to a specific user's projects.
+func (r *taskRepository) GetPendingTasksForUser(userID string, projectID string, limit int) ([]models.Task, error) {
+	var tasks []models.Task
+	query := r.db.Joins("JOIN projects ON projects.id = tasks.project_id").
+		Where("projects.owner_id = ?", userID).
+		Where("tasks.status IS DISTINCT FROM ?", "done")
+	if projectID != "" {
+		if util.IsUUID(projectID) {
+			query = query.Where("tasks.project_id = ?", projectID)
+		} else {
+			var proj models.Project
+			if err := r.db.Select("id").Where("public_id = ? AND owner_id = ?", projectID, userID).First(&proj).Error; err == nil {
+				query = query.Where("tasks.project_id = ?", proj.ID)
+			} else {
+				query = query.Where("tasks.project_id = ?", projectID)
+			}
+		}
+	}
+	if limit <= 0 {
+		limit = 100
+	}
+	err := query.
+		Order("tasks.due_date ASC NULLS LAST").
+		Order("CASE tasks.priority WHEN 'urgent' THEN 4 WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 0 END DESC").
+		Order("tasks.created_at ASC").
+		Order("tasks.id ASC").
+		Limit(limit).
+		Preload("Column").
+		Preload("ChecklistItems", func(db *gorm.DB) *gorm.DB {
+			return db.Order("position asc")
+		}).
+		Preload("Labels").
+		Find(&tasks).Error
+	return tasks, err
 }
 
 // GetPendingTasks returns the oldest non-done tasks for a project (focus/upcoming feeds).

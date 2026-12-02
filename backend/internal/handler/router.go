@@ -11,6 +11,8 @@ import (
 )
 
 type Container struct {
+	DB *gorm.DB
+
 	AuthHandler         *AuthHandler
 	WorkspaceHandler    *WorkspaceHandler
 	ProjectHandler      *ProjectHandler
@@ -56,6 +58,8 @@ func NewContainer(
 	outboxRepo repository.OutboxRepository,
 ) *Container {
 	return &Container{
+		DB: db,
+
 		AuthHandler:         NewAuthHandler(authService, cfg.CookieSecure, cfg.JWTExpiryHrs),
 		WorkspaceHandler:    NewWorkspaceHandler(workspaceService),
 		ProjectHandler:      NewProjectHandler(projectService),
@@ -109,7 +113,7 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 
 	// ── Shared User OR Internal AI Context Read Routes ───────────────────────
 	ctxProjects := r.Group("/projects/:id")
-	ctxProjects.Use(c.AuthOrInternalMiddleware)
+	ctxProjects.Use(c.AuthOrInternalMiddleware, c.RequireProjectOwner("id"))
 	{
 		ctxProjects.GET("/notebook", c.NotebookHandler.ListPages)
 		ctxProjects.GET("/memory", c.AIHandler.GetProjectMemory)
@@ -124,7 +128,7 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 	protected := r.Group("")
 	protected.Use(c.AuthMiddleware)
 	{
-		protected.GET("/storage/*filepath", c.StorageHandler.ServeStorageFile)
+		protected.GET("/storage/*filepath", c.RequireStorageOwner(), c.StorageHandler.ServeStorageFile)
 
 		authMe := protected.Group("/auth")
 		authMe.Use(jsonBodyLimit)
@@ -149,7 +153,7 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 		workspaces.Use(jsonBodyLimit)
 		{
 			workspaces.GET("/default", c.WorkspaceHandler.GetDefaultWorkspace)
-			workspaces.PATCH("/default", c.AdminMiddleware, c.WorkspaceHandler.UpdateDefaultWorkspace)
+			workspaces.PATCH("/default", c.WorkspaceHandler.UpdateDefaultWorkspace)
 		}
 
 		projects := protected.Group("/projects")
@@ -158,72 +162,77 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 			projects.GET("", c.ProjectHandler.ListProjects)
 			projects.GET("/summary", c.ProjectHandler.ListProjectsSummary)
 			projects.POST("", c.ProjectHandler.CreateProject)
-			projects.GET("/:id", c.ProjectHandler.GetProject)
-			projects.GET("/:id/board", c.ProjectHandler.GetProjectBoard)
-			projects.GET("/:id/assets", c.ProjectHandler.ListProjectAssets)
-			projects.GET("/:id/overview", c.ProjectHandler.GetProjectOverview)
-			projects.PATCH("/:id", c.ProjectHandler.UpdateProject)
-			projects.DELETE("/:id", c.ProjectHandler.DeleteProject)
-
-			projects.POST("/:id/columns", c.ColumnHandler.CreateColumn)
-			projects.POST("/:id/tasks", c.TaskHandler.CreateTask)
-			projects.GET("/:id/suggested-tags", c.TaskHandler.GetSuggestedTags)
-
-			projects.POST("/:id/notebook", c.NotebookHandler.CreatePage)
-
-			// Project AI Context docs (pgvector + FTS)
-			projects.GET("/:id/contexts", c.AIHandler.ListProjectContexts)
-			projects.POST("/:id/contexts", c.AIHandler.CreateProjectContext)
-			projects.DELETE("/:id/contexts/:contextId", c.AIHandler.DeleteProjectContext)
-
 			projects.POST("/import", c.ImportHandler.ImportProject)
-			projects.POST("/:id/import", c.ImportHandler.ReplaceBoard)
+
+			projectItem := projects.Group("/:id")
+			projectItem.Use(c.RequireProjectOwner("id"))
+			{
+				projectItem.GET("", c.ProjectHandler.GetProject)
+				projectItem.GET("/board", c.ProjectHandler.GetProjectBoard)
+				projectItem.GET("/assets", c.ProjectHandler.ListProjectAssets)
+				projectItem.GET("/overview", c.ProjectHandler.GetProjectOverview)
+				projectItem.PATCH("", c.ProjectHandler.UpdateProject)
+				projectItem.DELETE("", c.ProjectHandler.DeleteProject)
+
+				projectItem.POST("/columns", c.ColumnHandler.CreateColumn)
+				projectItem.POST("/tasks", c.TaskHandler.CreateTask)
+				projectItem.GET("/suggested-tags", c.TaskHandler.GetSuggestedTags)
+
+				projectItem.POST("/notebook", c.NotebookHandler.CreatePage)
+
+				// Project AI Context docs (pgvector + FTS)
+				projectItem.GET("/contexts", c.AIHandler.ListProjectContexts)
+				projectItem.POST("/contexts", c.AIHandler.CreateProjectContext)
+				projectItem.DELETE("/contexts/:contextId", c.AIHandler.DeleteProjectContext)
+
+				projectItem.POST("/import", c.ImportHandler.ReplaceBoard)
+			}
 		}
 
-		columns := protected.Group("/columns")
-		columns.Use(jsonBodyLimit)
+		columns := protected.Group("/columns/:id")
+		columns.Use(jsonBodyLimit, c.RequireColumnOwner("id"))
 		{
-			columns.PATCH("/:id", c.ColumnHandler.UpdateColumn)
-			columns.DELETE("/:id", c.ColumnHandler.DeleteColumn)
+			columns.PATCH("", c.ColumnHandler.UpdateColumn)
+			columns.DELETE("", c.ColumnHandler.DeleteColumn)
 		}
 
-		tasks := protected.Group("/tasks")
-		tasks.Use(jsonBodyLimit)
+		tasks := protected.Group("/tasks/:id")
+		tasks.Use(jsonBodyLimit, c.RequireTaskOwner("id"))
 		{
-			tasks.GET("/:id", c.TaskHandler.GetTask)
-			tasks.PATCH("/:id/move", c.TaskHandler.MoveTask)
-			tasks.PATCH("/:id", c.TaskHandler.UpdateTask)
-			tasks.DELETE("/:id", c.TaskHandler.DeleteTask)
-			tasks.POST("/:id/checklist", c.ChecklistHandler.AddChecklistItem)
+			tasks.GET("", c.TaskHandler.GetTask)
+			tasks.PATCH("/move", c.TaskHandler.MoveTask)
+			tasks.PATCH("", c.TaskHandler.UpdateTask)
+			tasks.DELETE("", c.TaskHandler.DeleteTask)
+			tasks.POST("/checklist", c.ChecklistHandler.AddChecklistItem)
 		}
 
-		projectUpload := protected.Group("/projects")
-		projectUpload.Use(middleware.UploadRateLimiter())
+		projectUpload := protected.Group("/projects/:id")
+		projectUpload.Use(middleware.UploadRateLimiter(), c.RequireProjectOwner("id"))
 		{
-			projectUpload.POST("/:id/resources/upload", c.ProjectHandler.UploadProjectResource)
-			projectUpload.DELETE("/:id/resources/:resourceId", c.ProjectHandler.DeleteProjectResource)
+			projectUpload.POST("/resources/upload", c.ProjectHandler.UploadProjectResource)
+			projectUpload.DELETE("/resources/:resourceId", c.ProjectHandler.DeleteProjectResource)
 		}
 
-		taskUpload := protected.Group("/tasks")
-		taskUpload.Use(middleware.UploadRateLimiter())
+		taskUpload := protected.Group("/tasks/:id")
+		taskUpload.Use(middleware.UploadRateLimiter(), c.RequireTaskOwner("id"))
 		{
-			taskUpload.POST("/:id/attachments", c.TaskHandler.UploadTaskAttachment)
-			taskUpload.DELETE("/:id/attachments/:attachmentId", c.TaskHandler.DeleteTaskAttachment)
+			taskUpload.POST("/attachments", c.TaskHandler.UploadTaskAttachment)
+			taskUpload.DELETE("/attachments/:attachmentId", c.TaskHandler.DeleteTaskAttachment)
 		}
 
-		checklist := protected.Group("/checklist")
-		checklist.Use(jsonBodyLimit)
+		checklist := protected.Group("/checklist/:id")
+		checklist.Use(jsonBodyLimit, c.RequireChecklistOwner("id"))
 		{
-			checklist.PATCH("/:id", c.ChecklistHandler.UpdateChecklistItem)
-			checklist.DELETE("/:id", c.ChecklistHandler.DeleteChecklistItem)
+			checklist.PATCH("", c.ChecklistHandler.UpdateChecklistItem)
+			checklist.DELETE("", c.ChecklistHandler.DeleteChecklistItem)
 		}
 
-		notebook := protected.Group("/notebook")
-		notebook.Use(jsonBodyLimit)
+		notebook := protected.Group("/notebook/:id")
+		notebook.Use(jsonBodyLimit, c.RequireNotebookOwner("id"))
 		{
-			notebook.GET("/:id", c.NotebookHandler.GetPage)
-			notebook.PATCH("/:id", c.NotebookHandler.UpdatePage)
-			notebook.DELETE("/:id", c.NotebookHandler.DeletePage)
+			notebook.GET("", c.NotebookHandler.GetPage)
+			notebook.PATCH("", c.NotebookHandler.UpdatePage)
+			notebook.DELETE("", c.NotebookHandler.DeletePage)
 		}
 
 		protected.GET("/focus", c.FocusHandler.GetFocusTask)
@@ -257,21 +266,21 @@ func (c *Container) RegisterRoutes(r *gin.RouterGroup) {
 		}
 
 		projectConversations := protected.Group("/projects/:id/conversations")
-		projectConversations.Use(jsonBodyLimit)
+		projectConversations.Use(jsonBodyLimit, c.RequireProjectOwner("id"))
 		{
 			projectConversations.POST("", c.ConversationHandler.CreateConversation)
 			projectConversations.GET("", c.ConversationHandler.ListConversations)
 		}
 
-		conversations := protected.Group("/conversations")
-		conversations.Use(jsonBodyLimit)
+		conversations := protected.Group("/conversations/:id")
+		conversations.Use(jsonBodyLimit, c.RequireConversationOwner("id"))
 		{
-			conversations.GET("/:id", c.ConversationHandler.GetConversation)
-			conversations.DELETE("/:id", c.ConversationHandler.DeleteConversation)
-			conversations.GET("/:id/messages", c.ConversationHandler.ListMessages)
-			conversations.POST("/:id/messages", c.ConversationHandler.AddMessage)
+			conversations.GET("", c.ConversationHandler.GetConversation)
+			conversations.DELETE("", c.ConversationHandler.DeleteConversation)
+			conversations.GET("/messages", c.ConversationHandler.ListMessages)
+			conversations.POST("/messages", c.ConversationHandler.AddMessage)
 		}
 
-		protected.GET("/messages/:id/context", c.ConversationHandler.GetMessageContext)
+		protected.GET("/messages/:id/context", c.RequireMessageOwner("id"), c.ConversationHandler.GetMessageContext)
 	}
 }

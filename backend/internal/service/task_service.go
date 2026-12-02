@@ -78,7 +78,9 @@ type TaskService interface {
 
 	// Focus Engine
 	GetFocusTask(projectID string, limit int, loc *time.Location) (*focusengine.FocusResult, error)
+	GetFocusTaskForUser(userID string, projectID string, limit int, loc *time.Location) (*focusengine.FocusResult, error)
 	GetFocusOverview() (*repository.FocusOverviewResult, error)
+	GetFocusOverviewForUser(userID string) (*repository.FocusOverviewResult, error)
 }
 
 type taskService struct {
@@ -443,15 +445,31 @@ func (s *taskService) DeleteChecklistItem(id string) error {
 
 // GetFocusTask selects today's single focus task for a workspace, timezone-aware.
 func (s *taskService) GetFocusTask(projectID string, limit int, loc *time.Location) (*focusengine.FocusResult, error) {
+	return s.GetFocusTaskForUser("", projectID, limit, loc)
+}
+
+func (s *taskService) GetFocusTaskForUser(userID string, projectID string, limit int, loc *time.Location) (*focusengine.FocusResult, error) {
 	if limit <= 0 {
 		limit = 100
 	}
-	pendingTasks, err := s.taskRepo.GetPendingTasks(projectID, limit)
-	if err != nil {
-		return nil, err
+	var (
+		pendingTasks []models.Task
+		projects     []models.Project
+		err          error
+	)
+	if userID != "" {
+		pendingTasks, err = s.taskRepo.GetPendingTasksForUser(userID, projectID, limit)
+		if err != nil {
+			return nil, err
+		}
+		projects, err = s.projectRepo.GetFocusProjectsForUser(userID, projectID)
+	} else {
+		pendingTasks, err = s.taskRepo.GetPendingTasks(projectID, limit)
+		if err != nil {
+			return nil, err
+		}
+		projects, err = s.projectRepo.GetFocusProjects(projectID)
 	}
-
-	projects, err := s.projectRepo.GetFocusProjects(projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -510,6 +528,14 @@ func (s *taskService) GetFocusTask(projectID string, limit int, loc *time.Locati
 // GetFocusOverview aggregates focus eligibility counts for the workspace.
 func (s *taskService) GetFocusOverview() (*repository.FocusOverviewResult, error) {
 	return s.projectRepo.GetFocusOverview()
+}
+
+// GetFocusOverviewForUser aggregates focus eligibility counts for a single user.
+func (s *taskService) GetFocusOverviewForUser(userID string) (*repository.FocusOverviewResult, error) {
+	if userID == "" {
+		return s.projectRepo.GetFocusOverview()
+	}
+	return s.projectRepo.GetFocusOverviewForUser(userID)
 }
 
 // UploadAttachment stores a file in object storage, attaches it to the task and enqueues variant generation for images.

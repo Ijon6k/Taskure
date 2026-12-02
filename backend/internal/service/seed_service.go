@@ -11,6 +11,7 @@ import (
 
 type SeedService interface {
 	SeedDemoData() ([]string, error)
+	SeedDemoDataForUser(userID string) ([]string, error)
 }
 
 type seedService struct {
@@ -46,7 +47,20 @@ func jsonRaw(v interface{}) datatypes.JSON {
 
 // SeedDemoData creates a demo workspace with sample projects.
 func (s *seedService) SeedDemoData() ([]string, error) {
-	ws, err := s.workspaceRepo.EnsureUserAndWorkspace()
+	return s.SeedDemoDataForUser("")
+}
+
+// SeedDemoDataForUser creates sample projects in the given user's personal workspace.
+func (s *seedService) SeedDemoDataForUser(userID string) ([]string, error) {
+	var (
+		ws  *models.Workspace
+		err error
+	)
+	if userID != "" {
+		ws, err = s.workspaceRepo.EnsureWorkspaceForUser(userID)
+	} else {
+		ws, err = s.workspaceRepo.EnsureUserAndWorkspace()
+	}
 	if err != nil {
 		return nil, err
 	}

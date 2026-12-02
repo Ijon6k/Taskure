@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 
+	"github.com/Ijon6k/Taskure/apps/api/internal/middleware"
 	"github.com/Ijon6k/Taskure/apps/api/internal/response"
 	"github.com/Ijon6k/Taskure/apps/api/internal/service"
 	"github.com/Ijon6k/Taskure/apps/api/internal/util"
@@ -25,7 +26,7 @@ func (h *ProjectHandler) ListProjects(c *gin.Context) {
 	search := c.Query("search")
 	pinned := c.Query("pinned") == "true"
 
-	projects, err := h.service.ListProjects(status, search, pinned)
+	projects, err := h.service.ListProjectsForUser(middleware.GetUserID(c), status, search, pinned)
 	if err != nil {
 		response.InternalServerError(c, err)
 		return
@@ -40,7 +41,7 @@ func (h *ProjectHandler) ListProjectsSummary(c *gin.Context) {
 	search := c.Query("search")
 	pinned := c.Query("pinned") == "true"
 
-	projects, err := h.service.ListProjectsSummary(status, search, pinned)
+	projects, err := h.service.ListProjectsSummaryForUser(middleware.GetUserID(c), status, search, pinned)
 	if err != nil {
 		response.InternalServerError(c, err)
 		return
@@ -57,7 +58,7 @@ func (h *ProjectHandler) CreateProject(c *gin.Context) {
 		return
 	}
 
-	project, err := h.service.CreateProject(input)
+	project, err := h.service.CreateProjectForUser(middleware.GetUserID(c), input)
 	if err != nil {
 		response.InternalServerError(c, err)
 		return

@@ -3,14 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ShieldCheck } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { authService } from "@/lib/api/services/auth.service";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 
 export default function SetupPage() {
@@ -66,23 +64,16 @@ export default function SetupPage() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-md bg-surface-l1 border-border shadow-elevation-l4">
-        <CardHeader className="items-center text-center gap-2">
+      <Card className="w-full max-w-[380px] bg-surface-l1 border-border shadow-none">
+        <CardHeader className="items-center text-center gap-3 pb-2">
           <Image
             src="/taskurelogo.webp"
             alt="Taskure"
-            width={40}
-            height={40}
-            className="size-10 object-contain"
+            width={32}
+            height={32}
+            className="size-8 object-contain"
           />
-          <Badge variant="accent" className="font-mono uppercase tracking-wider">
-            <ShieldCheck />
-            <span>First-Time Setup</span>
-          </Badge>
-          <CardTitle className="text-lg tracking-tight">Create Admin Account</CardTitle>
-          <CardDescription>
-            Set up the primary administrator for your self-hosted Taskure workspace.
-          </CardDescription>
+          <CardTitle className="text-base font-medium tracking-tight">Create admin account</CardTitle>
         </CardHeader>
 
         <CardContent>
@@ -140,9 +131,9 @@ export default function SetupPage() {
               </Field>
             </FieldGroup>
 
-            <Button type="submit" size="lg" disabled={submitting} className="w-full">
+            <Button type="submit" size="md" disabled={submitting} className="w-full mt-1">
               {submitting && <Spinner data-icon="inline-start" />}
-              <span>{submitting ? "Initializing..." : "Initialize Workspace"}</span>
+              <span>{submitting ? "Creating..." : "Continue"}</span>
             </Button>
           </form>
         </CardContent>

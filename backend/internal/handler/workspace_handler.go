@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/Ijon6k/Taskure/apps/api/internal/middleware"
 	"github.com/Ijon6k/Taskure/apps/api/internal/models"
 	"github.com/Ijon6k/Taskure/apps/api/internal/response"
 	"github.com/Ijon6k/Taskure/apps/api/internal/service"
@@ -16,9 +17,9 @@ func NewWorkspaceHandler(service service.WorkspaceService) *WorkspaceHandler {
 	return &WorkspaceHandler{service: service}
 }
 
-// GetDefaultWorkspace handles GET /workspaces/default — returns the default workspace with projects.
+// GetDefaultWorkspace handles GET /workspaces/default — returns the authenticated user's personal workspace.
 func (h *WorkspaceHandler) GetDefaultWorkspace(c *gin.Context) {
-	ws, err := h.service.GetDefaultWorkspace()
+	ws, err := h.service.GetWorkspaceForUser(middleware.GetUserID(c))
 	if err != nil {
 		response.SafeError(c, 500, err)
 		return
@@ -26,7 +27,7 @@ func (h *WorkspaceHandler) GetDefaultWorkspace(c *gin.Context) {
 	response.OK(c, ws)
 }
 
-// UpdateDefaultWorkspace handles PATCH /workspaces/default — updates workspace settings.
+// UpdateDefaultWorkspace handles PATCH /workspaces/default — updates the authenticated user's personal workspace.
 func (h *WorkspaceHandler) UpdateDefaultWorkspace(c *gin.Context) {
 	var input models.UpdateWorkspaceInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -42,7 +43,7 @@ func (h *WorkspaceHandler) UpdateDefaultWorkspace(c *gin.Context) {
 		updates["description"] = *input.Description
 	}
 
-	ws, err := h.service.UpdateDefaultWorkspace(updates)
+	ws, err := h.service.UpdateWorkspaceForUser(middleware.GetUserID(c), updates)
 	if err != nil {
 		response.SafeError(c, 500, err)
 		return

@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 
+	"github.com/Ijon6k/Taskure/apps/api/internal/middleware"
 	"github.com/Ijon6k/Taskure/apps/api/internal/response"
 	"github.com/Ijon6k/Taskure/apps/api/internal/service"
 	"github.com/gin-gonic/gin"
@@ -25,7 +26,7 @@ func (h *ImportHandler) ImportProject(c *gin.Context) {
 		return
 	}
 
-	result, err := h.service.ImportProject(input)
+	result, err := h.service.ImportProjectForUser(middleware.GetUserID(c), input)
 	if err != nil {
 		if errors.Is(err, service.ErrImportValidation) {
 			response.BadRequest(c, err)

@@ -40,9 +40,8 @@ func (h *ProviderHandler) CreateProvider(c *gin.Context) {
 	if userID != "" {
 		req.UserID = &userID
 	}
-	if middleware.GetUserRole(c) != "admin" {
-		req.IsShared = false
-	}
+	// Personal workspace keys are always private to the creating user.
+	req.IsShared = false
 
 	cfg, err := h.service.Create(req)
 	if err != nil {
