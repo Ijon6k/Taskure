@@ -1,12 +1,23 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Link2, Upload, Plus, Trash2, ExternalLink, FileText, Eye, Loader2 } from "lucide-react";
+import {
+  LinkSimple as Link2,
+  UploadSimple as Upload,
+  Plus,
+  Trash,
+  ArrowSquareOut as ExternalLink,
+  FileText,
+  Eye,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { getPreviewUrl } from "@/lib/image-url";
 import { ThumbnailImage } from "@/components/ui/thumbnail-image";
 import { ImageLightboxModal } from "@/components/ui/overlays/image-lightbox-modal";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { cn, getSafeHref } from "@/lib/utils";
 
 export interface AttachmentItem {
   id: string;
@@ -140,60 +151,53 @@ export function TaskAttachmentsSection({
     <div className="space-y-3 pt-2">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="text-[12px] font-medium text-theme-secondary uppercase tracking-[0.6px]">
+        <div className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider">
           Attachments ({attachments.length})
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="xs"
           onClick={() => setShowLinkInput(!showLinkInput)}
-          className="text-[12px] font-medium text-brand-accent hover:underline flex items-center gap-1"
+          className="text-primary h-6 px-2"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus />
           <span>Add Link</span>
-        </button>
+        </Button>
       </div>
 
-      {/* Input 1: Insert Link Form */}
       {showLinkInput && (
-        <form onSubmit={handleAddLink} className="p-3 bg-theme-elevated border border-theme-default rounded-md space-y-2.5">
-          <div className="text-[12px] font-medium text-theme-primary flex items-center gap-1.5">
-            <Link2 className="w-3.5 h-3.5 text-brand-accent" />
+        <form onSubmit={handleAddLink} className="p-3 bg-surface-l3 border border-border rounded-lg flex flex-col gap-2.5">
+          <div className="text-[12px] font-medium text-foreground flex items-center gap-1.5">
+            <Link2 className="size-3.5 text-primary" />
             <span>Insert Link Reference</span>
           </div>
 
-          <div className="space-y-2">
-            <input
+          <div className="flex flex-col gap-2">
+            <Input
               type="text"
               value={linkInput}
               onChange={(e) => setLinkInput(e.target.value)}
               placeholder="Paste URL (e.g. https://github.com/org/repo)..."
-              className="w-full bg-theme-surface border border-theme-default rounded-md px-3 py-1.5 text-[13px] text-theme-primary placeholder-theme-tertiary focus:outline-none focus:border-brand-accent"
+              className="h-8 text-[13px] bg-surface-l1"
               autoFocus
             />
-            <input
+            <Input
               type="text"
               value={linkNameInput}
               onChange={(e) => setLinkNameInput(e.target.value)}
               placeholder="Link title (optional, e.g. API Docs)..."
-              className="w-full bg-theme-surface border border-theme-default rounded-md px-3 py-1.5 text-[13px] text-theme-primary placeholder-theme-tertiary focus:outline-none focus:border-brand-accent"
+              className="h-8 text-[13px] bg-surface-l1"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setShowLinkInput(false)}
-              className="px-2.5 py-1 text-[12px] text-theme-secondary hover:text-theme-primary rounded-md"
-            >
+          <div className="flex items-center justify-end gap-1.5 pt-1">
+            <Button type="button" variant="ghost" size="xs" onClick={() => setShowLinkInput(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!linkInput.trim()}
-              className="px-2.5 py-1 bg-brand-accent hover:bg-brand-accent-hover text-white font-medium text-[11px] rounded-[4px] disabled:opacity-40 transition-colors cursor-pointer"
-            >
+            </Button>
+            <Button type="submit" size="xs" disabled={!linkInput.trim()}>
               Add Link
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -214,8 +218,8 @@ export function TaskAttachmentsSection({
           disabled={isUploading}
           className="hidden"
         />
-        <div className="flex items-center justify-center gap-2 text-theme-secondary group-hover:text-brand-accent transition-colors">
-          {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-accent" /> : <Upload className="w-3.5 h-3.5" />}
+        <div className="flex items-center justify-center gap-2 text-muted-foreground group-hover:text-primary transition-colors">
+          {isUploading ? <Spinner className="size-3.5 text-primary" /> : <Upload className="size-3.5" />}
           <span className="text-[12px] font-medium">{isUploading ? "Uploading files..." : "Click to upload files, drop, or paste (Ctrl+V)"}</span>
         </div>
         <p className="text-[11px] text-theme-tertiary">
@@ -289,37 +293,41 @@ export function TaskAttachmentsSection({
 
                 <div className="flex items-center gap-1 shrink-0">
                   {hasImage && item.url && (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       onClick={() => openPreview(item)}
-                      className="p-1.5 text-theme-secondary hover:text-brand-accent hover:bg-surface-hover rounded-md transition-colors"
                       title="Preview image"
                     >
-                      <Eye className="w-3.5 h-3.5" />
-                    </button>
+                      <Eye />
+                    </Button>
                   )}
 
                   {item.url && (
-                    <a
-                      href={item.url}
-                      target={item.url.startsWith("data:") ? "_self" : "_blank"}
-                      download={item.url.startsWith("data:") ? item.title : undefined}
-                      rel="noreferrer"
-                      className="p-1.5 text-theme-secondary hover:text-brand-accent hover:bg-surface-hover rounded-md transition-colors"
-                      title={item.url.startsWith("data:") ? "Download file" : "Open link in new tab"}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    <Button asChild variant="ghost" size="icon-xs">
+                      <a
+                        href={getSafeHref(item.url, { allowDataImage: true })}
+                        target={item.url.startsWith("data:") ? "_self" : "_blank"}
+                        download={item.url.startsWith("data:") ? item.title : undefined}
+                        rel="noreferrer"
+                        title={item.url.startsWith("data:") ? "Download file" : "Open link in new tab"}
+                      >
+                        <ExternalLink />
+                      </a>
+                    </Button>
                   )}
 
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => handleDeleteAttachment(item.id)}
-                    className="p-1.5 text-theme-secondary hover:text-semantic-danger hover:bg-semantic-danger-subtle opacity-100 sm:opacity-0 group-hover:opacity-100 rounded-md transition-all"
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-100 sm:opacity-0 group-hover:opacity-100"
                     title="Remove attachment"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                    <Trash />
+                  </Button>
                 </div>
               </div>
             );

@@ -1,9 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Copy, Download, Check, FileCode, Layers, LayoutGrid } from "lucide-react";
+import { Copy, DownloadSimple, Check, FileCode, Stack, SquaresFour } from "@phosphor-icons/react";
 import { ProjectData } from "@/lib/api";
-import { ModalContainer } from "@/components/ui/modal-container";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { FieldLabel } from "@/components/ui/field";
 import { toast } from "sonner";
 import { buildProjectJSON, ExportScope } from "@/lib/workspace-backup";
 import { cn } from "@/lib/utils";
@@ -19,7 +29,6 @@ export function ExportJsonModal({ isOpen, project, onClose }: ExportJsonModalPro
   const [copied, setCopied] = useState(false);
   const copiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Clear the copied indicator timer whenever the modal closes or unmounts.
   useEffect(() => {
     if (!isOpen && copiedTimeoutRef.current) {
       clearTimeout(copiedTimeoutRef.current);
@@ -45,7 +54,7 @@ export function ExportJsonModal({ isOpen, project, onClose }: ExportJsonModalPro
   const lineCount = jsonString.split("\n").length;
   const byteSize = jsonString ? (new Blob([jsonString]).size / 1024).toFixed(1) : "0";
 
-  if (!isOpen || !project) return null;
+  if (!project) return null;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(jsonString);
@@ -70,118 +79,99 @@ export function ExportJsonModal({ isOpen, project, onClose }: ExportJsonModalPro
   };
 
   return (
-    <ModalContainer isOpen={isOpen} onClose={onClose} maxWidth="max-w-[540px]">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-1">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-accent-subtle text-accent flex items-center justify-center shrink-0">
-            <FileCode className="w-4 h-4" />
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[540px] bg-surface-l5 border-border-strong">
+        <DialogHeader>
+          <div className="flex items-center gap-3 pr-6">
+            <div className="size-8 rounded-md bg-brand-accent-subtle text-primary flex items-center justify-center shrink-0">
+              <FileCode className="size-4" />
+            </div>
+            <div className="flex flex-col gap-0.5 text-left">
+              <DialogTitle className="text-[17px]">Export JSON</DialogTitle>
+              <DialogDescription className="text-[12px]">
+                {project.name} — portable, no ids included
+              </DialogDescription>
+            </div>
           </div>
-          <div>
-            <h2 className="text-[20px] font-semibold text-theme-primary tracking-tight leading-none">
-              Export JSON
-            </h2>
-            <p className="text-[12px] text-theme-secondary mt-1">
-              {project.name} — portable, no ids included
-            </p>
+        </DialogHeader>
+
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
+              Export scope
+            </FieldLabel>
+            <div className="p-1 bg-surface-l3 border border-border rounded-md flex gap-1">
+              <ScopeButton
+                active={scope === "project"}
+                onClick={() => setScope("project")}
+                icon={<Stack className="size-4 text-primary shrink-0" />}
+                title="Full project"
+                description="Metadata + columns & tasks"
+              />
+              <ScopeButton
+                active={scope === "board"}
+                onClick={() => setScope("board")}
+                icon={<SquaresFour className="size-4 text-primary shrink-0" />}
+                title="Board only"
+                description="Columns & tasks — nothing else"
+              />
+            </div>
           </div>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-8 h-8 rounded-md text-theme-tertiary hover:text-theme-primary hover:bg-surface-l4 flex items-center justify-center transition-colors cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
 
-      <div className="space-y-5 pt-3">
-        {/* Scope segmented control */}
-        <div className="space-y-1.5">
-          <label className="block text-[13px] font-medium text-theme-secondary uppercase tracking-[0.5px]">
-            Export scope
-          </label>
-          <div className="p-1 bg-surface-l4 rounded-md flex gap-1">
-            <ScopeButton
-              active={scope === "project"}
-              onClick={() => setScope("project")}
-              icon={<Layers className="w-4 h-4 text-accent shrink-0" />}
-              title="Full project"
-              description="Metadata + columns & tasks"
-            />
-            <ScopeButton
-              active={scope === "board"}
-              onClick={() => setScope("board")}
-              icon={<LayoutGrid className="w-4 h-4 text-accent shrink-0" />}
-              title="Board only"
-              description="Columns & tasks — nothing else"
-            />
-          </div>
-        </div>
-
-        {/* Summary strip */}
-        <div className="flex items-center justify-between text-[12px] font-mono text-theme-tertiary px-0.5">
-          <span>
-            {totalColumns} column{totalColumns === 1 ? "" : "s"} · {totalTasks} task
-            {totalTasks === 1 ? "" : "s"}
-          </span>
-          <span className="px-1.5 py-0.5 rounded-md bg-accent-subtle text-accent font-sans font-semibold text-[10.5px]">
-            {scope === "project" ? "PROJECT" : "BOARD"}
-          </span>
-        </div>
-
-        {/* Preview */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-[12px] text-theme-secondary font-mono">
+          <div className="flex items-center justify-between text-[12px] font-mono text-muted-foreground px-0.5">
             <span>
-              PREVIEW ({lineCount} lines · {byteSize} KB)
+              {totalColumns} column{totalColumns === 1 ? "" : "s"} · {totalTasks} task
+              {totalTasks === 1 ? "" : "s"}
             </span>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="text-accent hover:underline flex items-center gap-1 font-sans cursor-pointer"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-semantic-success" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? "Copied!" : "Copy raw JSON"}</span>
-            </button>
+            <Badge variant="accent" className="font-mono text-[10px]">
+              {scope === "project" ? "PROJECT" : "BOARD"}
+            </Badge>
           </div>
 
-          <pre className="p-4 bg-surface-l4 rounded-md max-h-[240px] overflow-y-auto font-mono text-[12px] text-theme-primary leading-relaxed whitespace-pre selection:bg-accent">
-            {jsonString}
-          </pre>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between text-[12px] text-muted-foreground font-mono">
+              <span>
+                PREVIEW ({lineCount} lines · {byteSize} KB)
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleCopy}
+                className="text-primary h-6 px-2 font-sans"
+              >
+                {copied ? <Check className="text-semantic-success" /> : <Copy />}
+                <span>{copied ? "Copied!" : "Copy raw JSON"}</span>
+              </Button>
+            </div>
+
+            <pre className="p-4 bg-surface-l3 border border-border rounded-md max-h-[240px] overflow-y-auto font-mono text-[12px] text-foreground leading-relaxed whitespace-pre selection:bg-primary/30">
+              {jsonString}
+            </pre>
+          </div>
         </div>
 
-        {/* Footer */}
-        <div className="pt-2 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-md text-[14px] font-medium text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
-          >
+        <DialogFooter className="pt-2 border-t border-border">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             Close
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={handleCopy}
-            className={cn(
-              "px-4 py-2.5 bg-surface-l3 hover:bg-surface-l4 text-theme-primary text-[14px] font-medium rounded-md flex items-center gap-2 transition-colors cursor-pointer",
-              copied && "text-semantic-success"
-            )}
+            className={cn(copied && "text-semantic-success")}
           >
-            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
             <span>{copied ? "Copied" : "Copy JSON"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleDownload}
-            className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accent-hover text-on-accent text-[14px] font-semibold rounded-md flex items-center gap-2 transition-all shadow-sm active:scale-[0.98] cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
+          </Button>
+          <Button type="button" size="sm" onClick={handleDownload}>
+            <DownloadSimple data-icon="inline-start" />
             <span>Download .json</span>
-          </button>
-        </div>
-      </div>
-    </ModalContainer>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -203,16 +193,16 @@ function ScopeButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex-1 py-2 px-3 rounded-md text-left transition-all flex items-center gap-2.5 cursor-pointer",
+        "flex-1 py-2 px-3 rounded-md text-left transition-colors flex items-center gap-2.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/35",
         active
-          ? "bg-surface-l2 text-theme-primary font-semibold shadow-xs"
-          : "text-theme-secondary hover:text-theme-primary hover:bg-surface-l3"
+          ? "bg-surface-l1 text-foreground font-medium border border-border"
+          : "text-muted-foreground hover:text-foreground hover:bg-surface-l2 border border-transparent"
       )}
     >
       {icon}
       <div>
         <div className="text-[13px] leading-snug">{title}</div>
-        <div className="text-[11px] text-theme-tertiary font-normal">{description}</div>
+        <div className="text-[11px] text-muted-foreground font-normal">{description}</div>
       </div>
     </button>
   );

@@ -4,7 +4,8 @@ import { useState, useMemo, memo, useRef, useEffect, useCallback } from "react";
 import { useDndContext } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
-import { Plus, GripVertical } from "lucide-react";
+import { Plus, DotsSixVertical as GripVertical } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import { ColumnData, TaskData, api } from "@/lib/api";
 import { SortableKanbanCard } from "./kanban-card";
 import { ColumnContextMenu } from "./column-context-menu";
@@ -177,7 +178,7 @@ function KanbanColumnInner({
   }, [isRenaming]);
 
   const showOver = isOver && !isColumnDragging;
-  const columnColor = column.color || "#7F9CF5";
+  const columnColor = column.color || "#5e6ad2";
 
   return (
     <div
@@ -278,38 +279,41 @@ function KanbanColumnInner({
                 onChange={setTaskPriority}
               />
               <div className="flex items-center gap-1.5 ml-auto">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   onClick={() => {
                     setIsAdding(false);
                     setTaskTitle("");
                     setTaskPriority("none");
                     setSelectedTags([]);
                   }}
-                  className="px-2 py-1 text-[11px] font-medium text-theme-secondary hover:text-theme-primary hover:bg-surface-l2 rounded-[4px] cursor-pointer transition-colors"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="xs"
                   onClick={handleCreateInlineTask}
                   disabled={!taskTitle.trim() || isSubmitting}
-                  className="px-2.5 py-1 bg-brand-accent text-white text-[11px] font-medium rounded-[4px] hover:bg-brand-accent-hover border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-all disabled:opacity-40 cursor-pointer"
                 >
                   Add
-                </button>
+                </Button>
               </div>
             </div>
           </div>
         ) : (
-          <button
+          <Button
+            type="button"
+            variant="outline"
             onClick={() => setIsAdding(true)}
-            className="w-full h-7 border border-dashed border-theme-subtle hover:border-theme-default rounded-[4px] flex items-center justify-center text-theme-tertiary hover:text-theme-secondary bg-surface-l3/30 hover:bg-surface-l3 transition-all group cursor-pointer"
+            className="w-full h-7 border-dashed bg-surface-l3/30 hover:bg-surface-l3 text-muted-foreground"
             title="Add task"
             aria-label="Add task to column"
           >
-            <Plus className="w-3.5 h-3.5 text-theme-tertiary group-hover:text-theme-secondary stroke-[2] transition-colors" />
-          </button>
+            <Plus className="size-3.5" />
+          </Button>
         )}
 
         {/* Task Cards Stack */}

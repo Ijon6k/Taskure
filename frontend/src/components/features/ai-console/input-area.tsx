@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useRef, useEffect, useState, memo } from "react";
+import { PaperPlaneTilt } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAIConsoleStore, createUserMessage, createAssistantPlaceholder } from "./store";
 import { providersService, type ProviderConfig } from "@/lib/api/services/providers.service";
 import { conversationsService } from "@/lib/api/services/conversations.service";
 import { ModelSelectorDropdown } from "./model-selector-dropdown";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 const PLACEHOLDERS: Record<string, string> = {
   fast: "Ask anything…",
@@ -323,8 +326,8 @@ export const InputArea = memo(function InputArea() {
         </div>
 
         {/* Input Card Container */}
-        <div className="flex items-end gap-2 bg-surface-l1 border border-theme-subtle focus-within:border-brand-accent/60 focus-within:ring-1 focus-within:ring-brand-accent/20 rounded-2xl p-2.5 transition-all shadow-xs">
-          <textarea
+        <div className="flex items-end gap-2 bg-surface-l1 border border-theme-subtle focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20 rounded-xl p-2.5 transition-all shadow-xs">
+          <Textarea
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -332,39 +335,33 @@ export const InputArea = memo(function InputArea() {
             placeholder={PLACEHOLDERS[mode] || "Ask anything…"}
             rows={1}
             disabled={isStreaming}
-            className="flex-1 bg-transparent text-[14.5px] text-theme-primary placeholder:text-theme-tertiary outline-none resize-none min-h-6 max-h-40 px-2 py-0.5 leading-relaxed"
+            className="flex-1 bg-transparent border-0 shadow-none focus-visible:ring-0 focus-visible:border-transparent text-[14.5px] text-theme-primary placeholder:text-theme-tertiary resize-none min-h-6 max-h-40 px-2 py-0.5 leading-relaxed"
           />
 
           {isStreaming ? (
-            <button
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
               onClick={handleStop}
-              className="shrink-0 h-8 px-3 flex items-center gap-1.5 rounded-xl bg-semantic-danger/10 hover:bg-semantic-danger/20 text-semantic-danger border border-semantic-danger/30 text-[12px] font-medium transition-all active:scale-95 cursor-pointer"
+              className="shrink-0 h-8 px-3 rounded-lg"
               title="Stop response"
             >
               <span className="w-2 h-2 rounded-xs bg-semantic-danger" />
               <span>Stop</span>
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
+              type="button"
+              variant="primary"
+              size="icon-sm"
               onClick={handleSend}
               disabled={!input.trim()}
-              className="shrink-0 w-8 h-8 flex items-center justify-center rounded-xl bg-brand-accent text-text-on-accent disabled:opacity-20 disabled:cursor-not-allowed hover:opacity-90 active:scale-95 transition-all cursor-pointer shadow-xs"
+              className="shrink-0 w-8 h-8 rounded-lg"
               aria-label="Send message"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m22 2-7 20-4-9-9-4Z" />
-                <path d="M22 2 11 13" />
-              </svg>
-            </button>
+              <PaperPlaneTilt className="w-4 h-4" weight="fill" />
+            </Button>
           )}
         </div>
       </div>

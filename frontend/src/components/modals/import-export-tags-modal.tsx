@@ -1,9 +1,28 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { X, Copy, Download, Check, FileCode, Upload, ArrowRight, Clipboard } from "lucide-react";
+import {
+  Copy,
+  DownloadSimple,
+  Check,
+  FileCode,
+  UploadSimple,
+  ArrowRight,
+  Clipboard,
+} from "@phosphor-icons/react";
 import { exportTagsJson, importTagsJson } from "@/lib/tags";
-import { ModalContainer } from "@/components/ui/modal-container";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 
 interface ImportExportTagsModalProps {
@@ -21,8 +40,6 @@ export function ImportExportTagsModal({ isOpen, onClose, onSuccess }: ImportExpo
   const exportedJson = useMemo(() => {
     return exportTagsJson();
   }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(exportedJson);
@@ -65,7 +82,7 @@ export function ImportExportTagsModal({ isOpen, onClose, onSuccess }: ImportExpo
     reader.onload = (event) => {
       try {
         const text = event.target?.result as string;
-        JSON.parse(text); // validate
+        JSON.parse(text);
         setImportText(text);
         setError(null);
         toast.success(`File "${file.name}" loaded!`);
@@ -95,166 +112,119 @@ export function ImportExportTagsModal({ isOpen, onClose, onSuccess }: ImportExpo
   };
 
   return (
-    <ModalContainer isOpen={isOpen} onClose={onClose} maxWidth="max-w-[540px]">
-      {/* Header */}
-      <div className="flex items-start justify-between border-b border-theme-subtle pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-md bg-brand-accent-subtle flex items-center justify-center text-accent">
-            <FileCode className="w-4 h-4" />
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[540px] bg-surface-l5 border-border-strong">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5 pr-6">
+            <div className="size-8 rounded-md bg-brand-accent-subtle flex items-center justify-center text-primary shrink-0">
+              <FileCode className="size-4" />
+            </div>
+            <div className="text-left">
+              <DialogTitle className="text-[17px]">Tag Templates JSON</DialogTitle>
+              <DialogDescription className="text-[12px]">
+                Backup, export, or import your Global Tag Categories &amp; Templates.
+              </DialogDescription>
+            </div>
           </div>
-          <div>
-            <h2 className="text-[18px] font-medium text-theme-primary tracking-tight">
-              Tag Templates JSON
-            </h2>
-            <p className="text-[12px] text-theme-secondary">
-              Backup, export, or import your Global Tag Categories & Templates.
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={onClose}
-          className="w-7 h-7 rounded-md text-theme-secondary hover:text-theme-primary hover:bg-surface-l3 flex items-center justify-center transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
+        </DialogHeader>
 
-      {/* Tab Switcher */}
-      <div className="flex items-center gap-2 border-b border-theme-subtle pb-2 text-[13px] font-medium">
-        <button
-          type="button"
-          onClick={() => setActiveTab("export")}
-          className={`px-3 py-1.5 rounded-md transition-colors ${
-            activeTab === "export"
-              ? "bg-surface-l3 text-theme-primary"
-              : "text-theme-secondary hover:text-theme-primary"
-          }`}
-        >
-          Export Tags JSON
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("import")}
-          className={`px-3 py-1.5 rounded-md transition-colors ${
-            activeTab === "import"
-              ? "bg-surface-l3 text-theme-primary"
-              : "text-theme-secondary hover:text-theme-primary"
-          }`}
-        >
-          Import Tags JSON
-        </button>
-      </div>
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "export" | "import")}>
+          <TabsList className="w-full grid grid-cols-2 bg-surface-l3 border border-border">
+            <TabsTrigger value="export">Export Tags JSON</TabsTrigger>
+            <TabsTrigger value="import">Import Tags JSON</TabsTrigger>
+          </TabsList>
 
-      {/* Tab 1: Export */}
-      {activeTab === "export" ? (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-[11px] text-theme-secondary font-mono">
-            <span>TAG TEMPLATES SPEC</span>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="text-brand-accent hover:underline flex items-center gap-1 font-sans"
-            >
-              {copied ? <Check className="w-3 h-3 text-semantic-success" /> : <Copy className="w-3 h-3" />}
-              <span>{copied ? "Copied" : "Copy Raw JSON"}</span>
-            </button>
-          </div>
+          <TabsContent value="export" className="flex flex-col gap-3 pt-2">
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+              <span>TAG TEMPLATES SPEC</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleCopy}
+                className="text-primary h-6 px-2 font-sans"
+              >
+                {copied ? <Check className="text-semantic-success" /> : <Copy />}
+                <span>{copied ? "Copied" : "Copy Raw JSON"}</span>
+              </Button>
+            </div>
 
-          <div className="p-3 bg-surface-l0 border border-theme-subtle rounded-md max-h-[220px] overflow-y-auto font-mono text-[12px] text-semantic-success whitespace-pre selection:bg-brand-accent/30">
-            {exportedJson}
-          </div>
+            <div className="p-3 bg-surface-l1 border border-border rounded-md max-h-[220px] overflow-y-auto font-mono text-[12px] text-semantic-success whitespace-pre selection:bg-primary/30">
+              {exportedJson}
+            </div>
 
-          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-theme-subtle">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-md text-[13px] font-medium text-theme-secondary hover:text-theme-primary transition-colors"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="px-3.5 py-2 bg-surface-l3 hover:bg-surface-l4 border border-theme-default text-theme-primary text-[13px] font-medium rounded-md flex items-center gap-1.5 transition-colors"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              <span>Copy JSON</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleDownload}
-              className="px-4 py-2 bg-brand-accent hover:bg-brand-accent-hover text-black text-[13px] font-medium rounded-md flex items-center gap-1.5 transition-colors"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download .json</span>
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* Tab 2: Import */
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-[11px] text-theme-secondary font-mono">
-            <span>PASTE OR UPLOAD TAGS JSON</span>
-            <button
-              type="button"
-              onClick={handlePasteClipboard}
-              className="text-brand-accent hover:underline flex items-center gap-1 font-sans"
-            >
-              <Clipboard className="w-3 h-3" />
-              <span>Paste Clipboard</span>
-            </button>
-          </div>
+            <DialogFooter className="pt-2 border-t border-border">
+              <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+                Close
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={handleCopy}>
+                <Copy data-icon="inline-start" />
+                <span>Copy JSON</span>
+              </Button>
+              <Button type="button" size="sm" onClick={handleDownload}>
+                <DownloadSimple data-icon="inline-start" />
+                <span>Download .json</span>
+              </Button>
+            </DialogFooter>
+          </TabsContent>
 
-          <textarea
-            rows={6}
-            value={importText}
-            onChange={(e) => {
-              setImportText(e.target.value);
-              setError(null);
-            }}
-            placeholder={`{\n  "_instructions": "Color names: gray, blue, cyan, emerald, green, lime, amber, yellow, orange, coral, red, soft-red, pink, soft-pink, violet, purple, indigo",\n  "categories": [\n    { "id": "cat-activity", "name": "Activity Type" }\n  ],\n  "tags": [\n    { "id": "t-meeting", "name": "Meeting", "color": "purple", "categoryId": "cat-activity" },\n    { "id": "t-urgent", "name": "Urgent", "color": "red" }\n  ]\n}`}
-            className="w-full p-3 bg-surface-l0 border border-theme-subtle focus:border-brand-accent rounded-md text-[12px] font-mono text-theme-primary placeholder:text-theme-tertiary outline-none transition-colors resize-none overflow-y-auto"
-          />
+          <TabsContent value="import" className="flex flex-col gap-3 pt-2">
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+              <span>PASTE OR UPLOAD TAGS JSON</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handlePasteClipboard}
+                className="text-primary h-6 px-2 font-sans"
+              >
+                <Clipboard />
+                <span>Paste Clipboard</span>
+              </Button>
+            </div>
 
-          <div className="border border-dashed border-theme-default hover:border-theme-strong rounded-md p-3 text-center bg-surface-l2 transition-colors cursor-pointer relative">
-            <input
-              type="file"
-              accept=".json"
-              onChange={handleFileUpload}
-              className="absolute inset-0 opacity-0 cursor-pointer"
+            <Textarea
+              rows={6}
+              value={importText}
+              onChange={(e) => {
+                setImportText(e.target.value);
+                setError(null);
+              }}
+              placeholder={`{\n  "_instructions": "Color names: gray, blue, cyan, emerald, green, lime, amber, yellow, orange, coral, red, soft-red, pink, soft-pink, violet, purple, indigo",\n  "categories": [\n    { "id": "cat-activity", "name": "Activity Type" }\n  ],\n  "tags": [\n    { "id": "t-meeting", "name": "Meeting", "color": "purple", "categoryId": "cat-activity" },\n    { "id": "t-urgent", "name": "Urgent", "color": "red" }\n  ]\n}`}
+              className="font-mono text-[12px] bg-surface-l1 resize-none overflow-y-auto"
             />
-            <div className="flex items-center justify-center gap-2 text-[12px] text-theme-secondary">
-              <Upload className="w-4 h-4 text-theme-secondary" />
-              <span>{importText ? "File loaded into editor" : "Or click to upload .json file"}</span>
-            </div>
-          </div>
 
-          {error && (
-            <div className="text-[12px] text-semantic-danger bg-semantic-danger-subtle p-2 rounded-md border border-semantic-danger/20">
-              {error}
+            <div className="border border-dashed border-border hover:border-border-strong rounded-md p-3 text-center bg-surface-l2 transition-colors cursor-pointer relative">
+              <input
+                type="file"
+                accept=".json"
+                onChange={handleFileUpload}
+                className="absolute inset-0 opacity-0 cursor-pointer"
+              />
+              <div className="flex items-center justify-center gap-2 text-[12px] text-muted-foreground">
+                <UploadSimple className="size-4" />
+                <span>{importText ? "File loaded into editor" : "Or click to upload .json file"}</span>
+              </div>
             </div>
-          )}
 
-          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-theme-subtle">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-md text-[13px] font-medium text-theme-secondary hover:text-theme-primary transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleImportSubmit}
-              disabled={!importText.trim()}
-              className="px-4 py-2 bg-brand-accent hover:bg-brand-accent-hover text-black text-[13px] font-medium rounded-md transition-colors flex items-center gap-1.5 disabled:opacity-40"
-            >
-              <span>Import Tag Templates</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-    </ModalContainer>
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <DialogFooter className="pt-2 border-t border-border">
+              <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="button" size="sm" onClick={handleImportSubmit} disabled={!importText.trim()}>
+                <span>Import Tag Templates</span>
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+            </DialogFooter>
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
   );
 }

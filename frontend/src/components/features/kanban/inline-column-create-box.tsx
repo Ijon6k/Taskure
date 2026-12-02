@@ -1,6 +1,9 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 
 interface InlineColumnCreateBoxProps {
   isAddingColumn: boolean;
@@ -25,8 +28,8 @@ export function InlineColumnCreateBox({
 }: InlineColumnCreateBoxProps) {
   if (isAddingColumn) {
     return (
-      <div className="w-[calc(100vw-2.5rem)] md:w-[350px] md:min-w-[350px] shrink-0 self-start p-3 bg-surface-l2 border border-theme-subtle rounded-[6px] space-y-2.5 shadow-elevation-l2 animate-in fade-in duration-100 snap-center">
-        <input
+      <Card className="w-[calc(100vw-2.5rem)] md:w-[350px] md:min-w-[350px] shrink-0 self-start p-3 bg-surface-l2 border-border gap-2.5 shadow-none animate-in fade-in duration-100 snap-center">
+        <Input
           type="text"
           autoFocus
           value={newColumnName}
@@ -36,38 +39,36 @@ export function InlineColumnCreateBox({
             if (e.key === "Escape") onCancelAdding();
           }}
           placeholder="Column name..."
-          className="w-full bg-surface-l1 border border-theme-subtle rounded-[5px] px-3 py-1.5 text-[13px] text-theme-primary placeholder:text-theme-tertiary outline-none focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/20 transition-all"
+          className="h-8 text-[13px]"
         />
         <div className="flex items-center justify-end gap-1.5 pt-0.5">
-          <button
-            type="button"
-            onClick={onCancelAdding}
-            className="px-2.5 py-1 text-[12px] font-medium text-theme-secondary hover:text-theme-primary hover:bg-surface-l3 rounded-[5px] transition-colors cursor-pointer"
-          >
+          <Button type="button" variant="ghost" size="xs" onClick={onCancelAdding}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            size="xs"
             onClick={onSubmitColumn}
             disabled={!newColumnName.trim() || isSubmitting}
-            className="px-3 py-1 bg-brand-accent hover:bg-brand-accent-hover text-white text-[12px] font-medium rounded-[5px] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-all disabled:opacity-40 cursor-pointer"
           >
             Create
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
     );
   }
 
   if (!hasColumns) return null;
 
   return (
-    <button
+    <Button
+      type="button"
+      variant="outline"
       onClick={onStartAdding}
-      className="w-[calc(100vw-2.5rem)] md:w-[350px] md:min-w-[350px] shrink-0 h-9 self-start border border-dashed border-theme-subtle hover:border-theme-default bg-surface-l1/40 hover:bg-surface-l2 rounded-[6px] flex items-center justify-center gap-2 text-theme-tertiary hover:text-theme-secondary text-[12px] font-medium transition-all group snap-center cursor-pointer"
+      className="w-[calc(100vw-2.5rem)] md:w-[350px] md:min-w-[350px] shrink-0 h-9 self-start border-dashed bg-surface-l1/40 hover:bg-surface-l2 text-[12px] snap-center"
     >
-      <Plus className="w-3.5 h-3.5 text-theme-tertiary group-hover:text-theme-primary transition-colors" />
+      <Plus data-icon="inline-start" />
       <span>Add column</span>
-    </button>
+    </Button>
   );
 }

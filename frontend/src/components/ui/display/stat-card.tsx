@@ -1,5 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
 interface StatCardProps {
   label: string;
   value: number | string;
@@ -7,19 +10,19 @@ interface StatCardProps {
   className?: string;
 }
 
-export function StatCard({ label, value, color, className = "" }: StatCardProps) {
+export function StatCard({ label, value, color, className }: StatCardProps) {
   return (
-    <div className={`p-3 bg-theme-elevated rounded-md space-y-1 ${className}`}>
-      <div className="text-lg font-semibold text-theme-primary font-mono">{value}</div>
-      <div className="text-xs font-medium text-theme-secondary flex items-center gap-1.5 truncate">
+    <Card className={cn("p-3 bg-surface-l3 border-border gap-1 shadow-none", className)}>
+      <div className="text-lg font-semibold text-foreground font-mono leading-tight">{value}</div>
+      <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 truncate">
         {color && (
           <span
-            className="w-2 h-2 rounded-full shrink-0"
+            className="size-2 rounded-full shrink-0"
             style={{ backgroundColor: color }}
           />
         )}
         <span className="truncate">{label}</span>
       </div>
-    </div>
+    </Card>
   );
 }

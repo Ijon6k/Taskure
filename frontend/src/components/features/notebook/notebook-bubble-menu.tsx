@@ -14,6 +14,7 @@ import {
   TextStrikethrough,
 } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -148,9 +149,11 @@ export function NotebookBubbleMenu({ editor }: NotebookBubbleMenuProps) {
         const active = isActive(editor);
         const disabled = isDisabled?.(editor) ?? false;
         return (
-          <button
+          <Button
             key={key}
             type="button"
+            variant="ghost"
+            size="icon-xs"
             title={label}
             aria-label={label}
             aria-pressed={active}
@@ -158,15 +161,14 @@ export function NotebookBubbleMenu({ editor }: NotebookBubbleMenuProps) {
             onMouseDown={(ev) => ev.preventDefault() /* keep selection */}
             onClick={() => run(editor)}
             className={cn(
-              "w-7 h-7 shrink-0 rounded-md flex items-center justify-center transition-colors cursor-pointer",
-              "disabled:opacity-40 disabled:cursor-not-allowed",
+              "w-7 h-7 shrink-0",
               active
                 ? "bg-brand-accent-subtle text-brand-accent"
-                : "text-theme-secondary hover:text-theme-primary hover:bg-surface-hover"
+                : "text-theme-secondary hover:text-theme-primary"
             )}
           >
             <Icon size={15} />
-          </button>
+          </Button>
         );
       })}
     </div>

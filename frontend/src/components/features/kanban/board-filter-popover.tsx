@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Filter, Check, RotateCcw } from "lucide-react";
+import { Funnel, Check, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { BoardFilterState, countActiveFilters } from "@/lib/filter-tasks";
+import { PRIORITIES } from "@/lib/helpers/priorities";
 import { getTagStyle } from "@/lib/tags";
 
 import { cn } from "@/lib/utils";
@@ -43,10 +44,10 @@ export function BoardFilterPopover({
 
   const priorityOptions = [
     { key: "all", label: "All priorities" },
-    { key: "urgent", label: "Urgent", color: "#ff87a1ff" },
-    { key: "high", label: "High", color: "#ffc482ff" },
-    { key: "medium", label: "Medium", color: "#8eb9ffff" },
-    { key: "low", label: "Low", color: "#6ff39fff" },
+    { key: "urgent", label: "Urgent", color: PRIORITIES.urgent?.color },
+    { key: "high", label: "High", color: PRIORITIES.high?.color },
+    { key: "medium", label: "Medium", color: PRIORITIES.medium?.color },
+    { key: "low", label: "Low", color: PRIORITIES.low?.color },
   ];
 
   const dueDateOptions = [
@@ -79,9 +80,9 @@ export function BoardFilterPopover({
           className="shrink-0"
           title={activeCount > 0 ? `Filter (${activeCount} active)` : "Filter tasks"}
         >
-          <Filter className={cn("w-3.5 h-3.5", activeCount > 0 ? "text-brand-accent" : "text-theme-secondary")} />
+          <Funnel className={cn("size-3.5", activeCount > 0 ? "text-primary" : "text-muted-foreground")} />
           {activeCount > 0 && (
-            <span className="text-xs font-semibold text-brand-accent">
+            <span className="text-xs font-semibold text-primary">
               {activeCount}
             </span>
           )}
@@ -93,14 +94,16 @@ export function BoardFilterPopover({
         <div className="flex items-center justify-between text-xs font-medium text-theme-primary">
           <span>Filter tasks</span>
           {activeCount > 0 && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={handleReset}
-              className="text-[11px] text-brand-accent hover:underline flex items-center gap-1 font-normal cursor-pointer"
+              className="text-primary h-6 px-1.5"
             >
-              <RotateCcw className="w-3 h-3" />
+              <ArrowCounterClockwise className="size-3" />
               <span>Reset</span>
-            </button>
+            </Button>
           )}
         </div>
 

@@ -1,8 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ModalContainer } from "@/components/ui/modal-container";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { FormInput } from "@/components/ui/form-input";
 
 interface DeleteWorkspaceModalProps {
@@ -43,52 +51,43 @@ export function DeleteWorkspaceModal({
   };
 
   return (
-    <ModalContainer isOpen={isOpen} onClose={handleClose} maxWidth="max-w-[400px]">
-      <form onSubmit={handleConfirm} className="space-y-4">
-        {/* Header */}
-        <div className="space-y-1">
-          <h2 className="text-[18px] font-medium tracking-tight text-theme-primary leading-snug">
-            Delete workspace
-          </h2>
-          <p className="text-[13px] text-theme-secondary leading-relaxed">
-            This will permanently delete all projects, columns, tasks, and tags. This action cannot be undone.
-          </p>
-        </div>
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+      <AlertDialogContent className="max-w-[400px] bg-surface-l5 border-border-strong">
+        <form onSubmit={handleConfirm} className="flex flex-col gap-4">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete workspace</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete all projects, columns, tasks, and tags. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
-        {/* Verification Input Container */}
-        <div className="space-y-2 p-3 bg-surface-l2 rounded-md border border-theme-subtle">
-          <FormInput
-            label="Type delete all my workspace to confirm"
-            type="text"
-            value={typedPhrase}
-            onChange={(e) => setTypedPhrase(e.target.value)}
-            placeholder="delete all my workspace"
-            className="font-mono text-[13px]"
-            autoFocus
-          />
-        </div>
+          <div className="p-3 bg-surface-l2 rounded-md border border-border">
+            <FormInput
+              label="Type delete all my workspace to confirm"
+              type="text"
+              value={typedPhrase}
+              onChange={(e) => setTypedPhrase(e.target.value)}
+              placeholder="delete all my workspace"
+              className="font-mono text-[13px]"
+              autoFocus
+            />
+          </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="md"
-            onClick={handleClose}
-          >
-            Cancel
-          </Button>
-
-          <Button
-            type="submit"
-            variant="danger"
-            size="md"
-            disabled={!isMatched || isDeleting}
-          >
-            {isDeleting ? "Deleting..." : "Delete workspace"}
-          </Button>
-        </div>
-      </form>
-    </ModalContainer>
+          <AlertDialogFooter>
+            <Button type="button" variant="ghost" onClick={handleClose}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={!isMatched || isDeleting}
+            >
+              {isDeleting && <Spinner data-icon="inline-start" />}
+              <span>{isDeleting ? "Deleting..." : "Delete workspace"}</span>
+            </Button>
+          </AlertDialogFooter>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

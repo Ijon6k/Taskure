@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
 
   // Tree-shake icon imports — reduces client bundle
   experimental: {
-    optimizePackageImports: ["lucide-react", "@phosphor-icons/react"],
+    optimizePackageImports: ["@phosphor-icons/react"],
   },
 
   // Security headers added at Next.js level (complements Caddy)

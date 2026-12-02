@@ -1,7 +1,15 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { Edit3, CheckCircle2, LayoutGrid, Plus, Check, X } from "lucide-react";
+import {
+  PencilSimple,
+  CheckCircle,
+  SquaresFour,
+  Plus,
+  Check,
+  X,
+} from "@phosphor-icons/react";
+import { Separator } from "@/components/ui/separator";
 import { api, ProjectData, TaskData, ResourceLinkItem } from "@/lib/api";
 import { computeTaskStats } from "@/lib/helpers";
 import { ColumnDistributionBar } from "@/components/ui/column-distribution-bar";
@@ -215,16 +223,16 @@ export function ProjectOverviewTab({
                 size="sm"
                 onClick={() => setIsEditingInline(false)}
               >
-                <X className="w-3.5 h-3.5" />
+                <X data-icon="inline-start" />
                 <span>Cancel</span>
               </Button>
               <Button
-                variant="primary"
+                variant="default"
                 size="sm"
                 onClick={handleSaveInline}
                 disabled={saving}
               >
-                <Check className="w-3.5 h-3.5" />
+                <Check data-icon="inline-start" />
                 <span>{saving ? "Saving..." : "Save Changes"}</span>
               </Button>
             </div>
@@ -234,7 +242,7 @@ export function ProjectOverviewTab({
               size="sm"
               onClick={handleStartEdit}
             >
-              <Edit3 className="w-3.5 h-3.5 text-brand-accent" />
+              <PencilSimple data-icon="inline-start" className="text-primary" />
               <span>Edit</span>
             </Button>
           )}
@@ -259,7 +267,7 @@ export function ProjectOverviewTab({
           parsedTagsList={parsedTagsList}
         />
 
-        <hr className="section-divider" />
+        <Separator />
 
         {/* 2. Today's Focus — Primary Active Visual Anchor */}
         <div className="space-y-1.5">
@@ -283,7 +291,7 @@ export function ProjectOverviewTab({
           </div>
         </div>
 
-        <hr className="section-divider" />
+        <Separator />
 
         {/* 3. Progress Distribution Bar */}
         <ColumnDistributionBar
@@ -291,7 +299,7 @@ export function ProjectOverviewTab({
           totalTasks={stats.allTasks.length}
         />
 
-        <hr className="section-divider" />
+        <Separator />
 
         {/* 4. Upcoming Deadlines & Recently Completed */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
@@ -333,7 +341,7 @@ export function ProjectOverviewTab({
                     onClick={() => handleOpenTask(item.id)}
                     className="subtle-row"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-semantic-success shrink-0" />
+                    <CheckCircle className="size-3.5 text-semantic-success shrink-0" />
                     <span className="text-[14px] font-normal text-theme-secondary truncate">
                       {item.title}
                     </span>
@@ -344,7 +352,7 @@ export function ProjectOverviewTab({
           </div>
         </div>
 
-        <hr className="section-divider" />
+        <Separator />
 
         {/* 5. Resources & Links */}
         <div className="space-y-1.5">
@@ -366,38 +374,41 @@ export function ProjectOverviewTab({
           />
         </div>
 
-        <hr className="section-divider" />
+        <Separator />
 
         {/* 6. Quick Actions */}
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-2">
           <h3 className="section-title">Quick Actions</h3>
-          <div className="flex gap-2.5 flex-wrap">
-            <button
+          <div className="flex gap-2 flex-wrap">
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => onSwitchTab && onSwitchTab("board")}
-              className="interactive-row px-3 py-1.5 text-[13px] text-theme-secondary hover:text-theme-primary flex items-center gap-2 font-medium transition-colors cursor-pointer"
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
+              <SquaresFour data-icon="inline-start" />
               <span>Open board</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => onSwitchTab && onSwitchTab("board")}
-              className="interactive-row px-3 py-1.5 text-[13px] text-theme-secondary hover:text-theme-primary flex items-center gap-2 font-medium transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus data-icon="inline-start" />
               <span>Add task</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={handleStartEdit}
-              className="interactive-row px-3 py-1.5 text-[13px] text-theme-secondary hover:text-theme-primary flex items-center gap-2 font-medium transition-colors cursor-pointer"
             >
-              <Edit3 className="w-3.5 h-3.5" />
+              <PencilSimple data-icon="inline-start" />
               <span>Edit details</span>
-            </button>
+            </Button>
           </div>
         </div>
       </PageContainer>

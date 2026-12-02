@@ -1,8 +1,11 @@
 "use client";
 
-import { Eye, PenLine,  Check } from "lucide-react";
+import { Eye, PencilSimple, Check } from "@phosphor-icons/react";
 import { ProjectData } from "@/lib/api";
 import { ColumnDiff, ImportDiff, TaskDiffItem } from "@/lib/workspace-backup";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 
 interface BoardImportPreviewProps {
   project: ProjectData;
@@ -54,30 +57,17 @@ export function BoardImportPreview({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onEditJson}
-            className="px-3 py-1.5 rounded-md text-[13px] font-medium bg-surface-l3 hover:bg-surface-l4 border border-theme-subtle text-theme-primary flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <PenLine className="w-3.5 h-3.5" />
+          <Button type="button" variant="secondary" size="sm" onClick={onEditJson}>
+            <PencilSimple data-icon="inline-start" />
             <span>Edit JSON</span>
-          </button>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-3 py-1.5 rounded-md text-[13px] font-medium text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
-          >
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onApply}
-            disabled={isApplying}
-            className="px-4 py-1.5 rounded-md bg-brand-accent hover:bg-brand-accent-hover text-on-accent text-[13px] font-semibold shadow-sm flex items-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-          >
-            <Check className="w-3.5 h-3.5" />
+          </Button>
+          <Button type="button" size="sm" onClick={onApply} disabled={isApplying}>
+            {isApplying ? <Spinner data-icon="inline-start" /> : <Check data-icon="inline-start" />}
             <span>{isApplying ? "Applying…" : "Apply import"}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -174,16 +164,11 @@ function PreviewColumn({ diff }: { diff: ColumnDiff }) {
 }
 
 function ColumnBadge({ tone, children }: { tone: "accent" | "danger" | "neutral"; children: React.ReactNode }) {
-  const toneClass =
-    tone === "accent"
-      ? "bg-accent-subtle text-accent"
-      : tone === "danger"
-        ? "bg-semantic-danger-subtle text-semantic-danger"
-        : "bg-surface-l3 text-theme-secondary";
+  const variant = tone === "accent" ? "accent" : tone === "danger" ? "danger" : "secondary";
   return (
-    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold leading-none shrink-0 ${toneClass}`}>
+    <Badge variant={variant} className="px-1.5 py-0 text-[10px] font-semibold shrink-0">
       {children}
-    </span>
+    </Badge>
   );
 }
 

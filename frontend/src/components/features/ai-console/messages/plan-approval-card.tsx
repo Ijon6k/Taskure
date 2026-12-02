@@ -2,8 +2,10 @@
 
 import { memo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Kanban, Check, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { Kanban, Check, CaretDown, CaretRight, ArrowSquareOut } from "@phosphor-icons/react";
 import { useAIConsoleStore } from "../store";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export interface PlanPhase {
   name: string;
@@ -77,9 +79,9 @@ function priorityColor(priority?: string): string {
     case "urgent":
       return "text-semantic-danger font-medium";
     case "high":
-      return "text-amber-500 font-medium";
+      return "text-semantic-warning font-medium";
     case "medium":
-      return "text-blue-400 font-medium";
+      return "text-semantic-info font-medium";
     case "low":
     default:
       return "text-theme-tertiary";
@@ -116,7 +118,7 @@ export const PlanApprovalCard = memo(function PlanApprovalCard({
   };
 
   return (
-    <div className="my-3 rounded-xl border border-theme-subtle bg-surface-l1 p-4 shadow-xs flex flex-col gap-3">
+    <Card className="my-3 rounded-xl border-theme-subtle bg-surface-l1 p-4 shadow-xs flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-md bg-surface-l2 border border-theme-subtle text-brand-accent flex items-center justify-center shrink-0">
@@ -158,13 +160,16 @@ export const PlanApprovalCard = memo(function PlanApprovalCard({
       </div>
 
       <div className="border-t border-theme-subtle/50 pt-2">
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
           onClick={() => setShowTasks(!showTasks)}
-          className="flex items-center gap-1.5 text-[12px] text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+          className="px-1.5 text-[12px] text-theme-secondary hover:text-theme-primary"
         >
-          {showTasks ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+          {showTasks ? <CaretDown className="w-3.5 h-3.5" /> : <CaretRight className="w-3.5 h-3.5" />}
           <span>{showTasks ? "Hide task breakdown" : "View task breakdown"}</span>
-        </button>
+        </Button>
 
         {showTasks && (
           <div className="mt-2 space-y-3 max-h-56 overflow-y-auto pr-1 text-[12px]">
@@ -199,15 +204,18 @@ export const PlanApprovalCard = memo(function PlanApprovalCard({
       </div>
 
       <div className="pt-2 flex items-center justify-end gap-2 border-t border-theme-subtle">
-        <button
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
           onClick={handleOpenBoard}
-          className="px-3.5 py-1.5 rounded-lg bg-brand-accent hover:opacity-90 text-text-on-accent text-[12px] font-medium shadow-xs flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+          className="text-[12px]"
         >
           <Kanban className="w-3.5 h-3.5" />
           <span>View on Board</span>
-          <ExternalLink className="w-3 h-3 opacity-75" />
-        </button>
+          <ArrowSquareOut className="w-3 h-3 opacity-75" />
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 });

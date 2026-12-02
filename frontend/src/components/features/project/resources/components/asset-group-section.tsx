@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { FolderOpen, CheckSquare, Image as ImageIcon } from "lucide-react";
+import { FolderOpen, CheckSquare, Image as ImageIcon } from "@phosphor-icons/react";
 import { AssetGroup, ProjectAsset } from "../types";
 import { AssetGridCard } from "./asset-grid-card";
 import { AssetListRow } from "./asset-list-row";

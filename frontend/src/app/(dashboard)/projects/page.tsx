@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Pin, FolderKanban, Upload } from "lucide-react";
+import { Plus, PushPin, Kanban, UploadSimple } from "@phosphor-icons/react";
 import { useProjects, projectsService, ProjectData, ProjectSummaryData } from "@/lib/api";
 import { ProjectCard } from "@/components/features/project/project-card";
 import { SearchInput } from "@/components/ui/search-input";
@@ -15,6 +15,8 @@ import { ExportJsonModal } from "@/components/features/project/export-json-modal
 import { useUIStore } from "@/store/use-ui-store";
 import { useTheme } from "@/components/providers/theme-provider";
 import { PageContainer } from "@/components/ui/page-container";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { toast } from "sonner";
 
 type StatusFilter = "all" | "active" | "paused" | "completed" | "archived";
@@ -106,14 +108,14 @@ export default function ProjectsPage() {
                 title="Import JSON — create a new project"
                 aria-label="Import JSON"
               >
-                <Upload className="w-4 h-4" />
+                <UploadSimple />
               </Button>
               <Button
-                variant="primary"
+                variant="default"
                 size="md"
                 onClick={openCreateProject}
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus data-icon="inline-start" />
                 <span>New project</span>
               </Button>
             </div>
@@ -140,7 +142,7 @@ export default function ProjectsPage() {
           {pinnedProjects.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <Pin className="w-3.5 h-3.5 text-theme-secondary" />
+                <PushPin className="size-3.5 text-muted-foreground" />
                 <span className="section-title !mb-0">Pinned</span>
               </div>
 
@@ -168,18 +170,22 @@ export default function ProjectsPage() {
             </div>
 
             {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 animate-pulse">
-                <div className="h-32 bg-surface-hover rounded-md" />
-                <div className="h-32 bg-surface-hover rounded-md" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Skeleton className="h-[160px] rounded-lg" />
+                <Skeleton className="h-[160px] rounded-lg" />
               </div>
             ) : filteredProjects.length === 0 ? (
-              <div className="py-8 text-center space-y-2">
-                <FolderKanban className="w-8 h-8 text-theme-tertiary mx-auto" />
-                <p className="text-sm text-theme-secondary">No projects found</p>
-                <p className="text-xs text-theme-tertiary">
-                  Try adjusting your search query or status filter.
-                </p>
-              </div>
+              <Empty className="border-border bg-surface-l1/40 py-10">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Kanban />
+                  </EmptyMedia>
+                  <EmptyTitle>No projects found</EmptyTitle>
+                  <EmptyDescription>
+                    Try adjusting your search query or status filter.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : unpinnedProjects.length === 0 ? (
               <p className="text-[13px] text-theme-tertiary py-2">
                 All matching projects are pinned above.

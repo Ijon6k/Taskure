@@ -1,13 +1,18 @@
 "use client";
 
 import React, { forwardRef, InputHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectTrigger,
   SelectValue,
   SelectContent,
+  SelectGroup,
   SelectItem,
-} from "./select";
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 export interface FormInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -15,21 +20,26 @@ export interface FormInputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
-  ({ label, error, className = "", ...props }, ref) => {
+  ({ label, error, className, id, ...props }, ref) => {
     return (
-      <div className="space-y-1.5 w-full">
+      <Field data-invalid={error ? true : undefined} className="w-full gap-1.5">
         {label && (
-          <label className="text-[12px] font-mono font-medium text-theme-tertiary uppercase tracking-wider block">
+          <FieldLabel
+            {...(id !== undefined ? { htmlFor: id } : {})}
+            className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider"
+          >
             {label}
-          </label>
+          </FieldLabel>
         )}
-        <input
+        <Input
           ref={ref}
-          className={`w-full bg-surface-l3 border border-theme-subtle rounded-md px-3.5 py-2 text-[14px] text-theme-primary placeholder-theme-tertiary outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent transition-all ${className}`}
+          {...(id !== undefined ? { id } : {})}
+          aria-invalid={error ? true : undefined}
+          className={cn("bg-surface-l3", className)}
           {...props}
         />
-        {error && <p className="text-[13px] text-red-400 font-medium">{error}</p>}
-      </div>
+        {error && <FieldError>{error}</FieldError>}
+      </Field>
     );
   }
 );
@@ -41,22 +51,27 @@ export interface FormTextareaProps extends TextareaHTMLAttributes<HTMLTextAreaEl
 }
 
 export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
-  ({ label, error, className = "", rows = 3, ...props }, ref) => {
+  ({ label, error, className, rows = 3, id, ...props }, ref) => {
     return (
-      <div className="space-y-1.5 w-full">
+      <Field data-invalid={error ? true : undefined} className="w-full gap-1.5">
         {label && (
-          <label className="text-[12px] font-mono font-medium text-theme-tertiary uppercase tracking-wider block">
+          <FieldLabel
+            {...(id !== undefined ? { htmlFor: id } : {})}
+            className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider"
+          >
             {label}
-          </label>
+          </FieldLabel>
         )}
-        <textarea
+        <Textarea
           ref={ref}
+          {...(id !== undefined ? { id } : {})}
           rows={rows}
-          className={`w-full bg-surface-l3 border border-theme-subtle rounded-md p-3.5 text-[14px] text-theme-primary placeholder-theme-tertiary outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent transition-all resize-none ${className}`}
+          aria-invalid={error ? true : undefined}
+          className={cn("bg-surface-l3 resize-none", className)}
           {...props}
         />
-        {error && <p className="text-[13px] text-red-400 font-medium">{error}</p>}
-      </div>
+        {error && <FieldError>{error}</FieldError>}
+      </Field>
     );
   }
 );
@@ -82,15 +97,15 @@ export function FormSelect({
   onValueChange,
   placeholder,
   options,
-  className = "",
+  className,
   disabled,
 }: FormSelectProps) {
   return (
-    <div className="space-y-1.5 w-full">
+    <Field data-invalid={error ? true : undefined} className="w-full gap-1.5">
       {label && (
-        <label className="text-[11px] font-mono font-medium text-theme-tertiary uppercase tracking-wider block">
+        <FieldLabel className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider">
           {label}
-        </label>
+        </FieldLabel>
       )}
       <Select
         {...(value !== undefined ? { value } : {})}
@@ -98,18 +113,20 @@ export function FormSelect({
         {...(onValueChange !== undefined ? { onValueChange } : {})}
         {...(disabled !== undefined ? { disabled } : {})}
       >
-        <SelectTrigger className={`w-full ${className}`}>
+        <SelectTrigger className={cn("w-full bg-surface-l2", className)}>
           {placeholder ? <SelectValue placeholder={placeholder} /> : <SelectValue />}
         </SelectTrigger>
         <SelectContent>
-          {options.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
+          <SelectGroup>
+            {options.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
         </SelectContent>
       </Select>
-      {error && <p className="text-[12px] text-red-400 font-medium">{error}</p>}
-    </div>
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
   );
 }

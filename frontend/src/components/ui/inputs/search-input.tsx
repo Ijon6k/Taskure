@@ -1,6 +1,8 @@
 "use client";
 
 import { MagnifyingGlass } from "@phosphor-icons/react";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { cn } from "@/lib/utils";
 
 interface SearchInputProps {
   value: string;
@@ -13,20 +15,20 @@ export function SearchInput({
   value,
   onChange,
   placeholder = "Search...",
-  className = "",
+  className,
 }: SearchInputProps) {
   return (
-    <div
-      className={`flex items-center gap-2 ${className}`}
-    >
-      <MagnifyingGlass className="w-3.5 h-3.5 text-theme-tertiary shrink-0" />
-      <input
+    <InputGroup className={cn("h-8 border-border bg-surface-l1", className)}>
+      <InputGroupAddon align="inline-start">
+        <MagnifyingGlass className="text-muted-foreground" />
+      </InputGroupAddon>
+      <InputGroupInput
         type="text"
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-transparent text-[12px] md:text-[13px] text-theme-primary placeholder-theme-tertiary outline-none py-1"
+        className="text-[13px]"
       />
-    </div>
+    </InputGroup>
   );
 }

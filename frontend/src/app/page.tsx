@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { FolderPlus, FolderKanban } from "lucide-react";
+import { FolderPlus, Kanban } from "@phosphor-icons/react";
 import { useProjects, useFocusTask } from "@/lib/api";
 import { getTimeGreeting, getFormattedDate } from "@/lib/helpers";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -74,7 +74,7 @@ export default function HomePage() {
                   size="md"
                   onClick={openCreateProject}
                 >
-                  <FolderPlus className="w-3.5 h-3.5 shrink-0" />
+                  <FolderPlus data-icon="inline-start" />
                   <span>New project</span>
                 </Button>
                 <Button
@@ -83,7 +83,7 @@ export default function HomePage() {
                   size="md"
                 >
                   <Link href="/projects">
-                    <FolderKanban className="w-3.5 h-3.5 shrink-0" />
+                    <Kanban data-icon="inline-start" />
                     <span>All projects ({projects.length})</span>
                   </Link>
                 </Button>

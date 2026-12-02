@@ -2,6 +2,8 @@
 
 import { useMemo, memo } from "react";
 import { Plus, ChatCircle, Trash } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 export interface ConversationItem {
   id: string;
@@ -12,10 +14,10 @@ export interface ConversationItem {
 }
 
 const MODE_BADGE: Record<ConversationItem["mode"], { label: string; className: string }> = {
-  fast: { label: "Fast", className: "bg-blue-500/10 text-blue-400 border-blue-500/20" },
-  thinking: { label: "Think", className: "bg-purple-500/10 text-purple-400 border-purple-500/20" },
-  planning: { label: "Plan", className: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
-  agent: { label: "Agent", className: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
+  fast: { label: "Fast", className: "bg-surface-l2 text-theme-secondary border-theme-subtle" },
+  thinking: { label: "Think", className: "bg-semantic-info-subtle text-semantic-info border-semantic-info/25" },
+  planning: { label: "Plan", className: "bg-semantic-warning-subtle text-semantic-warning border-semantic-warning/25" },
+  agent: { label: "Agent", className: "bg-brand-accent-subtle text-brand-accent border-brand-accent/25" },
 };
 
 function relativeTime(dateStr: string): string {
@@ -61,14 +63,16 @@ export const ConversationList = memo(function ConversationList({
 
       {/* New Conversation Button */}
       <div className="shrink-0 px-3 pb-2">
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="md"
           onClick={onNew}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-surface-l2 hover:bg-surface-l3 text-[13px] font-medium text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+          className="w-full"
         >
           <Plus className="w-4 h-4" />
           <span>New Conversation</span>
-        </button>
+        </Button>
       </div>
 
       {/* List */}
@@ -103,13 +107,12 @@ export const ConversationList = memo(function ConversationList({
                 >
                   {conv.title}
                 </span>
-                <span
-                  className={`shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded border uppercase ${
-                    badge.className
-                  }`}
+                <Badge
+                  variant="outline"
+                  className={`shrink-0 text-[10px] font-semibold px-1.5 py-0 uppercase ${badge.className}`}
                 >
                   {badge.label}
-                </span>
+                </Badge>
               </div>
 
               {conv.lastMessage && (
@@ -123,17 +126,20 @@ export const ConversationList = memo(function ConversationList({
                   {relativeTime(conv.updatedAt)}
                 </span>
                 {onDelete && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     title="Delete conversation"
+                    aria-label="Delete conversation"
                     onClick={(e) => {
                       e.stopPropagation();
                       onDelete(conv.id);
                     }}
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-surface-l3 hover:text-semantic-danger text-theme-tertiary transition-all cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 hover:text-semantic-danger text-theme-tertiary transition-all"
                   >
                     <Trash className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>

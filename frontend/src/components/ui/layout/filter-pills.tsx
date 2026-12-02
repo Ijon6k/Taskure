@@ -1,5 +1,8 @@
 "use client";
 
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
+
 export interface FilterOption<T extends string = string> {
   key: T;
   label: string;
@@ -16,11 +19,16 @@ export function FilterPills<T extends string = string>({
   options,
   activeKey,
   onChange,
-  className = "",
+  className,
 }: FilterPillsProps<T>) {
   return (
-    <div
-      className={`flex items-center gap-1 ${className}`}
+    <ToggleGroup
+      type="single"
+      value={activeKey}
+      onValueChange={(val) => {
+        if (val) onChange(val as T);
+      }}
+      className={cn("flex items-center gap-1", className)}
     >
       {options.map((opt) => {
         const key = typeof opt === "string" ? opt : opt.key;
@@ -28,20 +36,21 @@ export function FilterPills<T extends string = string>({
         const isActive = activeKey === key;
 
         return (
-          <button
+          <ToggleGroupItem
             key={key}
-            type="button"
-            onClick={() => onChange(key as T)}
-            className={`px-2.5 py-1 rounded text-xs font-medium capitalize cursor-pointer transition-all duration-150 active:scale-[0.97] ${
+            value={key}
+            size="sm"
+            className={cn(
+              "h-7 px-2.5 rounded-md text-xs font-medium capitalize transition-colors",
               isActive
-                ? "bg-theme-elevated text-theme-primary"
-                : "text-theme-secondary hover:text-theme-primary hover:bg-theme-hover"
-            }`}
+                ? "bg-surface-l3 text-foreground border border-border shadow-none"
+                : "text-muted-foreground hover:text-foreground hover:bg-surface-hover border border-transparent"
+            )}
           >
             {label}
-          </button>
+          </ToggleGroupItem>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }

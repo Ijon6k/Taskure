@@ -1,6 +1,7 @@
 "use client";
 
 import { FilePlus } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 
 /**
  * Empty state shown when a project has no notebook page (or all were deleted).
@@ -21,16 +22,12 @@ export function NotebookEditorEmpty({ onCreate }: NotebookEditorEmptyProps) {
         Start a new page
       </h3>
       <p className="text-[13px] text-theme-secondary max-w-sm">
-        Notes, docs, checklists — everything is a markdown page you can edit right here.
+        Write notes, specs, and checklists in Markdown.
       </p>
-      <button
-        type="button"
-        onClick={onCreate}
-        className="flex items-center gap-2 px-4 py-2 rounded-md text-[13px] font-medium bg-brand-accent hover:opacity-90 text-black transition-all active:scale-[0.98] shadow-xs cursor-pointer"
-      >
+      <Button type="button" variant="primary" size="md" onClick={onCreate}>
         <FilePlus className="w-4 h-4" />
-        New page
-      </button>
+        <span>New page</span>
+      </Button>
     </div>
   );
 }

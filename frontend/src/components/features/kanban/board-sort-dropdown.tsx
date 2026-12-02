@@ -1,17 +1,17 @@
 "use client";
 
-import { ArrowUpDown, Check } from "lucide-react";
+import { ArrowsDownUp, Check } from "@phosphor-icons/react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { BoardFilterState } from "@/lib/filter-tasks";
-
 import { cn } from "@/lib/utils";
 
 interface BoardSortDropdownProps {
@@ -40,9 +40,9 @@ export function BoardSortDropdown({ filters, onChangeFilters }: BoardSortDropdow
           className="shrink-0"
           title={isCustomSort ? `Sorted by: ${activeSortLabel}` : "Sort tasks"}
         >
-          <ArrowUpDown className={cn("w-3.5 h-3.5", isCustomSort ? "text-brand-accent" : "text-theme-secondary")} />
+          <ArrowsDownUp className={cn("size-3.5", isCustomSort ? "text-primary" : "text-muted-foreground")} />
           {isCustomSort && (
-            <span className="text-xs font-medium text-brand-accent">
+            <span className="text-xs font-medium text-primary">
               {activeSortLabel}
             </span>
           )}
@@ -52,19 +52,21 @@ export function BoardSortDropdown({ filters, onChangeFilters }: BoardSortDropdow
       <DropdownMenuContent align="start" className="w-[180px]">
         <DropdownMenuLabel>Sort tasks by</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {sortOptions.map((opt) => {
-          const isSelected = filters.sortBy === opt.key;
-          return (
-            <DropdownMenuItem
-              key={opt.key}
-              onClick={() => onChangeFilters({ ...filters, sortBy: opt.key })}
-              className="flex items-center justify-between text-xs cursor-pointer"
-            >
-              <span>{opt.label}</span>
-              {isSelected && <Check className="w-3.5 h-3.5 text-brand-accent" />}
-            </DropdownMenuItem>
-          );
-        })}
+        <DropdownMenuGroup>
+          {sortOptions.map((opt) => {
+            const isSelected = filters.sortBy === opt.key;
+            return (
+              <DropdownMenuItem
+                key={opt.key}
+                onClick={() => onChangeFilters({ ...filters, sortBy: opt.key })}
+                className="justify-between text-xs"
+              >
+                <span>{opt.label}</span>
+                {isSelected && <Check weight="bold" className="size-3.5 text-primary" />}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -1,16 +1,26 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Pin } from "lucide-react";
+import { PushPin } from "@phosphor-icons/react";
 import { useUpdateProject, useDeleteProject } from "@/lib/api";
 import { EditableProject } from "@/store/use-ui-store";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Toggle } from "@/components/ui/toggle";
-import { ModalContainer } from "@/components/ui/modal-container";
+import { Switch } from "@/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ColorSwatchPicker } from "@/components/ui/color-swatch-picker";
 import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/icon-button";
+import { Textarea } from "@/components/ui/textarea";
+import { Spinner } from "@/components/ui/spinner";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateFocusQueries } from "@/lib/api/queries/use-workspace";
 import { ConfirmDeleteProjectModal } from "./confirm-delete-project-modal";
@@ -24,9 +34,10 @@ interface EditProjectModalProps {
 }
 
 const PROJECT_ACCENT_COLORS = [
+  "#5e6ad2",
   "#7F9CF5",
   "#B794F6",
-  "#68D391",
+  "#27a644",
   "#F6AD8A",
   "#F6A5C0",
 ];
@@ -42,7 +53,7 @@ export function EditProjectModal({ isOpen, project, onClose, onSuccess }: EditPr
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [color, setColor] = useState("#7F9CF5");
+  const [color, setColor] = useState("#5e6ad2");
   const [status, setStatus] = useState("active");
   const [icon, setIcon] = useState("⚡");
   const [isPinned, setIsPinned] = useState(false);
@@ -58,7 +69,7 @@ export function EditProjectModal({ isOpen, project, onClose, onSuccess }: EditPr
     if (project) {
       setName(project.name || "");
       setDescription(project.description || "");
-      setColor(project.color || "#7F9CF5");
+      setColor(project.color || "#5e6ad2");
       setStatus(project.status || "active");
       setIcon(project.icon || "⚡");
       setIsPinned(project.is_pinned || false);
@@ -71,13 +82,13 @@ export function EditProjectModal({ isOpen, project, onClose, onSuccess }: EditPr
     }
   }, [project]);
 
-  if (!isOpen || !project) return null;
+  if (!project) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
-    const finalIsPinned = (status === "completed" || status === "archived") ? false : isPinned;
+    const finalIsPinned = status === "completed" || status === "archived" ? false : isPinned;
 
     updateProjectMutation.mutate(
       {
@@ -135,42 +146,31 @@ export function EditProjectModal({ isOpen, project, onClose, onSuccess }: EditPr
 
   return (
     <>
-      <ModalContainer isOpen={isOpen && !isDeleteModalOpen} onClose={onClose} maxWidth="max-w-[500px]">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-2">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-md flex items-center justify-center text-[18px] shrink-0"
-              style={{ backgroundColor: `${color}20` }}
-            >
-              {icon}
+      <Dialog open={isOpen && !isDeleteModalOpen} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="max-w-[500px] bg-surface-l5 border-border-strong">
+          <DialogHeader>
+            <div className="flex items-center gap-3 pr-6">
+              <div
+                className="size-9 rounded-md flex items-center justify-center text-[18px] shrink-0"
+                style={{ backgroundColor: `${color}22` }}
+              >
+                {icon}
+              </div>
+              <div className="flex flex-col gap-0.5 text-left">
+                <DialogTitle className="text-[17px]">Project settings</DialogTitle>
+                <DialogDescription className="text-[12px]">
+                  {project.name} · {taskCount} {taskCount === 1 ? "task" : "tasks"}
+                </DialogDescription>
+              </div>
             </div>
-            <div>
-              <h2 className="text-[18px] font-semibold text-theme-primary tracking-tight leading-none">
-                Project settings
-              </h2>
-              <p className="text-[12px] text-theme-tertiary mt-1">
-                {project.name} · {taskCount} {taskCount === 1 ? "task" : "tasks"}
-              </p>
-            </div>
-          </div>
+          </DialogHeader>
 
-          <IconButton
-            icon={X}
-            title="Close"
-            onClick={onClose}
-          />
-        </div>
-
-        {/* Form Body — Calm Editorial Layout */}
-        <form onSubmit={handleSubmit} className="pt-4 space-y-6">
-          {/* Project Identity */}
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="block text-[11px] font-mono text-theme-tertiary uppercase tracking-wider">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5 pt-1">
+            <Field>
+              <FieldLabel className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
                 Project Name
-              </label>
-              <div className="flex items-center gap-2.5 bg-surface-l3/40 focus-within:bg-surface-l3/70 rounded-md px-3.5 py-1.5 transition-colors">
+              </FieldLabel>
+              <div className="flex items-center gap-2 bg-surface-l3 border border-border focus-within:border-ring/70 focus-within:ring-2 focus-within:ring-ring/30 rounded-md px-3 py-1 transition-colors">
                 <input
                   type="text"
                   value={icon}
@@ -179,30 +179,31 @@ export function EditProjectModal({ isOpen, project, onClose, onSuccess }: EditPr
                   className="w-7 text-center bg-transparent text-[17px] outline-none shrink-0"
                   title="Project icon / emoji"
                 />
-                <span className="w-px h-4 bg-theme-tertiary/20 shrink-0" />
+                <span className="w-px h-4 bg-border shrink-0" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Project name"
-                  className="flex-1 bg-transparent text-[14px] font-medium text-theme-primary placeholder-theme-tertiary outline-none py-1"
+                  className="flex-1 bg-transparent text-[14px] font-medium text-foreground placeholder:text-muted-foreground outline-none py-1"
                 />
               </div>
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
-              <label className="block text-[11px] font-mono text-theme-tertiary uppercase tracking-wider">
+            <Field>
+              <FieldLabel htmlFor="edit-project-desc" className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
                 Description
-              </label>
-              <textarea
+              </FieldLabel>
+              <Textarea
+                id="edit-project-desc"
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add a brief summary or goal for this project..."
-                className="w-full bg-surface-l3/40 focus:bg-surface-l3/70 rounded-md p-3 text-[13px] text-theme-primary placeholder-theme-tertiary outline-none transition-colors resize-none leading-relaxed"
+                className="bg-surface-l3 resize-none leading-relaxed"
               />
-            </div>
+            </Field>
 
             <ColorSwatchPicker
               label="Accent Color"
@@ -211,85 +212,75 @@ export function EditProjectModal({ isOpen, project, onClose, onSuccess }: EditPr
               onSelect={(selectedHex) => setColor(selectedHex)}
             />
 
-            <div className="space-y-1.5">
-              <label className="block text-[11px] font-mono text-theme-tertiary uppercase tracking-wider">
+            <Field>
+              <FieldLabel className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
                 Status
-              </label>
-              <div className="p-1 bg-surface-l3/40 rounded-md flex gap-1">
-                {STATUS_OPTIONS.map((st) => {
-                  const isActive = status === st.value;
-                  return (
-                    <button
-                      key={st.value}
-                      type="button"
-                      onClick={() => setStatus(st.value)}
-                      className={`flex-1 py-1.5 text-[12px] font-medium rounded transition-all capitalize cursor-pointer ${
-                        isActive
-                          ? "bg-surface-l2 text-theme-primary font-semibold shadow-xs"
-                          : "text-theme-tertiary hover:text-theme-primary hover:bg-surface-l3/50"
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+              </FieldLabel>
+              <ToggleGroup
+                type="single"
+                value={status}
+                onValueChange={(val) => {
+                  if (val) setStatus(val);
+                }}
+                className="w-full p-1 bg-surface-l3 border border-border rounded-md grid grid-cols-4 gap-1"
+              >
+                {STATUS_OPTIONS.map((st) => (
+                  <ToggleGroupItem
+                    key={st.value}
+                    value={st.value}
+                    size="sm"
+                    className="text-[12px] font-medium capitalize data-[state=on]:bg-surface-l1 data-[state=on]:text-foreground data-[state=on]:border data-[state=on]:border-border"
+                  >
+                    {st.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </Field>
 
-
-
-          {/* Preferences & Actions */}
-          <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between gap-4 py-1">
-              <div className="space-y-0.5">
-                <div className="text-[13px] font-medium text-theme-primary flex items-center gap-1.5">
-                  <Pin className={`w-3.5 h-3.5 ${isPinned ? "text-brand-accent rotate-45" : "text-theme-tertiary"}`} />
+              <div className="flex flex-col gap-0.5">
+                <div className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
+                  <PushPin
+                    weight={isPinned ? "fill" : "regular"}
+                    className={isPinned ? "size-3.5 text-primary" : "size-3.5 text-muted-foreground"}
+                  />
                   <span>Pin to top</span>
                 </div>
-                <div className="text-[12px] text-theme-tertiary">
+                <div className="text-[12px] text-muted-foreground">
                   Show at the top of your sidebar and home dashboard.
                 </div>
               </div>
-              <Toggle
-                checked={isPinned}
-                onChange={setIsPinned}
-                size="sm"
-              />
+              <Switch checked={isPinned} onCheckedChange={setIsPinned} size="sm" />
             </div>
-          </div>
 
-          {/* Footer Bar */}
-          <div className="pt-4 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setIsDeleteModalOpen(true)}
-              className="text-[12px] font-medium text-red-400/80 hover:text-red-400 transition-colors cursor-pointer"
-            >
-              Delete project...
-            </button>
-
-            <div className="flex items-center gap-2">
+            <DialogFooter className="pt-3 border-t border-border sm:justify-between items-center">
               <Button
                 type="button"
                 variant="ghost"
-                size="md"
-                onClick={onClose}
+                size="sm"
+                onClick={() => setIsDeleteModalOpen(true)}
+                className="text-destructive hover:text-destructive hover:bg-destructive/10 px-2"
               >
-                Cancel
+                Delete project...
               </Button>
-              <Button
-                type="submit"
-                variant="default"
-                size="md"
-                disabled={updateProjectMutation.isPending || !name.trim()}
-              >
-                {updateProjectMutation.isPending ? "Saving..." : "Save changes"}
-              </Button>
-            </div>
-          </div>
-        </form>
-      </ModalContainer>
+
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={updateProjectMutation.isPending || !name.trim()}
+                >
+                  {updateProjectMutation.isPending && <Spinner data-icon="inline-start" />}
+                  <span>{updateProjectMutation.isPending ? "Saving..." : "Save changes"}</span>
+                </Button>
+              </div>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDeleteProjectModal
         isOpen={isDeleteModalOpen}

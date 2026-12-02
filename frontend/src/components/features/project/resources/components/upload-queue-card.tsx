@@ -1,6 +1,8 @@
 "use client";
 
-import { Loader2, X, RefreshCw } from "lucide-react";
+import { X, ArrowClockwise } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 export interface UploadQueueItem {
   id: string;
@@ -67,7 +69,7 @@ export function UploadQueueCard({
             </div>
           ) : (
             <div className="flex flex-col items-center gap-1.5">
-              <Loader2 className="w-4 h-4 animate-spin text-theme-secondary" />
+              <Spinner className="w-4 h-4 text-theme-secondary" />
               <span className="text-[11.5px] font-mono text-theme-tertiary">
                 {item.status === "persisting" ? "Saving..." : `${Math.round(item.progress)}%`}
               </span>
@@ -78,24 +80,28 @@ export function UploadQueueCard({
         {/* Dismiss / Retry Actions */}
         <div className="absolute top-2 right-2 z-10 opacity-80 group-hover:opacity-100 transition-opacity flex items-center gap-1">
           {isError && onRetry && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="icon-xs"
               onClick={() => onRetry(item.id)}
-              className="p-1 bg-surface-l3 hover:bg-surface-hover text-theme-secondary hover:text-theme-primary rounded-md cursor-pointer border border-theme-subtle/50 transition-colors"
               title="Retry upload"
+              aria-label="Retry upload"
             >
-              <RefreshCw className="w-3 h-3" />
-            </button>
+              <ArrowClockwise className="w-3 h-3" />
+            </Button>
           )}
           {onDismiss && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="icon-xs"
               onClick={() => onDismiss(item.id)}
-              className="p-1 bg-surface-l3 hover:bg-surface-hover text-theme-secondary hover:text-theme-primary rounded-md cursor-pointer border border-theme-subtle/50 transition-colors"
               title="Dismiss"
+              aria-label="Dismiss"
             >
               <X className="w-3 h-3" />
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -27,6 +27,7 @@ export const metadata: Metadata = {
 };
 
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "sonner";
 
 export default function RootLayout({
@@ -44,7 +45,9 @@ export default function RootLayout({
       <body className="antialiased font-sans">
         <ThemeProvider>
           <QueryProvider>
-            {children}
+            <TooltipProvider delayDuration={300}>
+              {children}
+            </TooltipProvider>
             <Toaster
               position="bottom-right"
               theme="dark"

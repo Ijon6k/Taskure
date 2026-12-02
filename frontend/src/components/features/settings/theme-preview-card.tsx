@@ -1,7 +1,9 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check } from "@phosphor-icons/react";
 import { ThemeMode } from "@/components/providers/theme-provider";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 interface ThemePreviewCardProps {
   mode: ThemeMode;
@@ -13,22 +15,25 @@ interface ThemePreviewCardProps {
   accentColor: string;
 }
 
-const THEME_PALETTES: Record<ThemeMode, { canvas: string; sidebar: string; column: string; card: string; text: string; border: string }> = {
+const THEME_PALETTES: Record<
+  ThemeMode,
+  { canvas: string; sidebar: string; column: string; card: string; text: string; border: string }
+> = {
   graphite: {
-    canvas: "#121316",
-    sidebar: "#17181c",
-    column: "#1d1e23",
-    card: "#24252b",
-    text: "#f4f4f6",
-    border: "rgba(255, 255, 255, 0.08)",
+    canvas: "#08090a",
+    sidebar: "#0f1011",
+    column: "#141516",
+    card: "#18191a",
+    text: "#f7f8f8",
+    border: "#23252a",
   },
   dark: {
-    canvas: "#000000",
-    sidebar: "#09090b",
-    column: "#121215",
-    card: "#18181b",
-    text: "#f4f4f6",
-    border: "rgba(255, 255, 255, 0.08)",
+    canvas: "#010102",
+    sidebar: "#090a0b",
+    column: "#101113",
+    card: "#151618",
+    text: "#f7f8f8",
+    border: "#23252a",
   },
   light: {
     canvas: "#f5f5f6",
@@ -36,7 +41,7 @@ const THEME_PALETTES: Record<ThemeMode, { canvas: string; sidebar: string; colum
     column: "#e6e6eb",
     card: "#ffffff",
     text: "#09090b",
-    border: "rgba(0, 0, 0, 0.06)",
+    border: "rgba(0, 0, 0, 0.08)",
   },
 };
 
@@ -55,64 +60,61 @@ export function ThemePreviewCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`group/theme p-4 rounded-md text-left transition-all duration-200 cursor-pointer space-y-3.5 relative ${
+      className={cn(
+        "group/theme p-3.5 rounded-lg border text-left transition-colors cursor-pointer flex flex-col gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         isSelected
-          ? "bg-surface-l3 ring-2 ring-brand-accent shadow-elevation-hover"
-          : "bg-surface-l2 hover:bg-surface-l3 hover:shadow-elevation-l3"
-      }`}
+          ? "bg-surface-l3 border-primary/70 shadow-elevation-hover"
+          : "bg-surface-l2 border-border hover:bg-surface-l3 hover:border-border-strong"
+      )}
     >
       {/* Miniature Application Mockup */}
       <div
-        className="w-full h-32 rounded-md p-2.5 flex gap-2 overflow-hidden transition-transform duration-200 group-hover/theme:scale-[1.01]"
+        className="w-full h-28 rounded-md p-2 flex gap-2 overflow-hidden"
         style={{ backgroundColor: palette.canvas, border: `1px solid ${palette.border}` }}
       >
-        {/* Mini Sidebar */}
         <div
-          className="w-8 h-full rounded-md p-1.5 flex flex-col gap-1.5 shrink-0"
+          className="w-7 h-full rounded-[4px] p-1.5 flex flex-col gap-1.5 shrink-0"
           style={{ backgroundColor: palette.sidebar }}
         >
-          <div className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: accentColor }} />
+          <div className="size-2.5 rounded-[3px]" style={{ backgroundColor: accentColor }} />
           <div className="w-full h-1 rounded-[1px] opacity-40" style={{ backgroundColor: palette.text }} />
           <div className="w-3/4 h-1 rounded-[1px] opacity-25" style={{ backgroundColor: palette.text }} />
         </div>
 
-        {/* Mini Workspace Content Area */}
-        <div className="flex-1 flex flex-col gap-2 min-w-0">
-          {/* Mini Header Bar */}
+        <div className="flex-1 flex flex-col gap-1.5 min-w-0">
           <div
-            className="w-full h-4 rounded-[4px] px-2 flex items-center justify-between"
+            className="w-full h-3.5 rounded-[4px] px-1.5 flex items-center justify-between"
             style={{ backgroundColor: palette.column }}
           >
-            <div className="w-12 h-1 rounded-[1px] opacity-60" style={{ backgroundColor: palette.text }} />
+            <div className="w-10 h-1 rounded-[1px] opacity-60" style={{ backgroundColor: palette.text }} />
             <div className="w-2.5 h-1 rounded-[1px]" style={{ backgroundColor: accentColor }} />
           </div>
 
-          {/* Mini Kanban Columns */}
           <div className="flex-1 flex gap-1.5 min-w-0">
             <div
-              className="flex-1 h-full rounded-md p-1.5 flex flex-col gap-1.5"
+              className="flex-1 h-full rounded-[4px] p-1.5 flex flex-col gap-1.5"
               style={{ backgroundColor: palette.column }}
             >
-              <div className="w-7 h-1 rounded-[1px] opacity-50" style={{ backgroundColor: palette.text }} />
+              <div className="w-6 h-1 rounded-[1px] opacity-50" style={{ backgroundColor: palette.text }} />
               <div
-                className="w-full h-4 rounded-[3px] p-1 flex items-center"
+                className="w-full h-3.5 rounded-[3px] p-1 flex items-center"
                 style={{ backgroundColor: palette.card }}
               >
-                <div className="w-5 h-0.5 rounded-[1px]" style={{ backgroundColor: accentColor }} />
+                <div className="w-4 h-0.5 rounded-[1px]" style={{ backgroundColor: accentColor }} />
               </div>
               <div
-                className="w-full h-3.5 rounded-[3px]"
+                className="w-full h-3 rounded-[3px]"
                 style={{ backgroundColor: palette.card }}
               />
             </div>
 
             <div
-              className="flex-1 h-full rounded-md p-1.5 flex flex-col gap-1.5"
+              className="flex-1 h-full rounded-[4px] p-1.5 flex flex-col gap-1.5"
               style={{ backgroundColor: palette.column }}
             >
-              <div className="w-6 h-1 rounded-[1px] opacity-50" style={{ backgroundColor: palette.text }} />
+              <div className="w-5 h-1 rounded-[1px] opacity-50" style={{ backgroundColor: palette.text }} />
               <div
-                className="w-full h-4 rounded-[3px]"
+                className="w-full h-3.5 rounded-[3px]"
                 style={{ backgroundColor: palette.card }}
               />
             </div>
@@ -121,21 +123,21 @@ export function ThemePreviewCard({
       </div>
 
       {/* Label and Selected Indicator */}
-      <div className="flex items-center justify-between pt-0.5">
-        <div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-[15px] font-semibold text-theme-primary">{title}</span>
+            <span className="text-[14px] font-medium text-foreground">{title}</span>
             {badge && (
-              <span className="px-2 py-0.5 text-[10px] font-mono font-medium rounded-full bg-brand-accent/15 text-brand-accent">
+              <Badge variant="accent" className="text-[10px] px-1.5 py-0">
                 {badge}
-              </span>
+              </Badge>
             )}
           </div>
-          <p className="text-[12px] text-theme-secondary mt-0.5">{subtitle}</p>
+          <p className="text-[12px] text-muted-foreground mt-0.5">{subtitle}</p>
         </div>
         {isSelected && (
-          <div className="w-5 h-5 rounded-full bg-brand-accent flex items-center justify-center text-black shrink-0">
-            <Check className="w-3.5 h-3.5 stroke-[3]" />
+          <div className="size-5 rounded-full bg-primary flex items-center justify-center text-primary-foreground shrink-0">
+            <Check weight="bold" className="size-3" />
           </div>
         )}
       </div>

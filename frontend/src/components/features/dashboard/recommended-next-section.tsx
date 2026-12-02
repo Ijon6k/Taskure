@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronUp, CheckSquare } from "lucide-react";
+import { CaretDown, CaretUp, CheckSquare } from "@phosphor-icons/react";
 import { FocusItem } from "@/lib/api";
 import { PriorityBadge } from "@/components/ui/priority-badge";
 import { DueDateText } from "@/components/ui/due-date-text";
 import { useTheme } from "@/components/providers/theme-provider";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface RecommendedNextSectionProps {
   recommendations: FocusItem[];
@@ -19,15 +21,15 @@ export function RecommendedNextSection({ recommendations, loading }: Recommended
 
   if (loading) {
     return (
-      <div className="space-y-3">
-        <span className="text-[13px] font-semibold uppercase tracking-wide text-theme-tertiary block pb-2 border-b border-theme-subtle">
+      <div className="flex flex-col gap-3">
+        <span className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground block pb-2 border-b border-border">
           Recommended next
         </span>
-        <div className="space-y-1 mt-3">
+        <div className="flex flex-col gap-2 mt-1">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-2.5 py-2 animate-pulse">
-              <div className="w-2 h-2 bg-surface-hover rounded-full" />
-              <div className="flex-1 h-4 bg-surface-hover rounded" />
+            <div key={i} className="flex items-center gap-2.5 py-2">
+              <Skeleton className="size-2 rounded-full" />
+              <Skeleton className="flex-1 h-4" />
             </div>
           ))}
         </div>
@@ -41,28 +43,29 @@ export function RecommendedNextSection({ recommendations, loading }: Recommended
   const canExpand = recommendations.length > 3;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between pb-2 border-b border-theme-subtle">
-        <span className="text-[13px] font-semibold uppercase tracking-wide text-theme-tertiary">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between pb-2 border-b border-border">
+        <span className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
           Recommended next
         </span>
         {canExpand && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="inline-flex items-center gap-1 text-[12px] text-theme-tertiary hover:text-theme-primary transition-colors cursor-pointer"
           >
             <span>{isExpanded ? "Less" : "More"}</span>
-            {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          </button>
+            {isExpanded ? <CaretUp /> : <CaretDown />}
+          </Button>
         )}
       </div>
 
-      <div className="mt-2 space-y-1">
+      <div className="flex flex-col gap-1">
         {displayedItems.map((item) => {
           const { task, project } = item;
           const projectName = project?.name || "Project";
-          const projectColor = project?.color || "#7F9CF5";
+          const projectColor = project?.color || "#5e6ad2";
           const projectId = "project_id" in task ? task.project_id : project.id;
           const navUrl = getProjectNavUrl(projectId);
           const checklistSummary = "checklist_summary" in task ? task.checklist_summary : undefined;
@@ -71,20 +74,20 @@ export function RecommendedNextSection({ recommendations, loading }: Recommended
             <Link
               key={task.id}
               href={navUrl}
-              className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-md hover:bg-surface-hover transition-all group/rec cursor-pointer border border-transparent hover:border-theme-subtle"
+              className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-md hover:bg-surface-hover transition-colors group/rec cursor-pointer border border-transparent hover:border-border"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <span
-                  className="w-2 h-2 shrink-0 rounded-full"
+                  className="size-2 shrink-0 rounded-full"
                   style={{ backgroundColor: projectColor }}
                 />
-                <div className="flex-1 min-w-0 space-y-0.5">
+                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-medium text-theme-secondary group-hover/rec:text-theme-primary transition-colors truncate">
+                    <span className="text-[14px] font-medium text-muted-foreground group-hover/rec:text-foreground transition-colors truncate">
                       {task.title}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[12px] text-theme-tertiary">
+                  <div className="flex items-center gap-2 text-[12px] text-muted-foreground/80">
                     <span>{projectName}</span>
                     {item.reason_tag && (
                       <>
@@ -96,7 +99,7 @@ export function RecommendedNextSection({ recommendations, loading }: Recommended
                       <>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1">
-                          <CheckSquare className="w-3 h-3 text-theme-tertiary" />
+                          <CheckSquare className="size-3" />
                           {checklistSummary.completed}/{checklistSummary.total}
                         </span>
                       </>
@@ -106,10 +109,8 @@ export function RecommendedNextSection({ recommendations, loading }: Recommended
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {task.priority && task.priority !== "low" && (
-                  <PriorityBadge priority={task.priority} className="!text-[11px] !py-0.5" />
-                )}
-                <DueDateText dateStr={task.due_date} className="!text-[12px] shrink-0" />
+                <DueDateText dateStr={task.due_date} />
+                <PriorityBadge priority={task.priority} />
               </div>
             </Link>
           );

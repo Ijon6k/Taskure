@@ -3,23 +3,22 @@
 import { useState } from "react";
 import {
   User,
-  Layout,
   Palette,
   Sliders,
-  FolderKanban,
-  Shield,
-  RotateCcw,
-  Check,
-  ChevronRight,
   HardDrive,
   Keyboard,
-  Download,
-  Upload,
+  DownloadSimple,
+  UploadSimple,
   Kanban,
   FileText,
-  Trash2,
+  Trash,
   Sparkle,
-} from "lucide-react";
+  Users,
+  Check,
+  CaretRight,
+  ArrowCounterClockwise,
+  Tag,
+} from "@phosphor-icons/react";
 import { CreateProjectModal } from "@/components/features/project/create-project-modal";
 import { EditProjectModal } from "@/components/features/project/edit-project-modal";
 import { useUIStore } from "@/store/use-ui-store";
@@ -39,6 +38,23 @@ import { useProjects, useSeedDemo } from "@/lib/api";
 import { exportFullWorkspaceJSON, deleteAllWorkspaceData } from "@/lib/workspace-backup";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Spinner } from "@/components/ui/spinner";
+
+const ACCENT_PRESETS = [
+  { name: "Linear Indigo", hex: "#5e6ad2" },
+  { name: "Soft Blue", hex: "#7F9CF5" },
+  { name: "Lavender", hex: "#B794F6" },
+  { name: "Emerald", hex: "#27a644" },
+  { name: "Amber", hex: "#F6AD8A" },
+  { name: "Rose", hex: "#F6A5C0" },
+];
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
@@ -70,14 +86,6 @@ export default function SettingsPage() {
   const [isWorkspaceBackupModalOpen, setIsWorkspaceBackupModalOpen] = useState(false);
   const [isDeleteWorkspaceModalOpen, setIsDeleteWorkspaceModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
-
-  const accents = [
-    { name: "Pastel Blue", hex: "#7F9CF5" },
-    { name: "Lavender", hex: "#B794F6" },
-    { name: "Pastel Green", hex: "#68D391" },
-    { name: "Pastel Orange", hex: "#F6AD8A" },
-    { name: "Pastel Pink", hex: "#F6A5C0" },
-  ];
 
   const handleResetData = () => {
     seedDemoMutation.mutate(undefined, {
@@ -130,402 +138,398 @@ export default function SettingsPage() {
   return (
     <main className="flex-1 overflow-y-auto">
       <div className="flex flex-col items-center">
-        <PageContainer variant="default" className="!py-10 sm:!py-16 space-y-14 sm:space-y-18">
-          {/* Page Header — Editorial Scale & Whitespace */}
-          <div className="space-y-2">
-            <p className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-widest">
-              Workspace Personalization
-            </p>
-            <h1 className="text-[34px] sm:text-[42px] font-normal text-theme-primary tracking-tight leading-none">
+        <PageContainer variant="default" className="!py-8 sm:!py-12 flex flex-col gap-6">
+          {/* Page Header */}
+          <div className="flex flex-col gap-1">
+            <h1 className="text-[26px] sm:text-[30px] font-semibold text-foreground tracking-tight leading-tight">
               Settings
             </h1>
-            <p className="text-[15px] text-theme-secondary leading-relaxed max-w-[620px]">
-              Customize your surface theme, default project view, and workspace backup engine.
+            <p className="text-[13.5px] text-muted-foreground max-w-[620px]">
+              Manage your account, appearance, AI providers, tags, and workspace data.
             </p>
           </div>
 
-          {/* ── 1. PROFILE SECTION ── */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-theme-subtle">
-              <User className="w-4 h-4 text-brand-accent" />
-              <h2 className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-wider">
-                Profile
-              </h2>
-            </div>
-
-            <div className="p-4 bg-surface-l2 rounded-md space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-full bg-brand-accent/15 flex items-center justify-center text-brand-accent font-semibold text-[16px]">
-                    {(user?.name || "U").slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[16px] font-semibold text-theme-primary">
-                        {user?.name || "User"}
-                      </span>
-                      <span className="px-2 py-0.5 text-[11px] font-mono rounded-full bg-surface-l3 text-theme-secondary capitalize">
-                        {user?.role || "member"}
-                      </span>
-                    </div>
-                    <p className="text-[13px] text-theme-secondary mt-0.5">
-                      {user?.email} · Self-hosted multi-user workspace
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileName(user?.name || "");
-                      setIsEditingProfile(!isEditingProfile);
-                    }}
-                    className="px-3.5 py-1.5 text-[13px] font-medium text-theme-secondary hover:text-theme-primary bg-surface-l3 hover:bg-surface-l4 rounded-md transition-colors cursor-pointer"
-                  >
-                    {isEditingProfile ? "Cancel" : "Edit Profile / Password"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={logout}
-                    className="px-3.5 py-1.5 text-[13px] font-medium text-semantic-danger bg-semantic-danger/10 hover:bg-semantic-danger/20 rounded-md transition-colors cursor-pointer"
-                  >
-                    Sign out
-                  </button>
-                </div>
-              </div>
-
-              {isEditingProfile && (
-                <form onSubmit={handleSaveProfile} className="pt-3 border-t border-theme-subtle space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input
-                      type="text"
-                      value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
-                      placeholder="Display name"
-                      className="bg-surface-l3 border border-theme-subtle rounded-md px-3 py-2 text-[13px] text-theme-primary outline-none"
-                    />
-                    <input
-                      type="password"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder="Current password (to change)"
-                      className="bg-surface-l3 border border-theme-subtle rounded-md px-3 py-2 text-[13px] text-theme-primary outline-none"
-                    />
-                    <input
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="New password (min 8 chars)"
-                      className="bg-surface-l3 border border-theme-subtle rounded-md px-3 py-2 text-[13px] text-theme-primary outline-none"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={savingProfile}
-                    className="px-4 py-1.5 bg-brand-accent text-text-on-accent text-[13px] font-medium rounded-md cursor-pointer disabled:opacity-50"
-                  >
-                    {savingProfile ? "Saving..." : "Save Profile"}
-                  </button>
-                </form>
-              )}
-            </div>
-          </section>
-
-          {/* ── 1b. TEAM & ACCESS SECTION (ADMIN ONLY) ── */}
-          {isAdmin && <TeamAccessSettings />}
-
-          {/* ── 2. WORKSPACE SECTION ── */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-theme-subtle">
-              <Layout className="w-4 h-4 text-brand-accent" />
-              <h2 className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-wider">
-                Workspace
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <div className="p-4 bg-surface-l2 rounded-md space-y-1">
-                <div className="text-[12px] font-mono text-theme-tertiary uppercase">Workspace Name</div>
-                <div className="text-[16px] font-semibold text-theme-primary">Taskure</div>
-              </div>
-
-              <div className="p-4 bg-surface-l2 rounded-md space-y-1">
-                <div className="text-[12px] font-mono text-theme-tertiary uppercase">Active Projects</div>
-                <div className="text-[16px] font-semibold text-theme-primary">{projects.length} Projects</div>
-              </div>
-
-              <div className="p-4 bg-surface-l2 rounded-md space-y-1">
-                <div className="text-[12px] font-mono text-theme-tertiary uppercase">Storage Engine</div>
-                <div className="text-[16px] font-semibold text-theme-primary flex items-center gap-1.5">
-                  <HardDrive className="w-4 h-4 text-brand-accent" />
-                  <span>PostgreSQL + SeaweedFS S3</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* ── 3. APPEARANCE SECTION ── */}
-          <section className="space-y-7">
-            <div className="flex items-center gap-2 pb-2 border-b border-theme-subtle">
-              <Palette className="w-4 h-4 text-brand-accent" />
-              <h2 className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-wider">
-                Appearance
-              </h2>
-            </div>
-
-            {/* Surface Themes */}
-            <div className="space-y-3.5">
-              <div>
-                <h3 className="text-[16px] font-semibold text-theme-primary">Surface Theme</h3>
-                <p className="text-[14px] text-theme-secondary mt-0.5">
-                  Choose the baseline surface tone. Graphite is the recommended default with a neutral charcoal gray palette.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-1">
-                <ThemePreviewCard
-                  mode="graphite"
-                  title="Graphite"
-                  subtitle="Neutral charcoal gray"
-                  badge="Recommended"
-                  isSelected={currentTheme === "graphite"}
-                  onSelect={() => setTheme("graphite")}
-                  accentColor={currentAccent}
-                />
-
-                <ThemePreviewCard
-                  mode="dark"
-                  title="OLED Black"
-                  subtitle="Pure pitch black"
-                  isSelected={currentTheme === "dark"}
-                  onSelect={() => setTheme("dark")}
-                  accentColor={currentAccent}
-                />
-
-                <ThemePreviewCard
-                  mode="light"
-                  title="Light"
-                  subtitle="Warm paper off-white"
-                  isSelected={currentTheme === "light"}
-                  onSelect={() => setTheme("light")}
-                  accentColor={currentAccent}
-                />
-              </div>
-            </div>
-
-            {/* Accent Color Picker */}
-            <div className="space-y-3.5 pt-2">
-              <div>
-                <h3 className="text-[16px] font-semibold text-theme-primary">Accent Color</h3>
-                <p className="text-[14px] text-theme-secondary mt-0.5">
-                  Applies to buttons, active navigation text, progress bars, and highlights.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-4 py-3 px-1 overflow-x-auto">
-                {accents.map((acc) => {
-                  const isSelected = currentAccent.toLowerCase() === acc.hex.toLowerCase();
-                  return (
-                    <button
-                      key={acc.hex}
-                      type="button"
-                      onClick={() => setAccentColor(acc.hex)}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer shrink-0 ${
-                        isSelected ? "scale-110" : "hover:scale-105 opacity-75 hover:opacity-100"
-                      }`}
-                      style={{
-                        backgroundColor: acc.hex,
-                        boxShadow: isSelected ? `0 0 0 2px var(--surface-l0), 0 0 0 4px ${acc.hex}` : undefined,
-                      }}
-                      title={acc.name}
-                      aria-label={`Select accent color ${acc.name}`}
-                    >
-                      {isSelected && <Check className="w-4 h-4 text-white stroke-[3] drop-shadow-xs" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          {/* ── 4. PRODUCTIVITY & PREFERENCES SECTION ── */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-theme-subtle">
-              <Sliders className="w-4 h-4 text-brand-accent" />
-              <h2 className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-wider">
-                Preferences
-              </h2>
-            </div>
-
-            <div className="space-y-3">
-              {/* Default Project Target View */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-surface-l2 rounded-md">
-                <div>
-                  <div className="text-[15px] font-semibold text-theme-primary">Default Project View</div>
-                  <p className="text-[13px] text-theme-secondary mt-0.5">
-                    Choose which view opens when clicking a project in navigation or dashboard.
-                  </p>
-                </div>
-
-                <div className="flex bg-surface-l3 p-1 rounded-md shrink-0 border border-theme-subtle">
-                  <button
-                    type="button"
-                    onClick={() => setDefaultProjectView("board")}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-md transition-all cursor-pointer ${
-                      defaultProjectView === "board"
-                        ? "bg-brand-accent text-white shadow-xs"
-                        : "text-theme-secondary hover:text-theme-primary"
-                    }`}
-                  >
-                    <Kanban className="w-3.5 h-3.5" />
-                    <span>Kanban Board</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDefaultProjectView("overview")}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-md transition-all cursor-pointer ${
-                      defaultProjectView === "overview"
-                        ? "bg-brand-accent text-white shadow-xs"
-                        : "text-theme-secondary hover:text-theme-primary"
-                    }`}
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Project Overview</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Keyboard Shortcuts Trigger Link */}
-              <div
-                onClick={() => setIsShortcutsModalOpen(true)}
-                className="flex items-center justify-between p-4 bg-surface-l2 hover:bg-surface-hover rounded-md transition-colors cursor-pointer group"
-              >
-                <div className="flex items-center gap-3">
-                  <Keyboard className="w-4 h-4 text-brand-accent" />
-                  <div>
-                    <div className="text-[15px] font-semibold text-theme-primary">Keyboard shortcuts guide</div>
-                    <p className="text-[13px] text-theme-secondary mt-0.5">View fast navigation hotkeys.</p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-theme-tertiary group-hover:translate-x-0.5 transition-transform" />
-              </div>
-            </div>
-          </section>
-
-          {/* ── 5. AI PROVIDERS SECTION ── */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-theme-subtle">
-              <Sparkle className="w-4 h-4 text-brand-accent" />
-              <h2 className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-wider">
-                AI Providers
-              </h2>
-            </div>
-
-            <AIProviderSettings />
-          </section>
-
-          {/* ── 6. FULL WORKSPACE BACKUP SECTION ── */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-theme-subtle">
-              <HardDrive className="w-4 h-4 text-brand-accent" />
-              <h2 className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-wider">
-                Full Workspace Backup
-              </h2>
-            </div>
-
-            <div className="p-4 bg-surface-l2 rounded-md space-y-4">
-              <div>
-                <div className="text-[15px] font-semibold text-theme-primary">Export & Restore Workspace JSON</div>
-                <p className="text-[13px] text-theme-secondary mt-0.5">
-                  Backup all projects, columns, task cards, descriptions, checklists, and global tags in a single portable JSON file.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={handleQuickExportWorkspace}
-                  className="px-4 py-2 bg-brand-accent hover:bg-brand-accent-hover text-white font-medium text-[13px] rounded-md flex items-center gap-2 transition-all cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Export Full Workspace (JSON)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsWorkspaceBackupModalOpen(true)}
-                  className="px-4 py-2 bg-surface-l3 hover:bg-surface-l4 text-theme-primary font-medium text-[13px] rounded-md flex items-center gap-2 border border-theme-subtle transition-all cursor-pointer"
-                >
-                  <Upload className="w-4 h-4 text-brand-accent" />
-                  <span>Restore Workspace Backup</span>
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* ── 7. WORKSPACE TAG LIBRARY SECTION ── */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-theme-subtle">
-              <FolderKanban className="w-4 h-4 text-brand-accent" />
-              <h2 className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-wider">
-                Workspace Tag Library
-              </h2>
-            </div>
-
-            <GlobalTagsManager onOpenJsonModal={() => setIsTagsJsonModalOpen(true)} />
-          </section>
-
-          {/* ── 8. ADVANCED & DIAGNOSTICS SECTION ── */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-theme-subtle">
-              <Shield className="w-4 h-4 text-brand-accent" />
-              <h2 className="text-[13px] font-semibold text-theme-tertiary uppercase tracking-wider">
-                Advanced & Diagnostics
-              </h2>
-            </div>
-
-            <div className="space-y-3">
-              {/* Reset Demo Data (Admin Only) */}
+          <Tabs defaultValue="account" className="w-full gap-6">
+            <TabsList className="w-full sm:w-fit flex-wrap h-auto p-1 bg-surface-l1 border border-border">
+              <TabsTrigger value="account">
+                <User />
+                <span>Account</span>
+              </TabsTrigger>
+              <TabsTrigger value="appearance">
+                <Palette />
+                <span>Appearance</span>
+              </TabsTrigger>
+              <TabsTrigger value="ai">
+                <Sparkle />
+                <span>AI Providers</span>
+              </TabsTrigger>
+              <TabsTrigger value="tags">
+                <Tag />
+                <span>Tags</span>
+              </TabsTrigger>
+              <TabsTrigger value="workspace">
+                <HardDrive />
+                <span>Workspace</span>
+              </TabsTrigger>
               {isAdmin && (
-                <div className="flex items-center justify-between p-4 bg-surface-l2 rounded-md">
-                  <div>
-                    <div className="text-[15px] font-semibold text-theme-primary">Reset workspace to demo state</div>
-                    <p className="text-[13px] text-theme-secondary mt-0.5">
-                      Restore default demo projects, columns, tasks, and tags.
-                    </p>
+                <TabsTrigger value="team">
+                  <Users />
+                  <span>Team &amp; Access</span>
+                </TabsTrigger>
+              )}
+            </TabsList>
+
+            {/* ── ACCOUNT & PREFERENCES ── */}
+            <TabsContent value="account" className="flex flex-col gap-5">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-[15px]">
+                    <User className="size-4 text-primary" />
+                    <span>Profile</span>
+                  </CardTitle>
+                  <CardDescription>Your identity and password settings for this workspace.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="size-11 rounded-full bg-brand-accent-subtle flex items-center justify-center text-primary font-semibold text-[15px]">
+                        {(user?.name || "U").slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[15px] font-semibold text-foreground">
+                            {user?.name || "User"}
+                          </span>
+                          <Badge variant={user?.role === "admin" ? "accent" : "secondary"} className="capitalize">
+                            {user?.role || "member"}
+                          </Badge>
+                        </div>
+                        <p className="text-[13px] text-muted-foreground">
+                          {user?.email}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setProfileName(user?.name || "");
+                          setIsEditingProfile(!isEditingProfile);
+                        }}
+                      >
+                        {isEditingProfile ? "Cancel" : "Edit Profile / Password"}
+                      </Button>
+                      <Button type="button" variant="danger" size="sm" onClick={logout}>
+                        Sign out
+                      </Button>
+                    </div>
                   </div>
+
+                  {isEditingProfile && (
+                    <form onSubmit={handleSaveProfile} className="pt-4 border-t border-border flex flex-col gap-3.5">
+                      <FieldGroup className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <Field>
+                          <FieldLabel htmlFor="profile-name">Display name</FieldLabel>
+                          <Input
+                            id="profile-name"
+                            type="text"
+                            value={profileName}
+                            onChange={(e) => setProfileName(e.target.value)}
+                            placeholder="Display name"
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="profile-curr-pass">Current password</FieldLabel>
+                          <Input
+                            id="profile-curr-pass"
+                            type="password"
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            placeholder="Required to change password"
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="profile-new-pass">New password</FieldLabel>
+                          <Input
+                            id="profile-new-pass"
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="Min 8 characters"
+                          />
+                        </Field>
+                      </FieldGroup>
+                      <div>
+                        <Button type="submit" size="sm" disabled={savingProfile}>
+                          {savingProfile && <Spinner data-icon="inline-start" />}
+                          <span>{savingProfile ? "Saving..." : "Save Profile"}</span>
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-[15px]">
+                    <Sliders className="size-4 text-primary" />
+                    <span>Preferences</span>
+                  </CardTitle>
+                  <CardDescription>Customize project navigation defaults and hotkeys.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border bg-surface-l2">
+                    <div className="flex flex-col gap-0.5">
+                      <div className="text-[14px] font-medium text-foreground">Default Project View</div>
+                      <p className="text-[12.5px] text-muted-foreground">
+                        Choose which view opens when clicking a project in navigation or dashboard.
+                      </p>
+                    </div>
+
+                    <ToggleGroup
+                      type="single"
+                      value={defaultProjectView}
+                      onValueChange={(val) => {
+                        if (val === "board" || val === "overview") setDefaultProjectView(val);
+                      }}
+                      className="bg-surface-l3 p-1 rounded-md border border-border shrink-0"
+                    >
+                      <ToggleGroupItem
+                        value="board"
+                        size="sm"
+                        className="gap-1.5 text-[12.5px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                      >
+                        <Kanban />
+                        <span>Kanban Board</span>
+                      </ToggleGroupItem>
+                      <ToggleGroupItem
+                        value="overview"
+                        size="sm"
+                        className="gap-1.5 text-[12.5px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                      >
+                        <FileText />
+                        <span>Project Overview</span>
+                      </ToggleGroupItem>
+                    </ToggleGroup>
+                  </div>
+
                   <button
                     type="button"
-                    onClick={handleResetData}
-                    disabled={seedDemoMutation.isPending}
-                    className="px-4 py-2 bg-surface-l3 hover:bg-surface-l4 text-theme-primary text-[13px] font-medium rounded-md flex items-center gap-1.5 transition-colors disabled:opacity-40 cursor-pointer"
+                    onClick={() => setIsShortcutsModalOpen(true)}
+                    className="flex items-center justify-between p-3.5 rounded-lg border border-border bg-surface-l2 hover:bg-surface-hover transition-colors cursor-pointer group text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-brand-accent" />
-                    <span>{seedDemoMutation.isPending ? "Resetting..." : "Reset Data"}</span>
+                    <div className="flex items-center gap-3">
+                      <Keyboard className="size-4 text-primary" />
+                      <div className="flex flex-col gap-0.5">
+                        <div className="text-[14px] font-medium text-foreground">Keyboard shortcuts guide</div>
+                        <p className="text-[12.5px] text-muted-foreground">View fast navigation hotkeys.</p>
+                      </div>
+                    </div>
+                    <CaretRight className="size-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
                   </button>
-                </div>
-              )}
+                </CardContent>
+              </Card>
+            </TabsContent>
 
-              {/* Permanent Delete Workspace Data */}
-              <div className="flex items-center justify-between p-4 bg-red-500/5 border border-red-500/15 rounded-md">
-                <div>
-                  <div className="text-[15px] font-semibold text-red-400">Delete all workspace data</div>
-                  <p className="text-[13px] text-theme-secondary mt-0.5">
-                    Permanently wipe all projects, columns, task cards, and custom tags.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsDeleteWorkspaceModalOpen(true)}
-                  className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[13px] font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5 text-red-400" />
-                  <span>Delete All Data</span>
-                </button>
+            {/* ── APPEARANCE ── */}
+            <TabsContent value="appearance" className="flex flex-col gap-5">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-[15px]">Surface Theme</CardTitle>
+                  <CardDescription>
+                    Choose the surface palette used across boards, notebooks, and panels.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <ThemePreviewCard
+                      mode="graphite"
+                      title="Graphite"
+                      subtitle="Charcoal hairline surfaces"
+                      badge="Default"
+                      isSelected={currentTheme === "graphite"}
+                      onSelect={() => setTheme("graphite")}
+                      accentColor={currentAccent}
+                    />
+
+                    <ThemePreviewCard
+                      mode="dark"
+                      title="OLED Black"
+                      subtitle="Deep pitch black"
+                      isSelected={currentTheme === "dark"}
+                      onSelect={() => setTheme("dark")}
+                      accentColor={currentAccent}
+                    />
+
+                    <ThemePreviewCard
+                      mode="light"
+                      title="Light"
+                      subtitle="Warm paper off-white"
+                      isSelected={currentTheme === "light"}
+                      onSelect={() => setTheme("light")}
+                      accentColor={currentAccent}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-[15px]">Accent Color</CardTitle>
+                  <CardDescription>
+                    Applies to primary actions, active focus indicators, progress bars, and highlights.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-4 py-1 overflow-x-auto">
+                    {ACCENT_PRESETS.map((acc) => {
+                      const isSelected = currentAccent.toLowerCase() === acc.hex.toLowerCase();
+                      return (
+                        <button
+                          key={acc.hex}
+                          type="button"
+                          onClick={() => setAccentColor(acc.hex)}
+                          className={`size-8 rounded-full flex items-center justify-center transition-transform cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+                            isSelected ? "scale-110" : "hover:scale-105 opacity-80 hover:opacity-100"
+                          }`}
+                          style={{
+                            backgroundColor: acc.hex,
+                            boxShadow: isSelected ? `0 0 0 2px var(--surface-l3), 0 0 0 4px ${acc.hex}` : undefined,
+                          }}
+                          title={acc.name}
+                          aria-label={`Select accent color ${acc.name}`}
+                        >
+                          {isSelected && <Check weight="bold" className="size-3.5 text-white" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* ── AI PROVIDERS ── */}
+            <TabsContent value="ai">
+              <AIProviderSettings />
+            </TabsContent>
+
+            {/* ── WORKSPACE TAG LIBRARY ── */}
+            <TabsContent value="tags">
+              <GlobalTagsManager onOpenJsonModal={() => setIsTagsJsonModalOpen(true)} />
+            </TabsContent>
+
+            {/* ── WORKSPACE, BACKUP & DIAGNOSTICS ── */}
+            <TabsContent value="workspace" className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <Card className="py-4">
+                  <CardContent className="px-4 flex flex-col gap-1">
+                    <div className="text-[11px] font-mono text-muted-foreground uppercase">Workspace Name</div>
+                    <div className="text-[15px] font-semibold text-foreground">Taskure</div>
+                  </CardContent>
+                </Card>
+
+                <Card className="py-4">
+                  <CardContent className="px-4 flex flex-col gap-1">
+                    <div className="text-[11px] font-mono text-muted-foreground uppercase">Active Projects</div>
+                    <div className="text-[15px] font-semibold text-foreground">{projects.length} Projects</div>
+                  </CardContent>
+                </Card>
+
+                <Card className="py-4">
+                  <CardContent className="px-4 flex flex-col gap-1">
+                    <div className="text-[11px] font-mono text-muted-foreground uppercase">Storage Engine</div>
+                    <div className="text-[15px] font-semibold text-foreground flex items-center gap-1.5">
+                      <HardDrive className="size-4 text-primary" />
+                      <span>PostgreSQL + SeaweedFS S3</span>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-            </div>
-          </section>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-[15px]">Full Workspace Backup</CardTitle>
+                  <CardDescription>
+                    Backup all projects, columns, task cards, descriptions, checklists, and global tags in a single portable JSON file.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap items-center gap-2.5">
+                  <Button type="button" size="sm" onClick={handleQuickExportWorkspace}>
+                    <DownloadSimple data-icon="inline-start" />
+                    <span>Export Full Workspace (JSON)</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setIsWorkspaceBackupModalOpen(true)}
+                  >
+                    <UploadSimple data-icon="inline-start" className="text-primary" />
+                    <span>Restore Workspace Backup</span>
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-[15px]">Advanced &amp; Danger Zone</CardTitle>
+                  <CardDescription>Reset demo fixtures or permanently erase workspace data.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {isAdmin && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border bg-surface-l2">
+                      <div className="flex flex-col gap-0.5">
+                        <div className="text-[14px] font-medium text-foreground">Reset workspace to demo state</div>
+                        <p className="text-[12.5px] text-muted-foreground">
+                          Restore default demo projects, columns, tasks, and tags.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleResetData}
+                        disabled={seedDemoMutation.isPending}
+                        className="shrink-0"
+                      >
+                        {seedDemoMutation.isPending ? <Spinner data-icon="inline-start" /> : <ArrowCounterClockwise data-icon="inline-start" className="text-primary" />}
+                        <span>{seedDemoMutation.isPending ? "Resetting..." : "Reset Data"}</span>
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-destructive/25 bg-destructive/5">
+                    <div className="flex flex-col gap-0.5">
+                      <div className="text-[14px] font-medium text-destructive">Delete all workspace data</div>
+                      <p className="text-[12.5px] text-muted-foreground">
+                        Permanently wipe all projects, columns, task cards, and custom tags.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={() => setIsDeleteWorkspaceModalOpen(true)}
+                      className="shrink-0"
+                    >
+                      <Trash data-icon="inline-start" />
+                      <span>Delete All Data</span>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* ── TEAM & ACCESS (ADMIN ONLY) ── */}
+            {isAdmin && (
+              <TabsContent value="team">
+                <TeamAccessSettings />
+              </TabsContent>
+            )}
+          </Tabs>
         </PageContainer>
       </div>
 

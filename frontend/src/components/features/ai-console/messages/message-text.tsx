@@ -1,9 +1,10 @@
 "use client";
 
 import { memo, useState, useCallback } from "react";
-import { Check, Copy, Sparkles } from "lucide-react";
+import { Check, Copy, Sparkle } from "@phosphor-icons/react";
 import type { ConsoleMessage } from "../store";
 import { Markdown } from "./markdown";
+import { Button } from "@/components/ui/button";
 
 interface MessageTextProps {
   message: ConsoleMessage;
@@ -23,7 +24,7 @@ export const MessageText = memo(function MessageText({ message }: MessageTextPro
   if (isUser) {
     return (
       <div className="flex justify-end w-full py-1">
-        <div className="max-w-[85%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl rounded-tr-xs bg-surface-l2 text-theme-primary border border-theme-subtle text-[14.5px] leading-relaxed whitespace-pre-wrap shadow-xs">
+        <div className="max-w-[85%] sm:max-w-[75%] px-3.5 py-2 rounded-lg bg-surface-l2 text-theme-primary border border-theme-subtle text-[14px] leading-relaxed whitespace-pre-wrap shadow-xs">
           {message.content}
         </div>
       </div>
@@ -35,7 +36,7 @@ export const MessageText = memo(function MessageText({ message }: MessageTextPro
     <div className="w-full py-2 group">
       <div className="flex items-start gap-3">
         <div className="w-6 h-6 rounded-md bg-surface-l2 border border-theme-subtle text-theme-secondary flex items-center justify-center shrink-0 mt-0.5 select-none shadow-xs">
-          <Sparkles className="w-3.5 h-3.5" />
+          <Sparkle className="w-3.5 h-3.5" />
         </div>
 
         <div className="flex-1 min-w-0">
@@ -44,9 +45,12 @@ export const MessageText = memo(function MessageText({ message }: MessageTextPro
           {/* Action bar on completed message */}
           {message.content && message.executionState === "done" && (
             <div className="flex items-center gap-3 mt-3 pt-2 text-[12px] text-theme-tertiary">
-              <button
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
                 onClick={handleCopy}
-                className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-surface-l2 hover:text-theme-primary transition-colors cursor-pointer text-[12px]"
+                className="text-theme-tertiary hover:text-theme-primary text-[12px]"
                 title="Copy full response"
                 aria-label="Copy full response"
               >
@@ -61,7 +65,7 @@ export const MessageText = memo(function MessageText({ message }: MessageTextPro
                     <span>Copy</span>
                   </>
                 )}
-              </button>
+              </Button>
 
               {message.contextUsage && (
                 <span className="text-[11px] font-mono text-theme-tertiary">

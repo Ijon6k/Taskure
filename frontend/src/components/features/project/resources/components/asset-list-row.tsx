@@ -1,8 +1,11 @@
 "use client";
 
-import { Link2, FileText, GitBranch, ExternalLink, Trash2, Edit3, Check, CheckSquare } from "lucide-react";
+import { LinkSimple, FileText, GitBranch, ArrowSquareOut, Trash, PencilSimple, CheckSquare } from "@phosphor-icons/react";
 import { ProjectAsset } from "../types";
+import { getSafeHref } from "@/lib/utils";
 import { ThumbnailImage } from "@/components/ui/thumbnail-image";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface AssetListRowProps {
   asset: ProjectAsset;
@@ -44,18 +47,12 @@ export function AssetListRow({
       <div className="flex items-center gap-3 min-w-0 flex-1">
         {/* Checkbox in Selection Mode */}
         {isSelecting ? (
-          <div
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSelect && onToggleSelect(asset.id);
-            }}
-            className={`w-4 h-4 rounded border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-              isSelected
-                ? "bg-brand-accent border-brand-accent text-on-accent"
-                : "border-theme-subtle bg-surface-l1 text-theme-tertiary hover:border-brand-accent"
-            }`}
-          >
-            <Check className="w-3 h-3 stroke-[3]" />
+          <div onClick={(e) => e.stopPropagation()} className="shrink-0 flex items-center">
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={() => onToggleSelect && onToggleSelect(asset.id)}
+              aria-label={`Select ${asset.title}`}
+            />
           </div>
         ) : null}
 
@@ -94,8 +91,7 @@ export function AssetListRow({
                 if (isImg && onPreview) {
                   onPreview(asset);
                 } else if (asset.url) {
-                  const targetUrl = asset.url.startsWith("http") || asset.url.startsWith("/") ? asset.url : `https://${asset.url}`;
-                  window.open(targetUrl, "_blank", "noopener,noreferrer");
+                  window.open(getSafeHref(asset.url, { allowDataImage: true }), "_blank", "noopener,noreferrer");
                 }
               }
             }}
@@ -140,44 +136,57 @@ export function AssetListRow({
         )}
 
         {onEdit && asset.source.kind === "overview" && !isSelecting && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={(e) => {
               e.stopPropagation();
               onEdit(asset);
             }}
-            className="p-1 text-theme-tertiary hover:text-theme-primary rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+            className="opacity-0 group-hover:opacity-100 transition-opacity"
             title="Edit asset"
+            aria-label="Edit asset"
           >
-            <Edit3 className="w-3.5 h-3.5" />
-          </button>
+            <PencilSimple className="w-3.5 h-3.5" />
+          </Button>
         )}
 
         {asset.url && !isSelecting && (
-          <a
-            href={asset.url.startsWith("http") || asset.url.startsWith("/") ? asset.url : `https://${asset.url}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="p-1 text-theme-tertiary hover:text-theme-primary rounded opacity-0 group-hover:opacity-100 transition-opacity"
-            title="Open link"
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="opacity-0 group-hover:opacity-100 transition-opacity"
+            asChild
           >
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+            <a
+              href={getSafeHref(asset.url, { allowDataImage: true })}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              title="Open link"
+              aria-label="Open link"
+            >
+              <ArrowSquareOut className="w-3.5 h-3.5" />
+            </a>
+          </Button>
         )}
 
         {onDelete && asset.source.kind === "overview" && !isSelecting && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={(e) => {
               e.stopPropagation();
               onDelete(asset.id);
             }}
-            className="p-1 text-theme-tertiary hover:text-semantic-danger rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+            className="hover:text-semantic-danger opacity-0 group-hover:opacity-100 transition-opacity"
             title="Remove item"
+            aria-label="Remove item"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+            <Trash className="w-3.5 h-3.5" />
+          </Button>
         )}
       </div>
     </div>
@@ -191,7 +200,7 @@ function getAssetIcon(asset: ProjectAsset) {
     return <GitBranch className="w-4 h-4 text-brand-accent shrink-0" />;
   }
   if (asset.kind === "link") {
-    return <Link2 className="w-4 h-4 text-semantic-info shrink-0" />;
+    return <LinkSimple className="w-4 h-4 text-semantic-info shrink-0" />;
   }
   return <FileText className="w-4 h-4 text-semantic-success shrink-0" />;
 }

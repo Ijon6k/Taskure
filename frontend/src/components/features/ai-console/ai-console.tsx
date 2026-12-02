@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, memo } from "react";
+import { List, ChartBar, ArrowsOut, ArrowsIn } from "@phosphor-icons/react";
 import { useAIConsoleStore, createUserMessage, createAssistantPlaceholder } from "./store";
 import { ModeSelector } from "./mode-selector";
 import { MessageStream } from "./message-stream";
@@ -10,6 +11,7 @@ import { ConversationList, type ConversationItem } from "./conversation-list";
 import { conversationsService } from "@/lib/api/services/conversations.service";
 import type { Conversation } from "@/lib/api/types";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 function toConversationItem(c: Conversation): ConversationItem {
   return {
@@ -153,20 +155,21 @@ export const AIConsole = memo(function AIConsole() {
         {/* Top bar: Burger sidebar toggle + Mode selector + Full view toggle */}
         <div className="shrink-0 flex items-center justify-between px-3.5 pt-3 pb-2 bg-surface-l1/30 gap-2">
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              type="button"
+              variant={isHistorySidebarOpen ? "secondary" : "ghost"}
+              size="icon-sm"
               onClick={toggleHistorySidebar}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={
                 isHistorySidebarOpen
                   ? "bg-brand-accent-subtle text-brand-accent"
-                  : "bg-surface-l2 text-theme-secondary hover:text-theme-primary hover:bg-surface-hover"
-              }`}
+                  : "bg-surface-l2 text-theme-secondary hover:text-theme-primary"
+              }
               title={isHistorySidebarOpen ? "Close chat history" : "Open chat history"}
               aria-label="Toggle chat history"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-              </svg>
-            </button>
+              <List className="w-4 h-4" />
+            </Button>
 
             <ModeSelector />
           </div>
@@ -179,39 +182,38 @@ export const AIConsole = memo(function AIConsole() {
             )}
 
             {contextUsage && (
-              <button
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => setContextPanelOpen(!isContextPanelOpen)}
-                className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                className={
                   isContextPanelOpen
                     ? "bg-brand-accent-subtle text-brand-accent"
-                    : "text-theme-tertiary hover:text-theme-secondary hover:bg-surface-hover"
-                }`}
+                    : "text-theme-tertiary hover:text-theme-secondary"
+                }
                 title="Toggle context usage panel"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path d="M12 20V10M18 20V4M6 20v-4" />
-                </svg>
+                <ChartBar className="w-3.5 h-3.5" />
                 <span>Usage</span>
-              </button>
+              </Button>
             )}
 
             {/* Full View Toggle */}
-            <button
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-sm"
               onClick={toggleFullView}
-              className="p-1.5 rounded-lg bg-surface-l2 text-theme-secondary hover:text-theme-primary hover:bg-surface-hover transition-colors cursor-pointer"
               title={isFullView ? "Exit Full View" : "Full View (1 Viewport)"}
               aria-label="Toggle full view"
             >
               {isFullView ? (
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 9L4 4m0 0l5 0m-5 0l0 5m11 5l5 5m0 0l-5 0m5 0l0-5m0-11l-5 5m5-5l-5 0m5 0l0 5m-11 11l-5-5m0 0l5 0m-5 0l0-5" />
-                </svg>
+                <ArrowsIn className="w-4 h-4" />
               ) : (
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
-                </svg>
+                <ArrowsOut className="w-4 h-4" />
               )}
-            </button>
+            </Button>
           </div>
         </div>
 

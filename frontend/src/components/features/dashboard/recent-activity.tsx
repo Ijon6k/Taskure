@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { ProjectSummaryData } from "@/lib/api";
 import { useTheme } from "@/components/providers/theme-provider";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface RecentActivityProps {
   projects: ProjectSummaryData[];
@@ -11,7 +12,6 @@ interface RecentActivityProps {
   loading?: boolean;
 }
 
-/** Formats a timestamp as a short relative label ('2h ago'). */
 function relativeTime(dateStr?: string): string {
   if (!dateStr) return "";
   try {
@@ -26,12 +26,12 @@ export function RecentActivity({ projects, limit = 5, loading }: RecentActivityP
 
   if (loading) {
     return (
-      <div className="space-y-1">
+      <div className="flex flex-col gap-1">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="flex items-center gap-2.5 py-2.5 px-2 animate-pulse">
-            <div className="w-1.5 h-1.5 bg-surface-hover rounded-full" />
-            <div className="flex-1 h-4 bg-surface-hover rounded" />
-            <div className="w-16 h-3 bg-surface-hover rounded" />
+          <div key={i} className="flex items-center gap-2.5 py-2.5 px-2">
+            <Skeleton className="size-1.5 rounded-full" />
+            <Skeleton className="flex-1 h-4" />
+            <Skeleton className="w-16 h-3" />
           </div>
         ))}
       </div>
@@ -45,9 +45,9 @@ export function RecentActivity({ projects, limit = 5, loading }: RecentActivityP
   if (recent.length === 0) return null;
 
   return (
-    <div className="space-y-0.5">
+    <div className="flex flex-col gap-0.5">
       {recent.map((project) => {
-        const projectColor = project.color || "#7F9CF5";
+        const projectColor = project.color || "#5e6ad2";
         const time = relativeTime(project.updated_at);
         const navUrl = getProjectNavUrl(project.id);
 
@@ -58,14 +58,14 @@ export function RecentActivity({ projects, limit = 5, loading }: RecentActivityP
             className="flex items-center gap-2.5 px-2.5 py-2.5 rounded-md hover:bg-surface-hover transition-colors group/act cursor-pointer"
           >
             <span
-              className="w-1.5 h-1.5 shrink-0 rounded-full"
+              className="size-1.5 shrink-0 rounded-full"
               style={{ backgroundColor: projectColor }}
             />
-            <span className="flex-1 text-[14px] text-theme-secondary group-hover/act:text-theme-primary transition-colors truncate">
+            <span className="flex-1 text-[14px] text-muted-foreground group-hover/act:text-foreground transition-colors truncate">
               {project.name}
             </span>
             {time && (
-              <span className="text-[13px] text-theme-tertiary shrink-0 font-mono">
+              <span className="text-[12.5px] text-muted-foreground/80 shrink-0 font-mono">
                 {time}
               </span>
             )}
