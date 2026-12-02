@@ -24,14 +24,16 @@
 		reverse_proxy api:4000
 	}
 
-	# MinIO / Object Storage Proxy (served via API)
+	# SeaweedFS / Object Storage Proxy (served via API)
 	handle /storage/* {
 		reverse_proxy api:4000
 	}
 
-	# Python AI Service Swagger Docs
-	handle /ai/docs* {
-		reverse_proxy ai:5000
+	# Python AI Service & Swagger Docs (strip /ai prefix -> ai:5000/*)
+	handle_path /ai/* {
+		reverse_proxy ai:5000 {
+			flush_interval -1
+		}
 	}
 
 	# Go REST API & Real-time AI Streaming (SSE / WebSockets)

@@ -1,6 +1,6 @@
 # Taskure API Reference
 
-Base URL: `http://localhost:1106/api` (via nginx in production) or `http://localhost:4000/api` (backend directly).
+Base URL: `http://localhost:1106/api` (via caddy in production) or `http://localhost:4000/api` (backend directly).
 
 - All requests and responses are JSON unless noted (file uploads use `multipart/form-data`).
 - Success responses return the payload directly (`{ "project": { ... } }`).

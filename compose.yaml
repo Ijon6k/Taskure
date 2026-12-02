@@ -8,11 +8,11 @@
 # ============================================================
 
 services:
-  nginx:
+  caddy:
     image: ghcr.io/ijon6k/taskure/gateway:${IMAGE_TAG:-latest}
-    container_name: kanban-nginx
+    container_name: kanban-caddy
     ports:
-      - "${PORT_NGINX:-1106}:80"
+      - "${PORT_GATEWAY:-${PORT_NGINX:-1106}}:80"
     depends_on:
       web:
         condition: service_started

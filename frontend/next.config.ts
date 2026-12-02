@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react", "@phosphor-icons/react"],
   },
 
-  // Security headers added at Next.js level (complements Nginx)
+  // Security headers added at Next.js level (complements Caddy)
   async headers() {
     return [
       {

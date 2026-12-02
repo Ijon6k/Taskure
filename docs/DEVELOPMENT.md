@@ -17,7 +17,7 @@ Services (from `compose.yaml`):
 
 | Service | Container | Port | Notes |
 |---|---|---|---|
-| nginx | `kanban-nginx` | **1106** (host) | single entry point |
+| caddy | `kanban-caddy` | **1106** (host) | single entry point |
 | web | `kanban-web` | 3000 (internal) | Next.js production build |
 | api | `kanban-api` | 4000 (internal) | Go API |
 | ai | `kanban-ai` | 5000 (internal) | FastAPI (WIP) |

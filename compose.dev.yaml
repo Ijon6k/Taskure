@@ -8,13 +8,13 @@
 # ============================================================
 
 services:
-  nginx:
-    container_name: kanban-nginx-dev
+  caddy:
+    container_name: kanban-caddy-dev
     build:
-      context: ./nginx
+      context: ./caddy
       dockerfile: Dockerfile
     ports:
-      - "${PORT_NGINX:-1106}:80"
+      - "${PORT_GATEWAY:-${PORT_NGINX:-1106}}:80"
     depends_on:
       web:
         condition: service_started
@@ -32,7 +32,7 @@ services:
           memory: 128M
     profiles:
       - full
-      - nginx
+      - caddy
       - gateway
 
   web:

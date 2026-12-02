@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Taskure is a self-hosted, single-user project workspace: a Kanban board with a "Today's Focus" engine, S3-based asset storage, and (WIP) AI RAG integration. The system is a flat multi-service monorepo with a Go API, a Next.js web app, a FastAPI AI service, and Postgres/SeaweedFS backing stores — all behind a single nginx gateway.
+Taskure is a self-hosted, single-user project workspace: a Kanban board with a "Today's Focus" engine, S3-based asset storage, and (WIP) AI RAG integration. The system is a flat multi-service monorepo with a Go API, a Next.js web app, a FastAPI AI service, and Postgres/SeaweedFS backing stores — all behind a single caddy gateway.
 
 ## 2. Service Layout
 
@@ -11,8 +11,8 @@ kanban/
 ├── frontend/         # Next.js 16 (App Router), React 19, Tailwind v4, @dnd-kit, Zustand
 ├── backend/          # Go 1.25, Gin, GORM — the core API
 ├── ai/               # Python FastAPI + pgvector (WIP: RAG/LLM streaming)
-├── nginx/            # Reverse proxy (entry point, port 1106)
-├── compose.yaml      # Production stack: nginx, web, api, ai, postgres, seaweedfs
+├── caddy/            # Reverse proxy (entry point, port 1106)
+├── compose.yaml      # Production stack: caddy, web, api, ai, postgres, seaweedfs
 ├── compose.dev.yaml  # Dev overrides (hot reload, profiles)
 ├── scripts/dev.ts    # Interactive dev environment launcher
 └── docs/             # Public documentation (this directory)
@@ -20,10 +20,10 @@ kanban/
 
 ```mermaid
 graph TD
-    Client([Browser]) --> Nginx[Nginx :1106]
-    Nginx -- / --> Web[Next.js web :3000]
-    Nginx -- /api/* --> API[Go Gin API :4000]
-    Nginx -- /ai/* --> AI[FastAPI :5000]
+    Client([Browser]) --> Caddy[Caddy :1106]
+    Caddy -- / --> Web[Next.js web :3000]
+    Caddy -- /api/* --> API[Go Gin API :4000]
+    Caddy -- /ai/* --> AI[FastAPI :5000]
     API --> PG[(PostgreSQL 16 + pgvector)]
     API --> SeaweedFS[(SeaweedFS S3 :9000)]
     API --> Worker[Image variant worker]
@@ -96,7 +96,7 @@ This keeps the heavy `/board` endpoint out of every mutation round-trip.
 - **SeaweedFS** (`taskure-seaweedfs`, :9000 S3 API / :8888 filer) — original uploads + generated WebP variants; served publicly through the API at `/storage/*`.
 - **No Redis** — the in-memory rate limiter and React Query cache cover current needs; Redis was removed from the stack.
 
-## 6. Gateway (nginx)
+## 6. Gateway (caddy)
 
 Single entry point on `:1106`:
 - `/` → web (`web:3000`)
