@@ -346,23 +346,32 @@ jobs:
 
       - name: Verify Frontend and Auth Status 200
         run: |
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:1106/)
-          if [ "$HTTP_STATUS" -eq 200 ]; then
-            echo "Taskure Frontend responded with HTTP 200."
-          else
-            echo "Unexpected Frontend HTTP status: $HTTP_STATUS"
+          check_status() {
+            local url="$1"
+            local name="$2"
+            local status=""
+            for i in {1..30}; do
+              status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+              if [ "$status" = "200" ]; then
+                echo "$name responded with HTTP 200."
+                return 0
+              fi
+              echo "Waiting for $name... ($i/30, last status: ${status:-no response})"
+              sleep 2
+            done
+            echo "Unexpected $name HTTP status: ${status:-no response}"
+            return 1
+          }
+
+          check_status "http://localhost:1106/" "Frontend" || {
             docker compose logs web caddy
             exit 1
-          fi
+          }
 
-          AUTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:1106/api/auth/status)
-          if [ "$AUTH_STATUS" -eq 200 ]; then
-            echo "Taskure Auth status endpoint responded with HTTP 200."
-          else
-            echo "Unexpected Auth status HTTP status: $AUTH_STATUS"
+          check_status "http://localhost:1106/api/auth/status" "Auth status endpoint" || {
             docker compose logs api caddy
             exit 1
-          fi
+          }
 
       - name: Dump container logs on failure
         if: failure()
