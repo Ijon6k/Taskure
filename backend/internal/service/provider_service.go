@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -395,6 +396,20 @@ func (s *providerService) Test(req TestProviderRequest) error {
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		return nil
+	}
+
+	rawBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	var errPayload struct {
+		Detail string `json:"detail"`
+		Error  string `json:"error"`
+	}
+	if json.Unmarshal(rawBody, &errPayload) == nil {
+		if errPayload.Detail != "" {
+			return fmt.Errorf("%s", errPayload.Detail)
+		}
+		if errPayload.Error != "" {
+			return fmt.Errorf("%s", errPayload.Error)
+		}
 	}
 
 	return fmt.Errorf("provider connection test failed (status %d)", resp.StatusCode)

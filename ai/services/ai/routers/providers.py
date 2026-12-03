@@ -35,7 +35,16 @@ async def test_provider(req: ProviderTestRequest):
         await provider.test_connection()
     except Exception as exc:
         logger.warning("provider_test_failed", provider=req.provider, error=str(exc))
-        raise HTTPException(400, "Connection test failed") from exc
+        msg = str(exc).lower()
+        if "401" in msg or "unauthorized" in msg or "invalid api key" in msg or "authentication" in msg:
+            raise HTTPException(401, "Invalid API key. Please check your credentials and try again.") from exc
+        if "404" in msg or "not found" in msg:
+            raise HTTPException(404, "Model or endpoint not found. Please verify the endpoint URL and model name.") from exc
+        if "timeout" in msg or "timed out" in msg:
+            raise HTTPException(504, "Connection timed out. The AI provider took too long to respond.") from exc
+        if "connect" in msg or "connection" in msg or "refused" in msg or "unreachable" in msg:
+            raise HTTPException(400, "Could not reach the AI provider. Please check the endpoint URL and make sure the service is running.") from exc
+        raise HTTPException(400, f"Connection test failed: {exc}") from exc
     finally:
         await provider.close()
 
