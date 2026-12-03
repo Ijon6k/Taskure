@@ -38,6 +38,11 @@ line-length = 100
 select = ["E", "F", "I", "N", "W"]
 ignore = ["E501"]
 
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+
 # Pyright: the AI service intentionally passes dynamic **kwargs into the
 # OpenAI/Anthropic SDKs (base_url, tools, …), so "Any is not allowed" and
 # "partially unknown" reports are noise rather than real problems.

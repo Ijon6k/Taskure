@@ -1,5 +1,5 @@
 # Stage 1: Install dependencies using Bun
-FROM docker.io/oven/bun:1.2-alpine AS deps
+FROM docker.io/oven/bun:1.4.5-alpine AS deps
 WORKDIR /app
 COPY package.json bun.lock* ./
 RUN bun install --frozen-lockfile
@@ -18,7 +18,7 @@ COPY . .
 RUN bun run build
 
 # Stage 4: Lightweight Production Runner using Bun Runtime
-FROM docker.io/oven/bun:1.2-alpine AS runner
+FROM docker.io/oven/bun:1.4.5-alpine AS runner
 ARG APP_VERSION=dev
 ARG APP_COMMIT_SHA=local
 ARG APP_IMAGE_TAG=dev
