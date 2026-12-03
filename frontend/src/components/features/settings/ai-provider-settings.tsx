@@ -11,6 +11,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { formatUserFriendlyError } from "@/lib/error-messages";
 import { providersService, type ProviderConfig } from "@/lib/api/services/providers.service";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
@@ -208,7 +209,7 @@ export function AIProviderSettings() {
       setIsAdding(false);
       refreshProviders();
     } catch (e) {
-      toast.error((e as Error).message || "Failed to save provider");
+      toast.error(formatUserFriendlyError(e, "Failed to save provider"));
     }
   }, [editingId, formProvider, formApiKey, formModel, formEndpoint, formIsDefault, formIsShared, formAdvanced, formAdvConfig, isAdmin, resetForm, refreshProviders]);
 
@@ -219,7 +220,7 @@ export function AIProviderSettings() {
       toast.success("Provider removed.");
       refreshProviders();
     } catch (e) {
-      toast.error((e as Error).message || "Failed to remove provider");
+      toast.error(formatUserFriendlyError(e, "Failed to remove provider"));
     }
   }, [refreshProviders]);
 
@@ -229,7 +230,7 @@ export function AIProviderSettings() {
       await providersService.test(id);
       toast.success("Connection test passed.");
     } catch (e) {
-      toast.error((e as Error).message || "Connection test failed");
+      toast.error(formatUserFriendlyError(e, "Connection test failed"));
     } finally {
       setTestingId(null);
     }
