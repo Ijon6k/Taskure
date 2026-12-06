@@ -267,7 +267,7 @@ func (s *projectService) UploadBanner(ctx context.Context, projectIDOrPublicID s
 		uploadBytes = webpBytes
 	}
 
-	objectKey := fmt.Sprintf("banners/%s%s", uuid.New().String(), uploadExt)
+	objectKey := fmt.Sprintf("projects/%s/banners/%s%s", project.ID, uuid.New().String(), uploadExt)
 	var publicURL string
 	if s.storage != nil {
 		res, err := s.storage.UploadFile(ctx, objectKey, bytes.NewReader(uploadBytes), int64(len(uploadBytes)), uploadMime)

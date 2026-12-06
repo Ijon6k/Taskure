@@ -191,11 +191,34 @@ func (c *Container) RequireMessageOwner(param string) gin.HandlerFunc {
 	}
 }
 
+func userOwnsBanner(db *gorm.DB, userID, relPath string) bool {
+	if db == nil || userID == "" || relPath == "" {
+		return false
+	}
+	var projects []models.Project
+	if err := db.Model(&models.Project{}).Select("settings").Where("owner_id = ?", userID).Find(&projects).Error; err != nil {
+		return false
+	}
+	for _, p := range projects {
+		if strings.Contains(string(p.Settings), relPath) {
+			return true
+		}
+	}
+	return false
+}
+
 // RequireStorageOwner ensures uploaded project/task files are only served to their owner.
 func (c *Container) RequireStorageOwner() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		userID := middleware.GetUserID(ctx)
 		relPath := strings.TrimPrefix(ctx.Param("filepath"), "/")
+		relPath = strings.TrimPrefix(relPath, "kanban-uploads/")
+		relPath = strings.TrimPrefix(relPath, "kanban-assets/")
+		if relPath == "" || strings.Contains(relPath, "..") {
+			response.NotFound(ctx, "File not found")
+			ctx.Abort()
+			return
+		}
 		parts := strings.Split(relPath, "/")
 		if len(parts) < 2 {
 			response.NotFound(ctx, "File not found")
@@ -211,6 +234,12 @@ func (c *Container) RequireStorageOwner() gin.HandlerFunc {
 			}
 		case "tasks":
 			if !userOwnsTask(c.DB, userID, parts[1]) {
+				response.NotFound(ctx, "File not found")
+				ctx.Abort()
+				return
+			}
+		case "banners":
+			if !userOwnsBanner(c.DB, userID, relPath) {
 				response.NotFound(ctx, "File not found")
 				ctx.Abort()
 				return

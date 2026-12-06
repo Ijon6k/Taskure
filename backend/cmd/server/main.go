@@ -129,7 +129,7 @@ func main() {
 		})
 	})
 
-	router.GET("/storage/*filepath", container.AuthMiddleware, container.StorageHandler.ServeStorageFile)
+	router.GET("/storage/*filepath", container.AuthMiddleware, container.RequireStorageOwner(), container.StorageHandler.ServeStorageFile)
 
 	apiGroup := router.Group("/api")
 	container.RegisterRoutes(apiGroup)
