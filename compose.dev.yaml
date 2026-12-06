@@ -1,0 +1,237 @@
+# ============================================================
+# TASKURE — Local Development Compose Stack (Compiled Runner Mode)
+# Builds directly from local source without hot reload daemons.
+# Can be run standalone:
+#   podman compose -f compose.dev.yaml --profile full up -d --build
+# Or with dev script:
+#   ./scripts/dev.ts
+# ============================================================
+
+services:
+  caddy:
+    container_name: kanban-caddy-dev
+    build:
+      context: ./caddy
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT_GATEWAY:-${PORT_NGINX:-1106}}:80"
+    depends_on:
+      web:
+        condition: service_started
+      api:
+        condition: service_started
+      ai:
+        condition: service_started
+    networks:
+      - kanban-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+    profiles:
+      - full
+      - caddy
+      - gateway
+
+  web:
+    container_name: kanban-web-dev
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: runner
+    expose:
+      - "3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=/api
+    depends_on:
+      - api
+    networks:
+      - kanban-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
+    profiles:
+      - full
+      - web
+
+  api:
+    container_name: kanban-api-dev
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: runner
+    expose:
+      - "4000"
+    environment:
+      - APP_ENV=production
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-kanban}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-changeme}
+      - POSTGRES_DB=${POSTGRES_DB:-kanban}
+      - S3_ENDPOINT=seaweedfs:9000
+      - S3_ACCESS_KEY=${S3_ACCESS_KEY:-seaweedadmin}
+      - S3_SECRET_KEY=${S3_SECRET_KEY:-seaweedadmin}
+      - S3_BUCKET=${S3_BUCKET:-kanban-uploads}
+      - S3_PUBLIC_URL=/storage/kanban-uploads
+      - JWT_SECRET=${JWT_SECRET:-changeme}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-dev-encryption-key-32-bytes!!}
+      - INTERNAL_SERVICE_TOKEN=${INTERNAL_SERVICE_TOKEN:-taskure-internal-dev-token}
+      - ALLOW_LOCAL_LLM_HOSTS=${ALLOW_LOCAL_LLM_HOSTS:-true}
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}
+      - STRICT_SECRETS=${STRICT_SECRETS:-false}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GOMEMLIMIT=384MiB
+      - VARIANT_WORKERS=2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    networks:
+      - kanban-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 768M
+    profiles:
+      - full
+      - services
+      - api
+
+  ai:
+    container_name: kanban-ai-dev
+    build:
+      context: ./ai
+      dockerfile: Dockerfile
+      target: runner
+    expose:
+      - "5000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - AI_HOST=0.0.0.0
+      - AI_PORT=5000
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-kanban}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-changeme}
+      - POSTGRES_DB=${POSTGRES_DB:-kanban}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o}
+      - OPENAI_EMBEDDING_MODEL=${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-sonnet-4-20250514}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-dev-encryption-key-32-bytes!!}
+      - INTERNAL_SERVICE_TOKEN=${INTERNAL_SERVICE_TOKEN:-taskure-internal-dev-token}
+      - ALLOW_LOCAL_LLM_HOSTS=${ALLOW_LOCAL_LLM_HOSTS:-true}
+      - FAST_MAX_TOKENS=${FAST_MAX_TOKENS:-500}
+      - THINKING_MAX_TOKENS=${THINKING_MAX_TOKENS:-4000}
+      - PLANNING_MAX_TOKENS=${PLANNING_MAX_TOKENS:-8000}
+      - AGENT_MAX_TOKENS=${AGENT_MAX_TOKENS:-16000}
+      - RAG_CHUNK_SIZE=${RAG_CHUNK_SIZE:-1024}
+      - RAG_CHUNK_OVERLAP=${RAG_CHUNK_OVERLAP:-128}
+      - RAG_TOP_K=${RAG_TOP_K:-5}
+      - RAG_SIMILARITY_THRESHOLD=${RAG_SIMILARITY_THRESHOLD:-0.7}
+      - REFLECTION_QUALITY_THRESHOLD=${REFLECTION_QUALITY_THRESHOLD:-80}
+      - REFLECTION_TIMEOUT_SECONDS=${REFLECTION_TIMEOUT_SECONDS:-120}
+      - HITL_APPROVAL_TIMEOUT_SECONDS=${HITL_APPROVAL_TIMEOUT_SECONDS:-300}
+      - AI_WORKER_POLL_INTERVAL=${AI_WORKER_POLL_INTERVAL:-5}
+      - AI_MEMORY_EVOLUTION_THRESHOLD=${AI_MEMORY_EVOLUTION_THRESHOLD:-15}
+      - AI_PLAN_CACHE_TTL_HOURS=${AI_PLAN_CACHE_TTL_HOURS:-24}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kanban-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 768M
+    profiles:
+      - full
+      - services
+      - ai
+
+  postgres:
+    image: docker.io/pgvector/pgvector:pg16
+    container_name: kanban-postgres-dev
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kanban}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-kanban}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - kanban-network
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kanban} -d ${POSTGRES_DB:-kanban}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+    profiles:
+      - full
+      - services
+      - db
+
+  seaweedfs:
+    image: docker.io/chrislusf/seaweedfs:latest
+    container_name: kanban-seaweedfs-dev
+    environment:
+      - S3_ACCESS_KEY=${S3_ACCESS_KEY:-seaweedadmin}
+      - S3_SECRET_KEY=${S3_SECRET_KEY:-seaweedadmin}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >
+        echo "{\"identities\":[{\"name\":\"seaweedadmin\",\"credentials\":[{\"accessKey\":\"$${S3_ACCESS_KEY}\",\"secretKey\":\"$${S3_SECRET_KEY}\"}],\"actions\":[\"Admin\",\"Read\",\"Write\"]}]}" > /etc/seaweedfs/s3.json && exec weed server -dir=/data -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json
+    expose:
+      - "9000"
+      - "8888"
+    volumes:
+      - seaweedfs-data:/data
+    networks:
+      - kanban-network
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8888/ || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    profiles:
+      - full
+      - services
+      - db
+
+volumes:
+  postgres-data:
+  seaweedfs-data:
+
+networks:
+  kanban-network:
+    driver: bridge

@@ -31,16 +31,16 @@ docker-compose.override.yml
 
 # Skills
 .agents/skills/
+skills-lock.json
 
 # Internal docs (private, not for OSS)
 docs-internal/
 
 # Go
-# Exclude generated Ent code — regenerated in Docker
-apps/api/ent/*.go
-!apps/api/ent/generate.go
-!apps/api/ent/schema/*.go
+backend/server
+backend/tmp/
 apps/api/tmp/
+apps/api/bin/
 
 # Python
 __pycache__/
@@ -49,10 +49,21 @@ __pycache__/
 .venv/
 venv/
 
+# Bun
+node_modules/
+.bun/
+
+# Build artifacts
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
 # Logs
 *.log
 logs/
-
+.trae
 # Database
 *.sqlite
 *.sqlite3
@@ -65,4 +76,5 @@ coverage/
 # Misc
 .turbo
 .eslintcache
-*.tsbuildinfo
+.codegraph/
+
