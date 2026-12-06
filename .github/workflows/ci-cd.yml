@@ -1,0 +1,386 @@
+name: Taskure CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "master", "dev" ]
+    tags: [ "v*.*.*" ]
+  pull_request:
+    branches: [ "main", "master", "dev" ]
+
+permissions:
+  contents: read
+  packages: write
+
+# Prevent an older run from finishing later and overwriting the mutable
+# `dev` / `latest` tag with an older commit. Tags are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Job 1: Backend CI (Go Vet & Tests)
+  # ---------------------------------------------------------------------------
+  backend-ci:
+    name: Backend CI (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install system dependencies (libwebp for CGo)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebp-dev
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Download & verify Go dependencies
+        run: |
+          go mod download
+          go mod verify
+
+      - name: Run Go vet
+        run: go vet ./...
+
+      - name: Run Go unit tests
+        run: go test -race -v ./...
+
+  # ---------------------------------------------------------------------------
+  # Job 2: Frontend CI (Next.js & Bun)
+  # ---------------------------------------------------------------------------
+  frontend-ci:
+    name: Frontend CI (Next.js & Bun)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run ESLint
+        run: bun run lint
+
+      - name: Run TypeScript typecheck
+        run: bun run typecheck
+
+      - name: Run design-system self-checks
+        run: bun src/lib/design-system.check.ts
+
+      - name: Build Next.js application
+        env:
+          NEXT_PUBLIC_API_URL: /api
+          NODE_ENV: production
+        run: bun run build
+
+  # ---------------------------------------------------------------------------
+  # Job 3: AI Service CI (Python Ruff, Compile Check & Tests)
+  # ---------------------------------------------------------------------------
+  ai-ci:
+    name: AI Service CI (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./ai
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: ai/uv.lock
+          # Pin the interpreter: uv.lock resolves pydantic-core 2.27.2 (PyO3 0.22),
+          # which cannot build on Python 3.14 that ships with newer ubuntu runners.
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Run Ruff lint
+        run: uv run ruff check services
+
+      - name: Verify Python bytecode compilation
+        run: uv run python -m compileall -q services
+
+      - name: Run AI unit tests
+        run: uv run pytest -q
+
+  # ---------------------------------------------------------------------------
+  # Job 4: Docker Multi-Stage Build, then Push to GHCR
+  #
+  # All images are built first. Nothing is pushed until every build succeeds,
+  # so a failed build cannot leave the mutable `dev` / `latest` tags half-updated.
+  # ---------------------------------------------------------------------------
+  docker-build-push:
+    name: Build & Push Docker Images
+    needs: [backend-ci, frontend-ci, ai-ci]
+    # Pull requests are validated by the smoke-test job's local compose build.
+    # Only branch/tag pushes publish images to GHCR.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # --- Tagging Strategy for Backend ---
+      - name: Extract Docker metadata (Backend)
+        id: meta-backend
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/taskure/backend
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/') }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build Backend Docker Image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          target: runner
+          push: false
+          load: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+          provenance: false
+          build-args: |
+            APP_VERSION=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/dev' && 'dev' || 'latest') }}
+            APP_COMMIT_SHA=${{ github.sha }}
+            APP_IMAGE_TAG=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/dev' && 'dev' || 'latest') }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      # --- Tagging Strategy for Frontend ---
+      - name: Extract Docker metadata (Frontend)
+        id: meta-frontend
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/taskure/frontend
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/') }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build Frontend Docker Image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          target: runner
+          push: false
+          load: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          provenance: false
+          build-args: |
+            APP_VERSION=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/dev' && 'dev' || 'latest') }}
+            APP_COMMIT_SHA=${{ github.sha }}
+            APP_IMAGE_TAG=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/dev' && 'dev' || 'latest') }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      # --- Tagging Strategy for AI Service ---
+      - name: Extract Docker metadata (AI)
+        id: meta-ai
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/taskure/ai
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/') }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build AI Docker Image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./ai
+          file: ./ai/Dockerfile
+          target: runner
+          push: false
+          load: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta-ai.outputs.tags }}
+          labels: ${{ steps.meta-ai.outputs.labels }}
+          provenance: false
+          cache-from: type=gha,scope=ai
+          cache-to: type=gha,mode=max,scope=ai
+
+      # --- Tagging Strategy for Caddy Gateway ---
+      - name: Extract Docker metadata (Gateway)
+        id: meta-gateway
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/taskure/gateway
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/') }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build Gateway Docker Image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./caddy
+          file: ./caddy/Dockerfile
+          push: false
+          load: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta-gateway.outputs.tags }}
+          labels: ${{ steps.meta-gateway.outputs.labels }}
+          provenance: false
+          cache-from: type=gha,scope=gateway
+          cache-to: type=gha,mode=max,scope=gateway
+
+      # All four builds succeeded. Now publish the tags in one place.
+      - name: Push all images to GHCR
+        if: github.event_name != 'pull_request'
+        env:
+          BACKEND_TAGS: ${{ steps.meta-backend.outputs.tags }}
+          FRONTEND_TAGS: ${{ steps.meta-frontend.outputs.tags }}
+          AI_TAGS: ${{ steps.meta-ai.outputs.tags }}
+          GATEWAY_TAGS: ${{ steps.meta-gateway.outputs.tags }}
+        run: |
+          set -euo pipefail
+          for tags in "$BACKEND_TAGS" "$FRONTEND_TAGS" "$AI_TAGS" "$GATEWAY_TAGS"; do
+            while IFS= read -r tag; do
+              [ -z "$tag" ] && continue
+              echo "::group::Pushing $tag"
+              docker push "$tag"
+              echo "::endgroup::"
+            done <<< "$tags"
+          done
+
+  # ---------------------------------------------------------------------------
+  # Job 5: Integration & Smoke Test (Port 1106 Verification)
+  #
+  # Push/tag runs pull the exact images that were just published to GHCR.
+  # Pull requests build the same compose stack locally because nothing is pushed.
+  # ---------------------------------------------------------------------------
+  smoke-test:
+    name: Local Stack Simulation & Smoke Test
+    needs: [docker-build-push]
+    # On PRs the build job is skipped, so this job builds the stack locally.
+    # On pushes it only runs after every image was built and pushed successfully.
+    if: always() && (github.event_name == 'pull_request' || needs['docker-build-push'].result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: ${{ github.event_name == 'pull_request' && 'compose.dev.yaml' || 'compose.yaml' }}
+      COMPOSE_PROFILES: ${{ github.event_name == 'pull_request' && 'full' || '' }}
+      IMAGE_TAG: ${{ github.ref == 'refs/heads/dev' && 'dev' || 'latest' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare environment file
+        run: cp .env.example .env
+
+      - name: Start full stack from pushed images
+        if: github.event_name != 'pull_request'
+        run: |
+          docker compose pull
+          docker compose up -d
+
+      - name: Start full stack from source (pull request)
+        if: github.event_name == 'pull_request'
+        run: docker compose up -d --build
+
+      - name: Wait for API and Service Health
+        run: |
+          echo "Waiting for services to become healthy on port 1106..."
+          for i in {1..45}; do
+            if curl -s -f http://localhost:1106/health | grep -q '"status":"ok"'; then
+              echo "Taskure API healthy on port 1106!"
+              exit 0
+            fi
+            echo "Waiting... ($i/45)"
+            sleep 2
+          done
+          echo "Healthcheck timed out!"
+          docker compose logs
+          exit 1
+
+      - name: Verify Frontend and Auth Status 200
+        run: |
+          check_status() {
+            local url="$1"
+            local name="$2"
+            local status=""
+            for i in {1..30}; do
+              status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+              if [ "$status" = "200" ]; then
+                echo "$name responded with HTTP 200."
+                return 0
+              fi
+              echo "Waiting for $name... ($i/30, last status: ${status:-no response})"
+              sleep 2
+            done
+            echo "Unexpected $name HTTP status: ${status:-no response}"
+            return 1
+          }
+
+          check_status "http://localhost:1106/" "Frontend" || {
+            docker compose logs web caddy
+            exit 1
+          }
+
+          check_status "http://localhost:1106/api/auth/status" "Auth status endpoint" || {
+            docker compose logs api caddy
+            exit 1
+          }
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: |
+          echo "=== CONTAINER STATUSES ==="
+          docker compose ps -a
+          echo "=== DUMPING ALL CONTAINER LOGS ==="
+          docker compose logs
+
+      - name: Teardown
+        if: always()
+        run: docker compose down -v
